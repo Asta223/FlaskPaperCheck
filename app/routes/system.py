@@ -14,6 +14,7 @@ from app.models.partner import Customer, Supplier
 from app.models.production import (BomItem, DefectReason, Process, Product, ProcessRoute,
                                    ProcessRouteItem, WorkOrder, WorkOrderStep)
 from app.models.rbac import Role
+from app.models.sales import DeliveryNote, SalesOrder
 from app.models.system import OperationLog
 from app.models.unit import Unit, UnitConversion
 from app.models.user import User
@@ -78,6 +79,8 @@ RECYCLE_REGISTRY = {
     'unit_conversion': (UnitConversion, '单位换算', 'material', 'unit_conversion', ()),
     'warehouse': (Warehouse, '仓库', 'warehouse', 'warehouse', ('name',)),
     'stock_document': (StockDocument, '出入库单', 'warehouse', 'stock_document', ('doc_no',)),
+    'sales_order': (SalesOrder, '销售订单', 'sales', 'sales_order', ('order_no',)),
+    'delivery_note': (DeliveryNote, '发货单', 'sales', 'delivery_note', ('delivery_no',)),
     'file_category': (FileCategory, '文件分类', 'files', 'file_category', ()),
     'file': (FactoryFile, '文件', 'files', 'file', ()),
     'attendance_record': (AttendanceRecord, '打卡记录', 'attendance', 'attendance_record', ()),
@@ -217,6 +220,17 @@ def recycle_restore(type_key, obj_id):
         except InsufficientStockError as exc:
             db.session.rollback()
             flash('库存不足（当前余量 %d），无法恢复该出库单' % exc.available, 'danger')
+            return redirect(url_for('system.recycle', type=type_key))
+
+    if model is DeliveryNote and obj.status == 'draft' and any(i.stock_doc_id for i in obj.items):
+        # 已确认发货单：恢复时重新出库（内部同事务提交），失败则中止
+        from app.services.sales_service import restore_delivery
+        from app.services.inventory_service import InsufficientStockError as StockErr
+        try:
+            restore_delivery(obj, current_user.id)
+        except StockErr as exc:
+            db.session.rollback()
+            flash('库存不足（当前余量 %d），无法恢复该发货单' % exc.available, 'danger')
             return redirect(url_for('system.recycle', type=type_key))
 
     desc = _describe(obj, type_key)

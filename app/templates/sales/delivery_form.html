@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}新建发货单 - 工厂管理系统{% endblock %}
+{% block content %}
+<h4 class="mb-3">新建发货单</h4>
+<form method="post" class="row g-3">
+    {{ form.hidden_tag() }}
+    <div class="col-md-6">
+        <label class="form-label">关联销售订单</label>
+        {{ form.sales_order_id(class="form-select", id="salesOrderSel") }}
+        <div class="form-text">选择订单后自动带出客户；也可不选，直接独立发货。</div>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">发货仓库</label>
+        {{ form.warehouse_id(class="form-select") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">发货日期</label>
+        {{ form.delivery_date(class="form-control") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">出库产品</label>
+        {{ form.product_id(class="form-select") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">出库物料</label>
+        {{ form.material_id(class="form-select", id="materialSel") }}
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">单位</label>
+        {{ form.unit_id(class="form-select", id="unitSel") }}
+        <div class="form-text" id="unitHint"></div>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">发货数量</label>
+        {{ form.quantity(class="form-control", id="qtyInput") }}
+    </div>
+    <div class="col-12">
+        <label class="form-label">备注</label>
+        {{ form.remark(class="form-control") }}
+    </div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('sales.delivery_list') }}">返回</a>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var unitSel = document.getElementById('unitSel');
+    var qtyInput = document.getElementById('qtyInput');
+    var hint = document.getElementById('unitHint');
+    function syncHint() {
+        var opt = unitSel.options[unitSel.selectedIndex];
+        hint.textContent = (opt && parseInt(opt.value, 10)) ? ('按' + opt.text + '录入，自动折算基本单位') : '';
+    }
+    if (unitSel) { unitSel.addEventListener('change', syncHint); syncHint(); }
+})();
+</script>
+{% endblock %}

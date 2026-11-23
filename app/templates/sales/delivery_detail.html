@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}发货单详情 {{ delivery.delivery_no }} - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">发货单 {{ delivery.delivery_no }}
+        <span class="badge bg-{{ 'success' if delivery.status == 'confirmed' else 'secondary' }}">{{ labels.get(delivery.status, delivery.status) }}</span>
+    </h4>
+    <div class="no-print">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('sales.delivery_list') }}">返回</a>
+        {% if delivery.status == 'draft' %}
+        <form method="post" action="{{ url_for('sales.delivery_confirm', delivery_id=delivery.id) }}" class="d-inline" onsubmit="return confirm('确认发货将扣减库存，确定继续？');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-primary">确认发货</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-3"><strong>销售订单：</strong>{{ delivery.order.order_no if delivery.order else '-' }}</div>
+            <div class="col-md-3"><strong>客户：</strong>{{ delivery.customer_name or '-' }}</div>
+            <div class="col-md-3"><strong>发货仓库：</strong>{{ delivery.warehouse.name if delivery.warehouse else '-' }}</div>
+            <div class="col-md-3"><strong>发货日期：</strong>{{ delivery.delivery_date | fmt_date }}</div>
+            <div class="col-12"><strong>备注：</strong>{{ delivery.remark or '-' }}</div>
+        </div>
+    </div>
+</div>
+<div class="table-responsive">
+<table class="table table-sm align-middle mb-0">
+    <thead class="table-light"><tr><th>产品</th><th>出库物料</th><th class="num">数量</th><th>录入单位</th></tr></thead>
+    <tbody>
+    {% for it in delivery.items %}
+        <tr>
+            <td>{{ it.product_name }}</td>
+            <td>{{ it.material_name or '-' }}</td>
+            <td class="num">{{ it.input_quantity if it.input_quantity is not none else it.quantity }}{% if it.unit_name %} {{ it.unit_name }}{% endif %}{% if it.unit_name and it.input_quantity != it.quantity %}（折合 {{ it.quantity }} 基本单位）{% endif %}</td>
+            <td>{{ it.unit_name or '-' }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-4">暂无发货明细</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

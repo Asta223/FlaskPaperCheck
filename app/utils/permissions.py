@@ -53,10 +53,31 @@ PERMISSION_REGISTRY = {
         'warehouse.manage': '出入库管理',
         'warehouse.ledger.view': '库存流水查询',
         'warehouse.supplier.manage': '供应商档案维护',
+        'warehouse.stocktake': '盘点与调拨操作',
     },
     '文件管理': {
         'files.view': '文件查看',
         'files.manage': '文件管理',
+    },
+    '销售管理': {
+        'sales.view': '销售订单查看',
+        'sales.manage': '销售订单与发货维护',
+    },
+    '采购管理': {
+        'purchase.view': '采购订单查看',
+        'purchase.manage': '采购订单与收货维护',
+    },
+    '成本核算': {
+        'cost.view': '成本核算查看',
+        'cost.manage': '成本参数维护与重算',
+    },
+    '薪资管理': {
+        'payroll.view': '薪资查看',
+        'payroll.manage': '薪资档案与薪资单维护',
+    },
+    '质量管理': {
+        'quality.view': '质检单查看',
+        'quality.manage': '质检单维护',
     },
     '系统管理': {
         'system.log.view': '操作日志查看',

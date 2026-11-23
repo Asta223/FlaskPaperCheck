@@ -1,0 +1,151 @@
+# -*- coding: utf-8 -*-
+"""销售订单与发货单：CRUD / 金额计算 / 出库扣减 / 库存不足回滚 / 冲销 / 权限。"""
+from conftest import get_csrf, login
+
+from app import db
+from app.models.material import Material
+from app.models.production import Product
+from app.models.sales import DeliveryNote, DeliveryNoteItem, SalesOrder, SalesOrderItem
+from app.models.warehouse import Inventory, Warehouse
+
+
+def _seed_product(client):
+    """通过 ORM 建一个产品 + 物料 + 仓库 + 库存（app_ctx 可用）。"""
+    pass
+
+
+def test_sales_menu_and_list(client):
+    login(client, 'admin', 'admin123')
+    resp = client.get('/sales/orders')
+    assert resp.status_code == 200
+    html = resp.data.decode('utf-8')
+    assert '销售订单' in html
+    resp2 = client.get('/sales/deliveries')
+    assert resp2.status_code == 200
+
+
+def test_order_create_amount_and_edit(app_ctx, client):
+    with app_ctx.app_context():
+        p = Product(code='SPRD001', name='测试产品', unit='个')
+        db.session.add(p)
+        db.session.flush()
+        login(client, 'admin', 'admin123')
+        token = get_csrf(client, '/sales/orders/new')
+        resp = client.post('/sales/orders/new', data={
+            'csrf_token': token, 'customer_id': '0', 'customer_name': '测试客户',
+            'order_date': '2026-11-23', 'delivery_date': '2026-11-30',
+            'product_ids': str(p.id), 'qty_%d' % p.id: '10',
+            'price_%d' % p.id: '12.50', 'remark': '',
+        }, follow_redirects=True)
+        assert resp.status_code == 200
+        order = SalesOrder.query.filter_by(order_no=SalesOrder.query.first().order_no).first()
+        order = SalesOrder.query.order_by(SalesOrder.id.desc()).first()
+        assert order.customer_name == '测试客户'
+        assert order.status == 'pending'
+        assert abs(float(order.total_amount) - 125.00) < 0.01
+        assert len(order.items) == 1
+        assert order.items[0].product_name == '测试产品'
+        assert abs(float(order.items[0].amount) - 125.00) < 0.01
+
+        # 编辑改数量与单价
+        token2 = get_csrf(client, '/sales/orders/%d/edit' % order.id)
+        resp2 = client.post('/sales/orders/%d/edit' % order.id, data={
+            'csrf_token': token2, 'customer_id': '0', 'customer_name': '测试客户2',
+            'order_date': '2026-11-23', 'delivery_date': '2026-12-01',
+            'product_ids': str(p.id), 'qty_%d' % p.id: '4',
+            'price_%d' % p.id: '20', 'remark': '改',
+        }, follow_redirects=True)
+        assert resp2.status_code == 200
+        db.session.refresh(order)
+        assert order.customer_name == '测试客户2'
+        assert abs(float(order.total_amount) - 80.00) < 0.01
+
+
+def test_delivery_confirm_deducts_stock(app_ctx, client):
+    with app_ctx.app_context():
+        p = Product(code='SPRD002', name='发货产品', unit='个')
+        m = Material(code='SM001', name='发货物料', unit='个', is_active=True)
+        w = Warehouse(name='销售仓')
+        db.session.add_all([p, m, w])
+        db.session.flush()
+        inv = Inventory(warehouse_id=w.id, material_id=m.id, quantity=100, warn_threshold=0)
+        db.session.add(inv)
+        db.session.flush()
+        order = SalesOrder(order_no='SO-TEST-001', customer_name='客户A', status='pending',
+                           total_amount=0, created_by=1)
+        item = SalesOrderItem(order=order, product_id=p.id, product_name=p.name,
+                              quantity=10, unit_price=5, amount=50, shipped_qty=0)
+        db.session.add_all([order, item])
+        db.session.flush()
+        dn = DeliveryNote(delivery_no='DN-TEST-001', sales_order_id=order.id,
+                          customer_name='客户A', warehouse_id=w.id, status='draft', created_by=1)
+        di = DeliveryNoteItem(delivery=dn, product_id=p.id, product_name=p.name,
+                              sales_order_item_id=item.id,
+                              material_id=m.id, material_name=m.name, quantity=10)
+        db.session.add_all([dn, di])
+        db.session.commit()
+
+        login(client, 'admin', 'admin123')
+        token = get_csrf(client, '/sales/deliveries/%d' % dn.id)
+        resp = client.post('/sales/deliveries/%d/confirm' % dn.id,
+                           data={'csrf_token': token}, follow_redirects=True)
+        assert resp.status_code == 200
+        db.session.expire_all()
+        assert db.session.get(Inventory, inv.id).quantity == 90
+        assert db.session.get(DeliveryNote, dn.id).status == 'confirmed'
+        assert db.session.get(SalesOrderItem, item.id).shipped_qty == 10
+        assert db.session.get(SalesOrder, order.id).status == 'shipped'
+
+
+def test_delivery_insufficient_stock_rollback(app_ctx, client):
+    with app_ctx.app_context():
+        m = Material(code='SM002', name='缺货物料', unit='个', is_active=True)
+        w = Warehouse(name='销售仓2')
+        db.session.add_all([m, w]); db.session.flush()
+        inv = Inventory(warehouse_id=w.id, material_id=m.id, quantity=2, warn_threshold=0)
+        db.session.add(inv); db.session.flush()
+        dn = DeliveryNote(delivery_no='DN-TEST-002', warehouse_id=w.id, status='draft', created_by=1)
+        di = DeliveryNoteItem(delivery=dn, product_name='X', material_id=m.id,
+                              material_name=m.name, quantity=10)
+        db.session.add_all([dn, di]); db.session.commit()
+        login(client, 'admin', 'admin123')
+        token = get_csrf(client, '/sales/deliveries/%d' % dn.id)
+        client.post('/sales/deliveries/%d/confirm' % dn.id,
+                    data={'csrf_token': token}, follow_redirects=True)
+        db.session.expire_all()
+        # 库存未变、单据仍草稿（整体回滚）
+        assert db.session.get(Inventory, inv.id).quantity == 2
+        assert db.session.get(DeliveryNote, dn.id).status == 'draft'
+
+
+def test_delete_confirmed_delivery_reverses_stock(app_ctx, client):
+    with app_ctx.app_context():
+        m = Material(code='SM003', name='冲销物料', unit='个', is_active=True)
+        w = Warehouse(name='销售仓3')
+        db.session.add_all([m, w]); db.session.flush()
+        inv = Inventory(warehouse_id=w.id, material_id=m.id, quantity=50, warn_threshold=0)
+        db.session.add(inv); db.session.flush()
+        dn = DeliveryNote(delivery_no='DN-TEST-003', warehouse_id=w.id, status='draft', created_by=1)
+        di = DeliveryNoteItem(delivery=dn, product_name='Y', material_id=m.id,
+                              material_name=m.name, quantity=8)
+        db.session.add_all([dn, di]); db.session.commit()
+
+        from app.services.sales_service import confirm_delivery
+        confirm_delivery(dn, 1)
+        assert db.session.get(Inventory, inv.id).quantity == 42
+
+        login(client, 'admin', 'admin123')
+        token = get_csrf(client, '/sales/deliveries')
+        resp = client.post('/sales/deliveries/%d/delete' % dn.id,
+                           data={'csrf_token': token}, follow_redirects=True)
+        assert resp.status_code == 200
+        db.session.expire_all()
+        assert db.session.get(Inventory, inv.id).quantity == 50
+        assert db.session.get(DeliveryNote, dn.id).is_deleted is True
+
+
+def test_sales_permission_denied_for_staff(client):
+    login(client, 'staff1', '123456')
+    resp = client.get('/sales/orders')
+    # staff 无 sales.view：装饰器 abort 403
+    assert resp.status_code == 403

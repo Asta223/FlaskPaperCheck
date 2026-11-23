@@ -67,6 +67,14 @@ MENU_REGISTRY = [
         ],
     },
     {
+        'name': '销售管理',
+        'icon': 'bi-cart',
+        'children': [
+            {'name': '销售订单', 'endpoint': 'sales.order_list', 'permission': 'sales.view'},
+            {'name': '发货单', 'endpoint': 'sales.delivery_list', 'permission': 'sales.view'},
+        ],
+    },
+    {
         'name': '文件管理',
         'icon': 'bi-folder2',
         'children': [

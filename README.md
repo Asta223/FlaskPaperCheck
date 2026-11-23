@@ -7,7 +7,11 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 
 后续增量：L1 轻量排产（交期倒排与超期/开工预警）、工艺路线、产品档案与 BOM、客户/供应商独立档案、单位档案与换算（拆箱领用）、菜单搜索、操作日志中文化及前端查询文案统一。详见 `docs/PRD-L1-Scheduling.md`、`docs/ARCHITECTURE-L1-Scheduling.md` 与提交记录。
 
-**P3 增量（开发中）**：补齐经营闭环六模块——销售订单/发货单、采购订单/收货单、简单成本核算、薪资核算、独立质检单（IQC/IPQC/OQC）、库存盘点与调拨；同期落地 UI 设计系统（设计 token、表格规范、空状态统一、移动端抽屉导航、看板增强、工作台重组、表单防重复提交、长表格治理、品牌识别、聊天体验、打印样式）。详见 `docs/PRD-P3.md` 与 `docs/ARCHITECTURE-P3.md`。
+**P3 增量（进行中）**：补齐经营闭环六模块——销售订单/发货单、采购订单/收货单、简单成本核算、薪资核算、独立质检单（IQC/IPQC/OQC）、库存盘点与调拨；同期落地 UI 设计系统（设计 token、表格规范、空状态统一、移动端抽屉导航、看板增强、工作台重组、表单防重复提交、长表格治理、品牌识别、聊天体验、打印样式）。详见 `docs/PRD-P3.md` 与 `docs/ARCHITECTURE-P3.md`。
+
+**P3 已交付模块**：
+
+- **销售管理**：销售订单（客户 + 产品明细、数量/单价/金额服务端计算、交期、状态）+ 发货单（关联订单、仓库出库、可分批发货）。确认发货时逐行扣减库存并写流水，精确记录出库单；库存不足整体回滚；删除已确认发货单自动冲销库存、回收站恢复重新出库并回写订单发货数/状态。权限 `sales.view`/`sales.manage`，菜单【销售管理】。
 
 ### 界面与设计系统（P3 UI）
 
@@ -33,7 +37,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 **部署影响说明**：
 
 - **依赖无新增**：Excel 导入所需的 `openpyxl`（读 `.xlsx`）、`xlrd`（读 `.xls`）已在 `requirements.txt`（P2 文件预览阶段引入），部署脚本安装依赖时一并装好，无需额外操作。
-- **无新数据库迁移**：导入不新增表或字段，Alembic head 仍为 `e0f1a2b3c4d5`。新增的 `system.import` 权限点由 `scripts/seed.py` 幂等写入 `permissions` 表并绑定到内置角色；部署脚本（Windows `deploy_env.bat` / Linux `deploy.sh`）第 6 步已执行 `seed.py`，全新部署和已上线环境重新执行 seed 后均会自动获得该权限，无需手工改库。
+- **无新数据库迁移**：导入不新增表或字段（Alembic head 随后续 P3 模块推进，与本功能无关）。新增的 `system.import` 权限点由 `scripts/seed.py` 幂等写入 `permissions` 表并绑定到内置角色；部署脚本（Windows `deploy_env.bat` / Linux `deploy.sh`）第 6 步已执行 `seed.py`，全新部署和已上线环境重新执行 seed 后均会自动获得该权限，无需手工改库。
 - **可选配置**：新建账号初始密码可通过 `.env` 的 `IMPORT_DEFAULT_PASSWORD` 覆盖（默认 `123456`），未配置时不改变默认行为。
 
 ## 技术栈
@@ -250,7 +254,7 @@ DATABASE_URL=mysql+pymysql://root:123@127.0.0.1:3306/FactoryManagementSystem?cha
 
 ### 4. 数据库迁移
 
-迁移脚本已全部入库，仓库中是**一条线性迁移链**，当前 head 为 `e0f1a2b3c4d5`。日常部署只需 `upgrade`，**不要重复执行 `flask db migrate` 生成新脚本**。
+迁移脚本已全部入库，仓库中是**一条线性迁移链**，当前 head 为 `0a1b2c3d4e5f`。日常部署只需 `upgrade`，**不要重复执行 `flask db migrate` 生成新脚本**。
 
 已激活虚拟环境时：
 
@@ -286,7 +290,8 @@ venv\Scripts\python.exe -m flask db history
   → b8c9d0e1f2a4  工艺路线明细软删
   → c9d0e1f2a4b5  产品档案与 BOM
   → d0e1f2a4b5c6  客户/供应商档案
-  → e0f1a2b3c4d5  单位档案与换算（head）
+  → e0f1a2b3c4d5  单位档案与换算
+  → 0a1b2c3d4e5f  销售订单与发货单（head）
 ```
 
 回滚（仅排障时使用，先备份数据库）：
@@ -318,7 +323,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 406 项，约 1 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 412 项，约 1 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -350,7 +355,7 @@ app/
   __init__.py        # 应用工厂：蓝图注册、上下文注入、错误页
   models/            # SQLAlchemy 模型（含 user/rbac/org/attendance/production/material/warehouse/partner/unit/file/chat/system 等）
   forms/             # Flask-WTF 表单
-  routes/            # 蓝图（auth/main/hr/rbac/attendance/production/material/warehouse/files/chat/system/data_import）
+  routes/            # 蓝图（auth/main/hr/rbac/attendance/production/material/warehouse/files/chat/system/data_import/sales）
   services/          # 业务事务（库存/考勤/聊天/日志/通知/导出/CSV-Excel 导入）
   utils/             # 权限与菜单注册表/时间工具/数据权限范围
   templates/         # Jinja2 模板（全部继承 base.html）
@@ -364,7 +369,7 @@ start.sh            # Linux/macOS 一键：先部署再运行
 start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
 scripts/seed.py      # 种子数据（幂等）
-migrations/          # 单一线性 Alembic 迁移链，head=e0f1a2b3c4d5
-tests/               # pytest 套件（当前 406 项）
+migrations/          # 单一线性 Alembic 迁移链，head=0a1b2c3d4e5f
+tests/               # pytest 套件（当前 412 项）
 docs/                # PRD / 架构设计 / 类图与时序图
 ```

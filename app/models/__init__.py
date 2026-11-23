@@ -16,6 +16,7 @@ from app.models.chat import ChatMessage, ConversationRead
 from app.models.system import OperationLog, Notification, StockWarningState
 from app.models.leave import LeaveRequest
 from app.models.ledger import StockLedger
+from app.models.sales import SalesOrder, SalesOrderItem, DeliveryNote, DeliveryNoteItem
 
 __all__ = [
     'User', 'user_roles',
@@ -32,4 +33,5 @@ __all__ = [
     'ChatMessage', 'ConversationRead',
     'OperationLog', 'Notification', 'StockWarningState',
     'LeaveRequest', 'StockLedger',
+    'SalesOrder', 'SalesOrderItem', 'DeliveryNote', 'DeliveryNoteItem',
 ]
