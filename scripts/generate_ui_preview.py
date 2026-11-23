@@ -1,0 +1,64 @@
+# -*- coding: utf-8 -*-
+"""生成 UI 预览快照：登录真实页面并把样式内联，便于离线查看布局效果。
+
+用法：python scripts/generate_ui_preview.py
+产出：docs/ui-preview.html（工作台）、docs/ui-preview-order-list.html（工单列表）
+"""
+from pathlib import Path
+import base64
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from app import create_app
+
+
+def read(rel):
+    return (ROOT / rel).read_text(encoding='utf-8')
+
+
+def build_inline_css():
+    bootstrap = read('app/static/vendor/bootstrap.min.css')
+    icons = read('app/static/vendor/bootstrap-icons.min.css')
+    app_css = read('app/static/app.css')
+
+    font_files = list((ROOT / 'app/static/vendor/fonts').glob('bootstrap-icons.woff2*'))
+    if font_files:
+        encoded = base64.b64encode(font_files[0].read_bytes()).decode('ascii')
+        icons = icons.replace(
+            'url("fonts/bootstrap-icons.woff2?1fa40e8900654d2863d011707b9fb6f2")',
+            'url("data:font/woff2;base64,%s")' % encoded,
+        )
+    return ('<style>%s</style><style>%s</style><style>%s</style>'
+            % (bootstrap, icons, app_css))
+
+
+def main():
+    inline_css = build_inline_css()
+    app = create_app()
+    app.config['WTF_CSRF_ENABLED'] = False
+    client = app.test_client()
+    client.post('/auth/login', data={'username': 'admin', 'password': 'admin123'})
+
+    pages = [
+        ('/', 'docs/ui-preview.html'),
+        ('/production/orders', 'docs/ui-preview-order-list.html'),
+    ]
+    for url, output in pages:
+        response = client.get(url)
+        html = response.get_data(as_text=True)
+        html = html.replace(
+            '<link href="/static/vendor/bootstrap.min.css" rel="stylesheet">',
+            inline_css,
+        )
+        html = html.replace(
+            '<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">', '')
+        html = html.replace(
+            '<link href="/static/app.css" rel="stylesheet">', '')
+        (ROOT / output).write_text(html, encoding='utf-8')
+        print('%s: %d bytes (HTTP %d)' % (output, len(html), response.status_code))
+
+
+if __name__ == '__main__':
+    main()

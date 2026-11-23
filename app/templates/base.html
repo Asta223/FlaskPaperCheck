@@ -67,6 +67,27 @@
 
             <!-- 主内容区 -->
             <main class="col-md-10 ms-sm-auto content px-4 py-3">
+                {# 面包屑：从菜单注册表按当前 endpoint 反查模块/页面名，无需各页面维护 #}
+                {% set crumb = namespace(group='', page='') %}
+                {% for item in current_menu | default([]) %}
+                    {% if item.children %}
+                        {% for sub in item.children %}
+                            {% if request.endpoint == sub.endpoint %}
+                                {% set crumb.group = item.name %}
+                                {% set crumb.page = sub.name %}
+                            {% endif %}
+                        {% endfor %}
+                    {% elif request.endpoint == item.endpoint %}
+                        {% set crumb.page = item.name %}
+                    {% endif %}
+                {% endfor %}
+                {% if request.endpoint != 'main.index' %}
+                    <nav class="factory-breadcrumb" aria-label="面包屑">
+                        <a href="{{ url_for('main.index') }}"><i class="bi bi-house-door"></i> 首页</a>
+                        {% if crumb.group %}<span class="sep">/</span><span>{{ crumb.group }}</span>{% endif %}
+                        {% if crumb.page %}<span class="sep">/</span><span class="current">{{ crumb.page }}</span>{% endif %}
+                    </nav>
+                {% endif %}
                 {% include '_flashes.html' %}
                 {% block content %}{% endblock %}
             </main>

@@ -22,12 +22,14 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 
 - 设计 token：`app/static/app.css` 统一 `--factory-*` 颜色/间距变量，并覆盖 Bootstrap `--bs-primary` / `--bs-body-bg`，全站样式从这里派生；模板不再散落硬编码颜色。
 - **视觉改版 v2（宽屏桌面肉眼可见）**：顶部改为白底 + 细阴影 + 品牌蓝文字（原为 Bootstrap 默认蓝条）；左侧改为深蓝灰渐变侧栏，分组标题浅色小字 + 分隔线，当前菜单项为品牌蓝实底 + 白点；页面主标题左侧 4px 品牌竖条；卡片统一 12px 圆角与浅边框，指标卡顶部 3px 状态色；表格改为明显斑马纹（4.5%）、蓝灰粘性表头、hover 高亮、数字列等宽；侧栏宽 240px、顶栏高 60px。改版只动 CSS 与 `base.html` 结构类，不改任何业务路由与模板语义。静态快照见 `docs/ui-preview.html`。
+- **布局范式 v3（对标主流后台）**：全站自动面包屑（`base.html` 按当前 endpoint 从菜单注册表反查「首页 / 模块 / 页面」，各页面无需维护）；`page_header` 宏统一为「标题 + 副标题 + 右侧操作按钮组」；所有列表页的 GET 查询表单自动收敛为浅灰查询面板（控件、按钮尺寸统一）；`render_pagination` 改为「共 N 条记录 · 第 x/y 页 + 居右胶囊页码」。工作台重做为欢迎横幅 + 彩色图标指标卡 + 规范卡片区。上述改动集中在 CSS 与两个全局宏，72 个模板无需逐一改结构。
 - 表格：细斑马纹、粘性表头、数字列等宽对齐（`tabular-nums`）、状态徽章宏 `status_badge`；统一空状态宏 `empty_state`（区分真空引导新建、查询无结果提示改条件），约 30 处表格空提示已收敛。
 - 导航：桌面固定侧栏 + 移动端 offcanvas 抽屉共用同一份菜单（`_sidebar_menu.html`），查询/折叠用 class 事件委托兼容双容器、折叠状态 localStorage 共享；支持 `Ctrl+K` 或 `/` 快捷聚焦页面查询；侧栏分组主色竖条 + 当前项左边框。
 - 表单：错误字段红框（`render_field_errors`）+ 全局提交防重复（按钮置灰并显示“提交中…”）。
 - 其他：顶栏品牌位（`block brand`）、看板/工作台信息层级增强、打印友好样式（`@media print` 隐藏导航与按钮、跨页表头重复、A4 页边距）。
 - 未引入任何新前端依赖，沿用本地 Bootstrap 5 + Bootstrap Icons，内网离线可用。
 - 静态样式升级后浏览器可能沿用旧缓存，界面未变化时按 `Ctrl+F5`（Mac 为 `Cmd+Shift+R`）强制刷新即可。
+- 布局快照：`python scripts/generate_ui_preview.py` 会用 admin 账号登录并生成 `docs/ui-preview.html`（工作台）与 `docs/ui-preview-order-list.html`（工单列表），样式已内联，可离线打开查看真实布局效果。
 
 ## 数据导入（CSV / Excel）
 
