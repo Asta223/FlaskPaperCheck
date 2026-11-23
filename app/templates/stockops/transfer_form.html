@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from '_macros.html' import render_field_errors %}
+{% block title %}{% if transfer %}编辑调拨单{% else %}新建调拨单{% endif %} - 工厂管理系统{% endblock %}
+{% block content %}
+<h4 class="mb-3">{% if transfer %}编辑调拨单 {{ transfer.transfer_no }}{% else %}新建调拨单{% endif %}</h4>
+<form method="post" class="row g-3">
+    {{ form.hidden_tag() }}
+    <div class="col-md-4">
+        <label class="form-label">调出仓库</label>
+        {{ form.from_wh_id(class="form-select") }}
+        {{ render_field_errors(form.from_wh_id) }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">调入仓库</label>
+        {{ form.to_wh_id(class="form-select") }}
+        {{ render_field_errors(form.to_wh_id) }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">调拨日期</label>
+        {{ form.transfer_date(class="form-control", type="date") }}
+        {{ render_field_errors(form.transfer_date) }}
+    </div>
+    <div class="col-md-5">
+        <label class="form-label">物料</label>
+        {{ form.material_id(class="form-select") }}
+        {{ render_field_errors(form.material_id) }}
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">单位（可选）</label>
+        {{ form.unit_id(class="form-select") }}
+        <div class="form-text">按箱/包录入时自动折算基本单位</div>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">调拨数量</label>
+        {{ form.quantity(class="form-control", type="number", min="1") }}
+        {{ render_field_errors(form.quantity) }}
+    </div>
+    <div class="col-12">
+        <label class="form-label">备注</label>
+        {{ form.remark(class="form-control") }}
+    </div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('stockops.transfer_list') }}">返回</a>
+    </div>
+</form>
+{% endblock %}

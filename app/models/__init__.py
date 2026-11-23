@@ -22,6 +22,7 @@ from app.models.purchase import (PurchaseOrder, PurchaseOrderItem, PurchaseRecei
 from app.models.cost import CostConfig, CostRecord
 from app.models.payroll import SalaryProfile, SalaryRecord
 from app.models.quality import InspectionItem, InspectionOrder
+from app.models.stockops import Stocktaking, StocktakingItem, StockTransfer
 
 __all__ = [
     'User', 'user_roles',
@@ -43,4 +44,5 @@ __all__ = [
     'CostConfig', 'CostRecord',
     'SalaryProfile', 'SalaryRecord',
     'InspectionOrder', 'InspectionItem',
+    'Stocktaking', 'StocktakingItem', 'StockTransfer',
 ]

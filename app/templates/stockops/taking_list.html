@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from '_macros.html' import empty_state, status_badge %}
+{% block title %}盘点单 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">库存盘点</h4>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('stockops.taking_new') }}"><i class="bi bi-plus-lg"></i> 新建盘点单</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+    <div class="col-md-4"><input class="form-control form-control-sm" name="keyword" value="{{ keyword }}" placeholder="盘点单号 / 备注"></div>
+    <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> 查询</button></div>
+</form>
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr>
+        <th>盘点单号</th><th>仓库</th><th>盘点日期</th><th class="num">差异合计</th><th>状态</th><th class="no-print">操作</th>
+    </tr></thead>
+    <tbody>
+    {% for t in takings %}
+        <tr>
+            <td class="nowrap"><a href="{{ url_for('stockops.taking_detail', taking_id=t.id) }}">{{ t.taking_no }}</a></td>
+            <td>{{ t.warehouse.name if t.warehouse else '-' }}</td>
+            <td class="nowrap">{{ t.taking_date }}</td>
+            <td class="num {% if t.total_diff_qty < 0 %}text-danger{% elif t.total_diff_qty > 0 %}text-success{% endif %}">{{ '%+d' % t.total_diff_qty }}</td>
+            <td>{{ status_badge(t.status, labels, {'draft': 'secondary', 'confirmed': 'success'}) }}</td>
+            <td class="no-print nowrap">
+                {% if t.status == 'draft' %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('stockops.taking_edit', taking_id=t.id) }}">编辑</a>{% endif %}
+                <form method="post" action="{{ url_for('stockops.taking_delete', taking_id=t.id) }}" class="d-inline" onsubmit="return confirm('确定删除该盘点单？已确认的会冲销库存，可在回收站恢复。');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="6">{{ empty_state('暂无盘点单', hint='按仓库盘点实盘数量，确认后自动调整库存', action_url=url_for('stockops.taking_new'), action_label='新建盘点单') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

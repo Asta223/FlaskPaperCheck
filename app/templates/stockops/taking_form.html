@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from '_macros.html' import render_field_errors %}
+{% block title %}{% if taking %}编辑盘点单{% else %}新建盘点单{% endif %} - 工厂管理系统{% endblock %}
+{% block content %}
+<h4 class="mb-3">{% if taking %}编辑盘点单 {{ taking.taking_no }}{% else %}新建盘点单{% endif %}</h4>
+<form method="post" class="row g-3" id="takingForm">
+    {{ form.hidden_tag() }}
+    <div class="col-md-4">
+        <label class="form-label">盘点仓库</label>
+        {{ form.warehouse_id(class="form-select", id="warehouseSel") }}
+        {{ render_field_errors(form.warehouse_id) }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">盘点日期</label>
+        {{ form.taking_date(class="form-control", type="date") }}
+        {{ render_field_errors(form.taking_date) }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">备注</label>
+        {{ form.remark(class="form-control") }}
+    </div>
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">盘点明细</h5>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addRow"><i class="bi bi-plus-lg"></i> 新增一行</button>
+        </div>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="itemTable">
+            <thead class="table-light"><tr>
+                <th style="width:45%">物料</th><th class="num" style="width:20%">账面数量</th>
+                <th class="num" style="width:20%">实盘数量</th><th class="no-print" style="width:5%"></th>
+            </tr></thead>
+            <tbody id="itemBody">
+            {% for row in rows %}
+                <tr class="js-row">
+                    <td>
+                        <select name="item_material_ids" class="form-select form-select-sm">
+                        {% for m in materials %}
+                            <option value="{{ m.id }}" {% if m.id|string == row.material_id|string %}selected{% endif %}>{{ (m.code ~ " " ~ m.name)|e }}</option>
+                        {% endfor %}
+                        </select>
+                    </td>
+                    <td class="num text-muted">{{ book_map.get(row.material_id|int, 0) }}</td>
+                    <td><input name="item_actual_qty" class="form-control form-control-sm" type="number" min="0" value="{{ row.actual_qty }}"></td>
+                    <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-row" title="删除此行">×</button></td>
+                </tr>
+            {% else %}
+                {% for m in materials[:5] %}
+                <tr class="js-row">
+                    <td>
+                        <select name="item_material_ids" class="form-select form-select-sm">
+                        {% for opt in materials %}
+                            <option value="{{ opt.id }}" {% if opt.id == m.id %}selected{% endif %}>{{ (opt.code ~ " " ~ opt.name)|e }}</option>
+                        {% endfor %}
+                        </select>
+                    </td>
+                    <td class="num text-muted">{{ book_map.get(m.id, 0) }}</td>
+                    <td><input name="item_actual_qty" class="form-control form-control-sm" type="number" min="0" value="0"></td>
+                    <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-row" title="删除此行">×</button></td>
+                </tr>
+                {% endfor %}
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <div class="form-text">账面数量保存时按所选仓库当前库存读取，确认盘点时再次以当前库存为准；差异 = 实盘 − 账面。</div>
+    </div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('stockops.taking_list') }}">返回</a>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var body = document.getElementById('itemBody');
+    var add = document.getElementById('addRow');
+    var options = {% for m in materials %}'<option value="{{ m.id }}">{{ (m.code ~ " " ~ m.name)|e }}</option>'{% if not loop.last %}+{% endif %}{% endfor %};
+    if (add && body) {
+        add.addEventListener('click', function () {
+            var tr = document.createElement('tr');
+            tr.className = 'js-row';
+            tr.innerHTML = '<td><select name="item_material_ids" class="form-select form-select-sm">' + options + '</select></td>' +
+                '<td class="num text-muted">0</td>' +
+                '<td><input name="item_actual_qty" class="form-control form-control-sm" type="number" min="0" value="0"></td>' +
+                '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-row" title="删除此行">×</button></td>';
+            body.appendChild(tr);
+        });
+        body.addEventListener('click', function (e) {
+            var btn = e.target.closest('.js-remove-row');
+            if (btn && body.querySelectorAll('.js-row').length > 1) btn.closest('tr').remove();
+        });
+    }
+})();
+</script>
+{% endblock %}

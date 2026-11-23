@@ -64,6 +64,8 @@ MENU_REGISTRY = [
             {'name': '出入库单据', 'endpoint': 'warehouse.doc_list', 'permission': 'warehouse.manage'},
             {'name': '库存查询', 'endpoint': 'warehouse.inventory', 'permission': 'warehouse.view'},
             {'name': '库存流水', 'endpoint': 'warehouse.ledger', 'permission': 'warehouse.ledger.view'},
+            {'name': '盘点单', 'endpoint': 'stockops.taking_list', 'permission': 'warehouse.view'},
+            {'name': '调拨单', 'endpoint': 'stockops.transfer_list', 'permission': 'warehouse.view'},
         ],
     },
     {

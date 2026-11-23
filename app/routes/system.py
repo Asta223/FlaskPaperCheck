@@ -18,6 +18,7 @@ from app.models.production import (BomItem, DefectReason, Process, Product, Proc
 from app.models.rbac import Role
 from app.models.purchase import PurchaseOrder, PurchaseReceipt
 from app.models.quality import InspectionOrder
+from app.models.stockops import Stocktaking, StockTransfer
 from app.models.sales import DeliveryNote, SalesOrder
 from app.models.system import OperationLog
 from app.models.unit import Unit, UnitConversion
@@ -48,6 +49,12 @@ def _describe(obj, type_key: str) -> str:
         return '%s %s（实发 ¥%s）' % (
             obj.user.display_name() if obj.user else '#%s' % obj.user_id,
             obj.period, obj.net_pay)
+    if type_key == 'stocktaking':
+        return '%s（%s，%s）' % (obj.taking_no,
+                               obj.warehouse.name if obj.warehouse else '未知仓库',
+                               Stocktaking.STATUS_LABELS.get(obj.status, obj.status))
+    if type_key == 'stock_transfer':
+        return '%s %s ×%s' % (obj.transfer_no, obj.material_name, obj.quantity)
     if type_key == 'inspection_order':
         return '%s %s（%s）' % (
             obj.inspection_no, obj.object_name(),
@@ -104,6 +111,8 @@ RECYCLE_REGISTRY = {
     'salary_profile': (SalaryProfile, '薪资档案', 'payroll', 'salary_profile', ('user_id',)),
     'salary_record': (SalaryRecord, '薪资单', 'payroll', 'salary_record', ()),
     'inspection_order': (InspectionOrder, '质检单', 'quality', 'inspection_order', ('inspection_no',)),
+    'stocktaking': (Stocktaking, '盘点单', 'warehouse', 'stocktaking', ('taking_no',)),
+    'stock_transfer': (StockTransfer, '调拨单', 'warehouse', 'stock_transfer', ('transfer_no',)),
     'file_category': (FileCategory, '文件分类', 'files', 'file_category', ()),
     'file': (FactoryFile, '文件', 'files', 'file', ()),
     'attendance_record': (AttendanceRecord, '打卡记录', 'attendance', 'attendance_record', ()),
@@ -233,7 +242,6 @@ def recycle_restore(type_key, obj_id):
         return redirect(url_for('system.recycle', type=type_key))
 
     if model is StockDocument:
-        from app.models.material import Material
         if db.session.get(Warehouse, obj.warehouse_id) is None or \
                 db.session.get(Material, obj.material_id) is None:
             flash('仓库或物料已被删除/停用，无法恢复该单据', 'danger')
@@ -243,6 +251,30 @@ def recycle_restore(type_key, obj_id):
         except InsufficientStockError as exc:
             db.session.rollback()
             flash('库存不足（当前余量 %d），无法恢复该出库单' % exc.available, 'danger')
+            return redirect(url_for('system.recycle', type=type_key))
+
+    if model in (Stocktaking, StockTransfer) and obj.status == 'confirmed':
+        # 已确认的盘点/调拨单：删除时已冲销，恢复时重新入账（同事务）
+        from app.services.stockops_service import restore_taking, restore_transfer
+        try:
+            if model is Stocktaking:
+                for item in obj.items:
+                    if db.session.get(Material, item.material_id) is None:
+                        raise ValueError('盘点物料已被删除/停用，无法恢复该盘点单')
+                restore_taking(obj, current_user.id)
+            else:
+                if (db.session.get(Warehouse, obj.from_wh_id) is None or
+                        db.session.get(Warehouse, obj.to_wh_id) is None or
+                        db.session.get(Material, obj.material_id) is None):
+                    raise ValueError('仓库或物料已被删除/停用，无法恢复该调拨单')
+                restore_transfer(obj, current_user.id)
+        except InsufficientStockError as exc:
+            db.session.rollback()
+            flash('库存不足（当前余量 %d），无法恢复该单据' % exc.available, 'danger')
+            return redirect(url_for('system.recycle', type=type_key))
+        except Exception as exc:
+            db.session.rollback()
+            flash('恢复失败：%s' % exc, 'danger')
             return redirect(url_for('system.recycle', type=type_key))
 
     if model is DeliveryNote and obj.status == 'draft' and any(i.stock_doc_id for i in obj.items):
