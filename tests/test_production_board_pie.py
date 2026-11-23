@@ -133,13 +133,11 @@ class TestBoardPagePie:
         assert 'conic-gradient(' in html
         for var in COLOR_VARS:
             assert 'var(%s)' % var in html
-        # 左侧条形图既有断言未被破坏
-        for status in STATUSES:
-            assert 'data-status="%s" data-count="%d"' % (
-                status, distribution[status]) in html
+        # 左侧交期堆叠柱：无交期的 10 单归入「未设交期」一根柱，总量守恒
+        assert 'data-due="未设置交期的工单" data-total="10"' in html
+        assert '交期工单分布' in html
+        assert '横轴为交期，纵轴为工单数量' in html
         assert '共 10 单' in html
-        assert '横轴为工单数量，最大值 5 单' in html
-        assert 'linear-gradient(to right, #e9ecef 1px, transparent 1px)' in html
 
     def test_empty_state_when_no_orders(self, client):
         login(client, 'admin', 'admin123')

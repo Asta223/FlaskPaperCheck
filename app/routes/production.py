@@ -2,6 +2,8 @@
 
 P1 数据权限：base_order_query() 单一出口注入部门过滤（related_department_id 为空回退负责人部门）。
 """
+from collections import defaultdict
+
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import func, or_
@@ -1428,6 +1430,36 @@ def board():
     else:
         step = max(1, max_count // 4)
         chart_ticks = sorted({0, step, step * 2, step * 3, max_count})
+    # 按交期分组的堆叠柱状图：横轴=交期（无交期归入"未设交期"），纵轴=工单数，颜色=状态。
+    # 与看板列/饼图共用同一份 base_order_query 结果，口径一致。
+    # 先分组，再算全局最大 due_max，段高按 count / due_max 换算，保证纵轴刻度统一。
+    due_groups, no_due = defaultdict(lambda: defaultdict(int)), defaultdict(int)
+    for order in orders:
+        if order.due_date is None:
+            no_due[order.status] += 1
+        else:
+            due_groups[order.due_date][order.status] += 1
+    grouped = []
+    for due_date in sorted(due_groups):
+        grouped.append((due_date.strftime('%m-%d'), due_date.strftime('%Y-%m-%d'),
+                        False, due_groups[due_date]))
+    if any(no_due.values()):
+        grouped.append(('未设交期', '未设置交期的工单', True, no_due))
+    due_max = max((sum(counts.values()) for _, _, _, counts in grouped), default=0)
+    due_chart = [{
+        'label': label, 'full_label': full_label, 'is_undated': is_undated,
+        'total': sum(counts.values()),
+        'segments': [{'status': status, 'label': WorkOrder.STATUS_LABELS[status],
+                      'count': counts[status], 'bar_class': BOARD_BAR_CLASSES[status],
+                      'height': round(counts[status] * 100.0 / due_max, 3)
+                      if due_max else 0}
+                     for status in ('pending', 'in_progress', 'completed', 'accepted')],
+    } for label, full_label, is_undated, counts in grouped]
+    if due_max <= 4:
+        due_ticks = list(range(0, due_max + 1))
+    else:
+        step = max(1, due_max // 4)
+        due_ticks = sorted({0, step, step * 2, step * 3, due_max})
     # 饼图与条形图共用同一份统计结果，占比口径统一为「该状态数量 / 工单总数」
     pie_slices, pie_gradient = build_board_pie(chart_rows, len(orders))
     return render_template('production/board.html', columns=columns,
@@ -1436,4 +1468,5 @@ def board():
                            priority_labels=PRIORITY_LABELS, plan_status_map=plan_status_map,
                            chart_rows=chart_rows, chart_max=max_count,
                            chart_ticks=chart_ticks, total_orders=len(orders),
-                           pie_slices=pie_slices, pie_gradient=pie_gradient)
+                           pie_slices=pie_slices, pie_gradient=pie_gradient,
+                           due_chart=due_chart, due_ticks=due_ticks, due_max=due_max)

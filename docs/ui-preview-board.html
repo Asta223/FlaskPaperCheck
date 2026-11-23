@@ -365,6 +365,55 @@ a:hover { color: var(--factory-brand-dark); }
     font-size: 13px; font-weight: 700; color: var(--factory-text);
 }
 .board-chart-title .bi { color: var(--factory-brand); }
+
+/* 交期堆叠柱状图：纵轴刻度 + 网格线 + 自底向上堆叠的柱体 */
+.board-column-chart { display: flex; gap: 8px; }
+.board-column-yaxis {
+    flex: 0 0 34px; height: 210px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    align-items: flex-end;
+    font-size: 11px; color: var(--factory-muted); font-variant-numeric: tabular-nums;
+    padding-bottom: 2px;
+}
+.board-column-viewport { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 18px; }
+.board-column-plot {
+    position: relative; height: 210px; min-width: 100%;
+    border-left: 1px solid var(--factory-border);
+    border-bottom: 1px solid var(--factory-border);
+    display: flex; align-items: flex-end; gap: 6px;
+    padding: 0 8px;
+}
+.board-column-gridline {
+    position: absolute; left: 0; right: 0;
+    border-top: 1px dashed var(--factory-border);
+    pointer-events: none;
+}
+.board-column {
+    position: relative; z-index: 1;
+    flex: 1 1 0; min-width: 30px; max-width: 64px;
+    height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-end;
+}
+.board-column-stack {
+    display: flex; flex-direction: column-reverse;
+    width: 100%; height: 100%;
+}
+.board-column-seg {
+    width: 100%; min-height: 1px;
+    border-top: 1px solid rgba(255, 255, 255, .45);
+}
+.board-column-stack .board-column-seg:last-child { border-radius: 3px 3px 0 0; }
+.board-column-label {
+    position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    margin-top: 6px; white-space: nowrap;
+    font-size: 10px; color: var(--factory-muted); font-variant-numeric: tabular-nums;
+}
+.board-column-legend {
+    display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center;
+    margin-top: 6px; font-size: 12px; color: var(--factory-text);
+}
+.board-column-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+
 .board-pie-layout {
     display: flex; align-items: center; justify-content: center;
     gap: 20px; flex-wrap: wrap;
@@ -425,7 +474,7 @@ a:hover { color: var(--factory-brand-dark); }
 }
 </style>
     
-    <link href="/static/app.css?v=1795454165" rel="stylesheet">
+    <link href="/static/app.css?v=1795455207" rel="stylesheet">
     
 </head>
 <body class="bg-light">
@@ -1510,66 +1559,96 @@ a:hover { color: var(--factory-brand-dark); }
         <div class="row g-3 board-chart-row">
             <div class="col-lg-7">
                 <div class="board-chart-block">
-                    <div class="board-chart-title"><i class="bi bi-bar-chart-line"></i> 状态数量分布</div>
-                    <div class="mt-1">
-                        
-                            <div class="d-flex align-items-center mb-2" data-status="pending" data-count="2">
-                                <span class="small text-end flex-shrink-0" style="width:72px;">待开始</span>
-                                <div class="flex-grow-1 mx-2 position-relative" style="height:22px;"
-                                     role="img" aria-label="待开始 2 单">
-                                    <div class="position-absolute top-0 start-0 w-100 h-100 rounded"
-                                         style="background: linear-gradient(to right, #e9ecef 1px, transparent 1px) 0 0 / 25% 100%;"></div>
-                                    <div class="bg-secondary position-relative rounded"
-                                         style="width: 67%; height:100%;"></div>
-                                </div>
-                                <strong class="small text-end flex-shrink-0" style="width:28px;">2</strong>
+                    <div class="board-chart-title"><i class="bi bi-bar-chart-line"></i> 交期工单分布</div>
+                    
+                        <div class="board-column-chart">
+                            <div class="board-column-yaxis">
+                                <span>0</span><span>1</span><span>2</span><span>3</span><span>5</span>
                             </div>
-                        
-                            <div class="d-flex align-items-center mb-2" data-status="in_progress" data-count="3">
-                                <span class="small text-end flex-shrink-0" style="width:72px;">进行中</span>
-                                <div class="flex-grow-1 mx-2 position-relative" style="height:22px;"
-                                     role="img" aria-label="进行中 3 单">
-                                    <div class="position-absolute top-0 start-0 w-100 h-100 rounded"
-                                         style="background: linear-gradient(to right, #e9ecef 1px, transparent 1px) 0 0 / 25% 100%;"></div>
-                                    <div class="bg-primary position-relative rounded"
-                                         style="width: 100%; height:100%;"></div>
-                                </div>
-                                <strong class="small text-end flex-shrink-0" style="width:28px;">3</strong>
+                            <div class="board-column-viewport">
+                            <div class="board-column-plot">
+                                
+                                    <div class="board-column-gridline" style="bottom: 0.0%;"></div>
+                                
+                                    <div class="board-column-gridline" style="bottom: 20.0%;"></div>
+                                
+                                    <div class="board-column-gridline" style="bottom: 40.0%;"></div>
+                                
+                                    <div class="board-column-gridline" style="bottom: 60.0%;"></div>
+                                
+                                    <div class="board-column-gridline" style="bottom: 100.0%;"></div>
+                                
+                                
+                                    <div class="board-column" title="2026-11-28：共 5 单"
+                                         data-due="2026-11-28" data-total="5">
+                                        <div class="board-column-stack">
+                                            
+                                                <div class="board-column-seg bg-secondary"
+                                                     data-status="pending" data-count="1"
+                                                     title="待开始 1 单"
+                                                     style="height: 20.0%;"></div>
+                                            
+                                                <div class="board-column-seg bg-primary"
+                                                     data-status="in_progress" data-count="2"
+                                                     title="进行中 2 单"
+                                                     style="height: 40.0%;"></div>
+                                            
+                                                <div class="board-column-seg bg-success"
+                                                     data-status="completed" data-count="1"
+                                                     title="已完成 1 单"
+                                                     style="height: 20.0%;"></div>
+                                            
+                                                <div class="board-column-seg bg-dark"
+                                                     data-status="accepted" data-count="1"
+                                                     title="已验收 1 单"
+                                                     style="height: 20.0%;"></div>
+                                            
+                                        </div>
+                                        <div class="board-column-label">11-28</div>
+                                    </div>
+                                
+                                    <div class="board-column" title="2026-12-01：共 1 单"
+                                         data-due="2026-12-01" data-total="1">
+                                        <div class="board-column-stack">
+                                            
+                                                <div class="board-column-seg bg-primary"
+                                                     data-status="in_progress" data-count="1"
+                                                     title="进行中 1 单"
+                                                     style="height: 20.0%;"></div>
+                                            
+                                        </div>
+                                        <div class="board-column-label">12-01</div>
+                                    </div>
+                                
+                                    <div class="board-column" title="未设置交期的工单：共 1 单"
+                                         data-due="未设置交期的工单" data-total="1">
+                                        <div class="board-column-stack">
+                                            
+                                                <div class="board-column-seg bg-secondary"
+                                                     data-status="pending" data-count="1"
+                                                     title="待开始 1 单"
+                                                     style="height: 20.0%;"></div>
+                                            
+                                        </div>
+                                        <div class="board-column-label">未设交期</div>
+                                    </div>
+                                
                             </div>
-                        
-                            <div class="d-flex align-items-center mb-2" data-status="completed" data-count="1">
-                                <span class="small text-end flex-shrink-0" style="width:72px;">已完成</span>
-                                <div class="flex-grow-1 mx-2 position-relative" style="height:22px;"
-                                     role="img" aria-label="已完成 1 单">
-                                    <div class="position-absolute top-0 start-0 w-100 h-100 rounded"
-                                         style="background: linear-gradient(to right, #e9ecef 1px, transparent 1px) 0 0 / 25% 100%;"></div>
-                                    <div class="bg-success position-relative rounded"
-                                         style="width: 33%; height:100%;"></div>
-                                </div>
-                                <strong class="small text-end flex-shrink-0" style="width:28px;">1</strong>
                             </div>
-                        
-                            <div class="d-flex align-items-center mb-2" data-status="accepted" data-count="1">
-                                <span class="small text-end flex-shrink-0" style="width:72px;">已验收</span>
-                                <div class="flex-grow-1 mx-2 position-relative" style="height:22px;"
-                                     role="img" aria-label="已验收 1 单">
-                                    <div class="position-absolute top-0 start-0 w-100 h-100 rounded"
-                                         style="background: linear-gradient(to right, #e9ecef 1px, transparent 1px) 0 0 / 25% 100%;"></div>
-                                    <div class="bg-dark position-relative rounded"
-                                         style="width: 33%; height:100%;"></div>
-                                </div>
-                                <strong class="small text-end flex-shrink-0" style="width:28px;">1</strong>
-                            </div>
-                        
-                        <div class="d-flex align-items-center small text-muted">
-                            <span class="flex-shrink-0" style="width:72px;"></span>
-                            <div class="flex-grow-1 mx-2 d-flex justify-content-between">
-                                <span>0</span><span>1</span><span>2</span><span>3</span>
-                            </div>
-                            <span class="flex-shrink-0" style="width:28px;">单</span>
                         </div>
-                    </div>
-                    <div class="small text-muted mt-2">横轴为工单数量，最大值 3 单；条形长度按各状态数量占最大值的比例显示。</div>
+                        <div class="board-column-legend">
+                            
+                                <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--pending"></i>待开始</span>
+                            
+                                <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--in_progress"></i>进行中</span>
+                            
+                                <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--completed"></i>已完成</span>
+                            
+                                <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--accepted"></i>已验收</span>
+                            
+                        </div>
+                        <div class="small text-muted mt-2">横轴为交期，纵轴为工单数量（最大 5 单）；每根柱按状态分色堆叠，无交期工单归入「未设交期」。</div>
+                    
                 </div>
             </div>
             <div class="col-lg-5">

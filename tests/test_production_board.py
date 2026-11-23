@@ -17,29 +17,34 @@ STATUS_LABELS = {'pending': '待开始', 'in_progress': '进行中',
                  'completed': '已完成', 'accepted': '已验收'}
 
 
-def _make_order(status, remark):
+def _make_order(status, remark, due_date=None):
     n = WorkOrder.query.count() + 1
     o = WorkOrder(order_no='WO20251122%03d' % n, product_name='看板测试产品',
-                  quantity=1, created_by=1, status=status, remark=remark)
+                  quantity=1, created_by=1, status=status, remark=remark,
+                  due_date=due_date)
     db.session.add(o)
     db.session.commit()
     return o
 
 
 def test_board_chart_counts_match_visible_orders(client):
+    """左栏按交期分组的堆叠柱：各组工单数与看板可见工单一致。"""
+    from datetime import date
     login(client, 'admin', 'admin123')
-    _make_order('pending', '待开始备注')
-    _make_order('in_progress', '进行中备注：关注物料齐套')
+    _make_order('pending', '待开始备注', date(2026, 12, 1))
+    _make_order('in_progress', '进行中备注：关注物料齐套', date(2026, 12, 1))
 
-    expected = {s: WorkOrder.query.filter_by(status=s).count() for s in STATUSES}
     html = client.get('/production/board').get_data(as_text=True)
 
-    for status, count in expected.items():
-        assert 'data-status="%s" data-count="%d"' % (status, count) in html
-    assert '共 %d 单' % sum(expected.values()) in html
-    # 顶部是带横轴刻度的条形统计图，而不是四张独立进度卡
-    assert '横轴为工单数量，最大值 %d 单' % max(expected.values()) in html
-    assert 'linear-gradient(to right, #e9ecef 1px, transparent 1px)' in html
+    # 交期 12-01 一根柱，含 2 单（两状态各 1 段）
+    assert 'data-due="2026-12-01" data-total="2"' in html
+    assert 'data-status="pending" data-count="1"' in html
+    assert 'data-status="in_progress" data-count="1"' in html
+    # 顶部是按交期的堆叠柱状图，纵轴为数量，含图例
+    assert '交期工单分布' in html
+    assert '横轴为交期，纵轴为工单数量' in html
+    assert 'board-column-plot' in html
+    assert 'board-column-legend' in html
     # 备注直接显示在对应卡片上，短文本无需截断
     assert '备注：进行中备注：关注物料齐套' in html
 
@@ -168,18 +173,21 @@ def test_board_pie_zero_count_status_keeps_legend_but_no_sector(client):
 
 
 def test_board_pie_counts_match_bar_counts(client):
-    """饼图与条形图取自同一份 base_order_query 结果，数量逐状态一致。"""
+    """饼图与交期堆叠柱取自同一份 base_order_query 结果，数量逐状态一致。"""
+    from datetime import date
     login(client, 'admin', 'admin123')
-    for status in ('pending', 'in_progress', 'in_progress', 'completed'):
-        _make_order(status, '同源校验')
+    for i, status in enumerate(('pending', 'in_progress', 'in_progress', 'completed')):
+        _make_order(status, '同源校验', date(2026, 12, 1 + i % 2))
 
     html = client.get('/production/board').get_data(as_text=True)
-    bar_counts = {status: int(count) for status, count in
-                  re.findall(r'data-status="(\w+)" data-count="(\d+)"', html)}
+    # 新柱状图同一状态可能分布在多根交期柱上，按状态累加所有分段
+    bar_counts = {status: 0 for status in STATUSES}
+    for status, count in re.findall(r'data-status="(\w+)" data-count="(\d+)"', html):
+        bar_counts[status] += int(count)
     legend = _legend(html)
     for status in STATUSES:
         assert legend[status][1] == bar_counts[status], (
-            '%s 饼图与条形图数量不一致' % status)
+            '%s 饼图与交期柱状图数量不一致' % status)
 
 
 @pytest.mark.parametrize('counts,expected', [
