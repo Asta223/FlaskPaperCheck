@@ -52,40 +52,58 @@ body {
     color: var(--factory-text);
 }
 
-/* ---------- 顶栏：白色 + 底部阴影，替代 Bootstrap 默认蓝条 ---------- */
+/* ---------- 顶栏：与侧栏同色，左侧导航区连成一体 ---------- */
 .navbar.factory-topbar {
-    background: #fff !important;
-    border-bottom: 1px solid var(--factory-border);
-    box-shadow: 0 2px 10px rgba(23, 34, 59, .06);
-    color: var(--factory-text);
+    left: var(--sidebar-width); right: 0;
+    background: linear-gradient(90deg, var(--factory-sidebar) 0%, var(--factory-sidebar-2) 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    color: #e8eefb;
 }
 .navbar.factory-topbar .navbar-brand {
-    color: var(--factory-brand) !important;
+    color: #fff !important;
     font-weight: 700;
     letter-spacing: .3px;
 }
 .navbar.factory-topbar .nav-link {
-    color: #4a576e !important;
+    color: #c7d2e8 !important;
 }
 .navbar.factory-topbar .nav-link:hover {
-    color: var(--factory-brand) !important;
+    color: #fff !important;
 }
 .navbar.factory-topbar .navbar-toggler {
-    border-color: #cdd6e6;
+    border-color: rgba(255, 255, 255, .3);
 }
-.navbar.factory-topbar .navbar-toggler-icon {
-    /* 白底导航需要深色汉堡图标 */
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2843,52,69,0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+.navbar.factory-topbar .topbar-breadcrumb {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #9fb0cc;
 }
+.navbar.factory-topbar .topbar-breadcrumb a { color: #9fb0cc; text-decoration: none; }
+.navbar.factory-topbar .topbar-breadcrumb a:hover { color: #fff; }
+.navbar.factory-topbar .topbar-breadcrumb .sep { color: #64759a; font-size: 11px; }
+.navbar.factory-topbar .topbar-breadcrumb .current { color: #fff; font-weight: 600; }
+.navbar.factory-topbar-anon { left: 0 !important; }
 
 /* ---------- 侧边栏：深色渐变 + 品牌分组 + 醒目激活项 ---------- */
 .sidebar {
-    position: fixed; top: var(--topbar-height); bottom: 0; left: 0; z-index: 100;
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 100;
     width: var(--sidebar-width); overflow-y: auto;
-    background: linear-gradient(180deg, var(--factory-sidebar) 0%, var(--factory-sidebar-2) 100%);
-    border-right: 1px solid rgba(255, 255, 255, .05);
+    background: var(--factory-sidebar);
+    border-right: 1px solid rgba(255, 255, 255, .06);
     transition: transform .2s ease;
 }
+.sidebar-brand {
+    height: var(--topbar-height);
+    display: flex; align-items: center;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--factory-sidebar-line);
+    background: rgba(255, 255, 255, .03);
+}
+.sidebar-brand a {
+    color: #fff; text-decoration: none;
+    font-size: 16px; font-weight: 700; letter-spacing: .3px;
+}
+.sidebar-brand a:hover { color: #fff; }
+.sidebar-brand .bi { color: #7f9cf5; margin-right: 6px; }
 .sidebar::-webkit-scrollbar { width: 6px; }
 .sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); border-radius: 3px; }
 
@@ -315,8 +333,10 @@ a:hover { color: var(--factory-brand-dark); }
 /* ---------- 移动端导航抽屉 ---------- */
 .navbar-toggler-menu { display: none; }
 @media (max-width: 767.98px) {
-    .sidebar { transform: translateX(-100%); width: 260px; z-index: 102; }
+    .navbar.factory-topbar { left: 0 !important; }
+    .sidebar { transform: translateX(-100%); width: 260px; z-index: 1040; }
     .sidebar.sidebar-open { transform: translateX(0); }
+    .sidebar-backdrop { inset: 0; z-index: 1035; }
     .sidebar-backdrop.sidebar-open { display: block; }
     .navbar-toggler-menu { display: inline-block; }
     main.content { margin-left: 0; padding-left: 16px !important; padding-right: 16px !important; }
@@ -344,7 +364,141 @@ a:hover { color: var(--factory-brand-dark); }
 </head>
 <body class="bg-light">
 
-    <!-- 顶部栏 -->
+    
+    
+    
+        
+    
+        
+            
+                
+            
+                
+            
+        
+    
+        
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+        
+    
+        
+            
+                
+                    
+                    
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+        
+    
+        
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+        
+    
+        
+            
+                
+            
+                
+            
+        
+    
+        
+            
+                
+            
+                
+            
+        
+    
+        
+            
+                
+            
+                
+            
+        
+    
+        
+            
+                
+            
+                
+            
+                
+            
+        
+    
+        
+            
+                
+            
+        
+    
+        
+            
+                
+            
+        
+    
+        
+    
+        
+            
+                
+            
+                
+            
+                
+            
+                
+            
+        
+    
+    <!-- 顶部栏：与侧栏同色，左侧导航区连成一体 -->
     <nav class="navbar navbar-light factory-topbar fixed-top flex-md-nowrap p-0" style="height:60px;">
         <div class="d-flex align-items-center w-100">
             <button class="navbar-toggler navbar-toggler-menu mx-2" type="button"
@@ -352,9 +506,13 @@ a:hover { color: var(--factory-brand-dark); }
                     aria-controls="mobileSidebar" aria-label="打开菜单">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <a class="navbar-brand col-md-2 col-8 m-0 px-3 text-truncate" href="/">
-                <i class="bi bi-building-gear"></i> 工厂管理系统
-            </a>
+            
+                <div class="topbar-breadcrumb ms-2">
+                    <a href="/"><i class="bi bi-house-door"></i> 首页</a>
+                    <span class="sep">/</span><span>生产管理</span>
+                    <span class="sep">/</span><span class="current">生产工单</span>
+                </div>
+            
         </div>
         <div class="navbar-nav flex-row ms-auto pe-3 align-items-center">
             <a class="nav-link position-relative px-3" href="/chat/" title="站内消息">
@@ -380,6 +538,9 @@ a:hover { color: var(--factory-brand-dark); }
         <div class="row">
             <!-- 左侧权限导航（桌面固定） -->
             <nav id="sidebar" class="col-md-2 d-md-block sidebar pb-5">
+                <div class="sidebar-brand">
+                    <a href="/"><i class="bi bi-building-gear"></i> 工厂管理系统</a>
+                </div>
                 
 
 <div class="menu-search-box mb-2">
@@ -1265,147 +1426,6 @@ a:hover { color: var(--factory-brand-dark); }
             <!-- 主内容区 -->
             <main class="col-md-10 ms-sm-auto content px-4 py-3">
                 
-                
-                
-                    
-                
-                    
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                                
-                                
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                        
-                    
-                
-                    
-                        
-                            
-                        
-                    
-                
-                    
-                
-                    
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                            
-                        
-                    
-                
-                
-                    <nav class="factory-breadcrumb" aria-label="面包屑">
-                        <a href="/"><i class="bi bi-house-door"></i> 首页</a>
-                        <span class="sep">/</span><span>生产管理</span>
-                        <span class="sep">/</span><span class="current">生产工单</span>
-                    </nav>
-                
-                
     
 
                 
@@ -1484,7 +1504,7 @@ a:hover { color: var(--factory-brand-dark); }
                                     <form method="POST" class="d-inline"
                                           action="/production/orders/10/plan/recalculate"
                                           onsubmit="return confirm('确认按当前交期/数量/工序重新倒排工单「WO20261122001」？将清除人工覆盖。');">
-                                        <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                        <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                         <button class="btn btn-sm btn-outline-info" type="submit" title="重新倒排">
                                             <i class="bi bi-arrow-repeat"></i> 重新倒排
                                         </button>
@@ -1493,7 +1513,7 @@ a:hover { color: var(--factory-brand-dark); }
                                 <form method="POST" class="d-inline"
                                       action="/production/orders/10/delete"
                                       onsubmit="return confirm('删除工单「WO20261122001」？可在回收站恢复，且仅当无工序/领料记录时允许。');">
-                                    <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                    <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                     <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
                                         <i class="bi bi-trash3"></i>
                                     </button>
@@ -1535,7 +1555,7 @@ a:hover { color: var(--factory-brand-dark); }
                                     <form method="POST" class="d-inline"
                                           action="/production/orders/6/plan/recalculate"
                                           onsubmit="return confirm('确认按当前交期/数量/工序重新倒排工单「WO-TEST-005」？将清除人工覆盖。');">
-                                        <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                        <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                         <button class="btn btn-sm btn-outline-info" type="submit" title="重新倒排">
                                             <i class="bi bi-arrow-repeat"></i> 重新倒排
                                         </button>
@@ -1544,7 +1564,7 @@ a:hover { color: var(--factory-brand-dark); }
                                 <form method="POST" class="d-inline"
                                       action="/production/orders/6/delete"
                                       onsubmit="return confirm('删除工单「WO-TEST-005」？可在回收站恢复，且仅当无工序/领料记录时允许。');">
-                                    <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                    <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                     <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
                                         <i class="bi bi-trash3"></i>
                                     </button>
@@ -1585,7 +1605,7 @@ a:hover { color: var(--factory-brand-dark); }
                                 <form method="POST" class="d-inline"
                                       action="/production/orders/5/delete"
                                       onsubmit="return confirm('删除工单「WO-TEST-004」？可在回收站恢复，且仅当无工序/领料记录时允许。');">
-                                    <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                    <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                     <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
                                         <i class="bi bi-trash3"></i>
                                     </button>
@@ -1627,7 +1647,7 @@ a:hover { color: var(--factory-brand-dark); }
                                 <form method="POST" class="d-inline"
                                       action="/production/orders/4/delete"
                                       onsubmit="return confirm('删除工单「WO-TEST-003」？可在回收站恢复，且仅当无工序/领料记录时允许。');">
-                                    <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                    <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                     <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
                                         <i class="bi bi-trash3"></i>
                                     </button>
@@ -1669,7 +1689,7 @@ a:hover { color: var(--factory-brand-dark); }
                                     <form method="POST" class="d-inline"
                                           action="/production/orders/3/plan/recalculate"
                                           onsubmit="return confirm('确认按当前交期/数量/工序重新倒排工单「WO-TEST-002」？将清除人工覆盖。');">
-                                        <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                        <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                         <button class="btn btn-sm btn-outline-info" type="submit" title="重新倒排">
                                             <i class="bi bi-arrow-repeat"></i> 重新倒排
                                         </button>
@@ -1678,7 +1698,7 @@ a:hover { color: var(--factory-brand-dark); }
                                 <form method="POST" class="d-inline"
                                       action="/production/orders/3/delete"
                                       onsubmit="return confirm('删除工单「WO-TEST-002」？可在回收站恢复，且仅当无工序/领料记录时允许。');">
-                                    <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                    <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                     <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
                                         <i class="bi bi-trash3"></i>
                                     </button>
@@ -1720,7 +1740,7 @@ a:hover { color: var(--factory-brand-dark); }
                                     <form method="POST" class="d-inline"
                                           action="/production/orders/2/plan/recalculate"
                                           onsubmit="return confirm('确认按当前交期/数量/工序重新倒排工单「WO-TEST-001」？将清除人工覆盖。');">
-                                        <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                        <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                         <button class="btn btn-sm btn-outline-info" type="submit" title="重新倒排">
                                             <i class="bi bi-arrow-repeat"></i> 重新倒排
                                         </button>
@@ -1729,7 +1749,7 @@ a:hover { color: var(--factory-brand-dark); }
                                 <form method="POST" class="d-inline"
                                       action="/production/orders/2/delete"
                                       onsubmit="return confirm('删除工单「WO-TEST-001」？可在回收站恢复，且仅当无工序/领料记录时允许。');">
-                                    <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                    <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                     <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
                                         <i class="bi bi-trash3"></i>
                                     </button>
@@ -1771,7 +1791,7 @@ a:hover { color: var(--factory-brand-dark); }
                                     <form method="POST" class="d-inline"
                                           action="/production/orders/1/plan/recalculate"
                                           onsubmit="return confirm('确认按当前交期/数量/工序重新倒排工单「WO20250101001」？将清除人工覆盖。');">
-                                        <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                        <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                         <button class="btn btn-sm btn-outline-info" type="submit" title="重新倒排">
                                             <i class="bi bi-arrow-repeat"></i> 重新倒排
                                         </button>
@@ -1780,7 +1800,7 @@ a:hover { color: var(--factory-brand-dark); }
                                 <form method="POST" class="d-inline"
                                       action="/production/orders/1/delete"
                                       onsubmit="return confirm('删除工单「WO20250101001」？可在回收站恢复，且仅当无工序/领料记录时允许。');">
-                                    <input type="hidden" name="csrf_token" value="ImY5OTY5NTZmYjY5ZWE2MmZlZGU1MGFlZDFmNjVjYzQzZGU2OTYzNDIi.awRvKA.ASKJ5QHQdsiX8dG-Ctb3vL59Nzg">
+                                    <input type="hidden" name="csrf_token" value="IjRhMmVjY2RiMWJhMmY2NzU3MjYyOTgxYjFhMTA3ZDJkM2ZmOGQ4NzUi.awRw9Q.abdehIuyjymDJznnCMJqqSUE-hc">
                                     <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
                                         <i class="bi bi-trash3"></i>
                                     </button>

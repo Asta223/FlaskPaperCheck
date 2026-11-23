@@ -11,7 +11,21 @@
 </head>
 <body class="bg-light">
 {% if current_user.is_authenticated %}
-    <!-- 顶部栏 -->
+    {# 面包屑数据：按当前 endpoint 从菜单注册表反查模块/页面名，页面无需维护 #}
+    {% set crumb = namespace(group='', page='') %}
+    {% for item in current_menu | default([]) %}
+        {% if item.children %}
+            {% for sub in item.children %}
+                {% if request.endpoint == sub.endpoint %}
+                    {% set crumb.group = item.name %}
+                    {% set crumb.page = sub.name %}
+                {% endif %}
+            {% endfor %}
+        {% elif request.endpoint == item.endpoint %}
+            {% set crumb.page = item.name %}
+        {% endif %}
+    {% endfor %}
+    <!-- 顶部栏：与侧栏同色，左侧导航区连成一体 -->
     <nav class="navbar navbar-light factory-topbar fixed-top flex-md-nowrap p-0" style="height:60px;">
         <div class="d-flex align-items-center w-100">
             <button class="navbar-toggler navbar-toggler-menu mx-2" type="button"
@@ -19,9 +33,13 @@
                     aria-controls="mobileSidebar" aria-label="打开菜单">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <a class="navbar-brand col-md-2 col-8 m-0 px-3 text-truncate" href="{{ url_for('main.index') }}">
-                {% block brand %}<i class="bi bi-building-gear"></i> 工厂管理系统{% endblock %}
-            </a>
+            {% if request.endpoint != 'main.index' %}
+                <div class="topbar-breadcrumb ms-2">
+                    <a href="{{ url_for('main.index') }}"><i class="bi bi-house-door"></i> 首页</a>
+                    {% if crumb.group %}<span class="sep">/</span><span>{{ crumb.group }}</span>{% endif %}
+                    {% if crumb.page %}<span class="sep">/</span><span class="current">{{ crumb.page }}</span>{% endif %}
+                </div>
+            {% endif %}
         </div>
         <div class="navbar-nav flex-row ms-auto pe-3 align-items-center">
             <a class="nav-link position-relative px-3" href="{{ url_for('chat.index') }}" title="站内消息">
@@ -47,6 +65,9 @@
         <div class="row">
             <!-- 左侧权限导航（桌面固定） -->
             <nav id="sidebar" class="col-md-2 d-md-block sidebar pb-5">
+                <div class="sidebar-brand">
+                    <a href="{{ url_for('main.index') }}">{% block brand %}<i class="bi bi-building-gear"></i> 工厂管理系统{% endblock %}</a>
+                </div>
                 {% set menu_key = 'main' %}{% include '_sidebar_menu.html' %}
             </nav>
 
@@ -67,27 +88,6 @@
 
             <!-- 主内容区 -->
             <main class="col-md-10 ms-sm-auto content px-4 py-3">
-                {# 面包屑：从菜单注册表按当前 endpoint 反查模块/页面名，无需各页面维护 #}
-                {% set crumb = namespace(group='', page='') %}
-                {% for item in current_menu | default([]) %}
-                    {% if item.children %}
-                        {% for sub in item.children %}
-                            {% if request.endpoint == sub.endpoint %}
-                                {% set crumb.group = item.name %}
-                                {% set crumb.page = sub.name %}
-                            {% endif %}
-                        {% endfor %}
-                    {% elif request.endpoint == item.endpoint %}
-                        {% set crumb.page = item.name %}
-                    {% endif %}
-                {% endfor %}
-                {% if request.endpoint != 'main.index' %}
-                    <nav class="factory-breadcrumb" aria-label="面包屑">
-                        <a href="{{ url_for('main.index') }}"><i class="bi bi-house-door"></i> 首页</a>
-                        {% if crumb.group %}<span class="sep">/</span><span>{{ crumb.group }}</span>{% endif %}
-                        {% if crumb.page %}<span class="sep">/</span><span class="current">{{ crumb.page }}</span>{% endif %}
-                    </nav>
-                {% endif %}
                 {% include '_flashes.html' %}
                 {% block content %}{% endblock %}
             </main>
@@ -286,7 +286,7 @@
     </script>
 {% else %}
     <!-- 未登录：简洁顶栏 -->
-    <nav class="navbar navbar-light factory-topbar">
+    <nav class="navbar navbar-light factory-topbar factory-topbar-anon">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('auth.login') }}">
                 <i class="bi bi-building-gear"></i> 工厂管理系统
