@@ -1,4 +1,6 @@
 """应用工厂：初始化扩展、注册全部蓝图、注入模板上下文（权限菜单/时间过滤器）。"""
+import os
+
 from flask import Flask, render_template
 from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
@@ -17,6 +19,10 @@ def create_app(config_class=Config):
     """创建并配置 Flask 应用（应用工厂模式）。"""
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    # 静态资源版本号：取 app.css 的修改时间，样式升级后 URL 自动变化，规避浏览器旧缓存
+    css_path = os.path.join(app.root_path, 'static', 'app.css')
+    app.config['STATIC_VERSION'] = int(os.path.getmtime(css_path)) if os.path.exists(css_path) else 1
 
     db.init_app(app)
     login_manager.init_app(app)
@@ -68,7 +74,7 @@ def create_app(config_class=Config):
         menu = []
         if current_user.is_authenticated:
             menu = get_current_menu(current_user)
-        return {'current_menu': menu}
+        return {'current_menu': menu, 'static_version': app.config['STATIC_VERSION']}
 
     # 模板过滤器：时间/日期格式化（YYYY-MM-DD HH:mm / YYYY-MM-DD）
     from app.utils.time_utils import fmt_date, fmt_dt

@@ -85,7 +85,8 @@ body {
 }
 .sidebar-brand a {
     color: #fff; text-decoration: none;
-    font-size: 16px; font-weight: 700; letter-spacing: .3px;
+    font-size: 15px; font-weight: 700; letter-spacing: .2px;
+    white-space: nowrap; overflow: hidden; text-overflow: clip;
 }
 .sidebar-brand a:hover { color: #fff; }
 .sidebar-brand .bi { color: #7f9cf5; margin-right: 6px; }

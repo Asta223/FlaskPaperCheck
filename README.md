@@ -28,7 +28,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - 表单：错误字段红框（`render_field_errors`）+ 全局提交防重复（按钮置灰并显示“提交中…”）。
 - 其他：顶栏品牌位（`block brand`）、看板/工作台信息层级增强、打印友好样式（`@media print` 隐藏导航与按钮、跨页表头重复、A4 页边距）。
 - 未引入任何新前端依赖，沿用本地 Bootstrap 5 + Bootstrap Icons，内网离线可用。
-- 静态样式升级后浏览器可能沿用旧缓存，界面未变化时按 `Ctrl+F5`（Mac 为 `Cmd+Shift+R`）强制刷新即可。
+- 静态样式带自动版本号：`app.css` 的 URL 会附加上文件修改时间（`?v=...`），样式升级后浏览器自动取新文件，无需手动清缓存。若仍看到旧界面，按 `Ctrl+F5`（Mac 为 `Cmd+Shift+R`）强制刷新即可。
 - 布局快照：`python scripts/generate_ui_preview.py` 会用 admin 账号登录并生成 `docs/ui-preview.html`（工作台）与 `docs/ui-preview-order-list.html`（工单列表），样式已内联，可离线打开查看真实布局效果。
 
 ## 数据导入（CSV / Excel）
