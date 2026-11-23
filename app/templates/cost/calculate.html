@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}成本重算 - 工厂管理系统{% endblock %}
+{% block content %}
+<h4 class="mb-3">成本重算</h4>
+<div class="row g-3">
+<div class="col-md-5">
+<form method="post" class="card card-body">
+    {{ form.hidden_tag() }}
+    <div class="mb-3"><label class="form-label">核算对象</label>{{ form.target(class="form-select", id="targetSel") }}</div>
+    <div class="mb-3" id="woBox"><label class="form-label">生产工单</label>{{ form.work_order_id(class="form-select") }}</div>
+    <div class="mb-3" id="prdBox"><label class="form-label">产品</label>{{ form.product_id(class="form-select") }}</div>
+    <div class="mb-3"><label class="form-label">核算数量（按产品核算时生效）</label>{{ form.quantity(class="form-control") }}</div>
+    <button type="submit" class="btn btn-primary" name="calc" value="1">{{ form.submit.label.text }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('cost.record_list') }}">返回</a>
+</form>
+</div>
+<div class="col-md-7">
+{% if preview %}
+<div class="card">
+    <div class="card-header">核算结果：{{ preview.target_name }}</div>
+    <div class="card-body">
+        <table class="table table-sm mb-0">
+            <tr><th>物料成本</th><td class="num">¥{{ '%.2f' % preview.material_cost }}</td></tr>
+            <tr><th>人工成本</th><td class="num">¥{{ '%.2f' % preview.labor_cost }}（工时 {{ '%.2f' % preview.labor_hours }}h）</td></tr>
+            <tr><th>总成本</th><td class="num"><strong>¥{{ '%.2f' % preview.total_cost }}</strong></td></tr>
+            <tr><th>单位成本</th><td class="num">¥{{ '%.2f' % preview.unit_cost }}（数量 {{ preview.quantity }}）</td></tr>
+        </table>
+        {% if preview.missing_price %}
+        <div class="alert alert-warning small mt-3 mb-0">部分物料无采购价记录，按 0 计入物料成本，结果偏低。请先在采购收货中录入单价后重新核算。</div>
+        {% endif %}
+        <form method="post" class="mt-3">
+            {{ form.hidden_tag() }}
+            <input type="hidden" name="target" value="{{ preview.scope }}">
+            <input type="hidden" name="{% if preview.scope == 'work_order' %}work_order_id{% else %}product_id{% endif %}" value="{{ preview.target_id }}">
+            <input type="hidden" name="quantity" value="{{ preview.quantity }}">
+            <button type="submit" class="btn btn-success" name="save" value="1">保存本次核算结果</button>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">选择核算对象并点击“重新核算”预览结果，确认后保存。</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var sel = document.getElementById('targetSel');
+    var wo = document.getElementById('woBox');
+    var prd = document.getElementById('prdBox');
+    function sync() {
+        var isWo = sel.value === 'work_order';
+        wo.style.display = isWo ? '' : 'none';
+        prd.style.display = isWo ? 'none' : '';
+    }
+    if (sel) { sel.addEventListener('change', sync); sync(); }
+})();
+</script>
+{% endblock %}

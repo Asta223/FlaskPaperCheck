@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}成本参数 - 工厂管理系统{% endblock %}
+{% block content %}
+<h4 class="mb-3">成本参数</h4>
+<div class="row"><div class="col-md-6">
+<form method="post" class="card card-body">
+    {{ form.hidden_tag() }}
+    <div class="mb-3">
+        <label class="form-label">{{ form.labor_rate.label.text }}</label>
+        {{ form.labor_rate(class="form-control", step="0.01") }}
+        {% for e in form.labor_rate.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        <div class="form-text">人工成本 = 工序工时（小时）× 本费率。工时优先取工单实际记录，无则取工序参考工时。</div>
+    </div>
+    <div class="mb-3"><label class="form-label">备注</label>{{ form.remark(class="form-control") }}</div>
+    <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('cost.record_list') }}">成本记录</a>
+</form>
+</div></div>
+{% endblock %}

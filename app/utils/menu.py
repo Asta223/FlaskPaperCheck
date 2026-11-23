@@ -83,6 +83,15 @@ MENU_REGISTRY = [
         ],
     },
     {
+        'name': '成本核算',
+        'icon': 'bi-calculator',
+        'children': [
+            {'name': '成本记录', 'endpoint': 'cost.record_list', 'permission': 'cost.view'},
+            {'name': '成本重算', 'endpoint': 'cost.calculate', 'permission': 'cost.manage'},
+            {'name': '成本参数', 'endpoint': 'cost.config', 'permission': 'cost.manage'},
+        ],
+    },
+    {
         'name': '文件管理',
         'icon': 'bi-folder2',
         'children': [

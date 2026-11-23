@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from '_macros.html' import empty_state %}
+{% block title %}成本记录 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">成本记录</h4>
+    <div>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('cost.calculate') }}">成本重算</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('cost.config') }}">成本参数</a>
+    </div>
+</div>
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr>
+        <th>核算对象</th><th>名称</th><th class="num">数量</th><th class="num">物料成本</th>
+        <th class="num">人工成本</th><th class="num">总成本</th><th class="num">单位成本</th>
+        <th>核算时间</th>
+    </tr></thead>
+    <tbody>
+    {% for r in records %}
+        <tr>
+            <td><span class="badge bg-info text-dark">{{ labels.get(r.scope, r.scope) }}</span></td>
+            <td>{{ r.target_name }}</td>
+            <td class="num">{{ r.quantity }}</td>
+            <td class="num">¥{{ '%.2f' % (r.material_cost or 0) }}</td>
+            <td class="num">¥{{ '%.2f' % (r.labor_cost or 0) }}</td>
+            <td class="num"><strong>¥{{ '%.2f' % (r.total_cost or 0) }}</strong></td>
+            <td class="num">¥{{ '%.2f' % (r.unit_cost or 0) }}</td>
+            <td class="nowrap">{{ r.calculated_at | fmt_dt }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="8">{{ empty_state('暂无成本记录', hint='点击“成本重算”生成第一条记录') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

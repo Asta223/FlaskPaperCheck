@@ -19,6 +19,7 @@ from app.models.ledger import StockLedger
 from app.models.sales import SalesOrder, SalesOrderItem, DeliveryNote, DeliveryNoteItem
 from app.models.purchase import (PurchaseOrder, PurchaseOrderItem, PurchaseReceipt,
                                  PurchaseReceiptItem)
+from app.models.cost import CostConfig, CostRecord
 
 __all__ = [
     'User', 'user_roles',
@@ -37,4 +38,5 @@ __all__ = [
     'LeaveRequest', 'StockLedger',
     'SalesOrder', 'SalesOrderItem', 'DeliveryNote', 'DeliveryNoteItem',
     'PurchaseOrder', 'PurchaseOrderItem', 'PurchaseReceipt', 'PurchaseReceiptItem',
+    'CostConfig', 'CostRecord',
 ]

@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app import db
 from app.models.attendance import AttendanceRecord
 from app.models.chat import ChatMessage
+from app.models.cost import CostRecord
 from app.models.file import FactoryFile, FileCategory
 from app.models.leave import LeaveRequest
 from app.models.material import Material, MaterialCategory
@@ -39,6 +40,8 @@ def _describe(obj, type_key: str) -> str:
         return '%s（工单#%s）' % (obj.name, obj.work_order_id)
     if type_key == 'material':
         return '%s %s' % (obj.code, obj.name)
+    if type_key == 'cost_record':
+        return '%s（¥%s）' % (obj.target_name, obj.total_cost)
     if type_key == 'stock_document':
         return '%s %s ×%s' % (obj.doc_no, StockDocument.DOC_TYPE_LABELS.get(obj.doc_type, ''),
                              obj.quantity)
@@ -84,6 +87,7 @@ RECYCLE_REGISTRY = {
     'delivery_note': (DeliveryNote, '发货单', 'sales', 'delivery_note', ('delivery_no',)),
     'purchase_order': (PurchaseOrder, '采购订单', 'purchase', 'purchase_order', ('order_no',)),
     'purchase_receipt': (PurchaseReceipt, '收货单', 'purchase', 'purchase_receipt', ('receipt_no',)),
+    'cost_record': (CostRecord, '成本记录', 'cost', 'cost_record', ()),
     'file_category': (FileCategory, '文件分类', 'files', 'file_category', ()),
     'file': (FactoryFile, '文件', 'files', 'file', ()),
     'attendance_record': (AttendanceRecord, '打卡记录', 'attendance', 'attendance_record', ()),
