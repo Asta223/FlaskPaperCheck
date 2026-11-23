@@ -12,6 +12,7 @@ from app.models.leave import LeaveRequest
 from app.models.material import Material, MaterialCategory
 from app.models.org import Department
 from app.models.partner import Customer, Supplier
+from app.models.payroll import SalaryProfile, SalaryRecord
 from app.models.production import (BomItem, DefectReason, Process, Product, ProcessRoute,
                                    ProcessRouteItem, WorkOrder, WorkOrderStep)
 from app.models.rbac import Role
@@ -42,6 +43,13 @@ def _describe(obj, type_key: str) -> str:
         return '%s %s' % (obj.code, obj.name)
     if type_key == 'cost_record':
         return '%s（¥%s）' % (obj.target_name, obj.total_cost)
+    if type_key == 'salary_record':
+        return '%s %s（实发 ¥%s）' % (
+            obj.user.display_name() if obj.user else '#%s' % obj.user_id,
+            obj.period, obj.net_pay)
+    if type_key == 'salary_profile':
+        return '%s 月薪 ¥%s' % (
+            obj.user.display_name() if obj.user else '#%s' % obj.user_id, obj.monthly_base)
     if type_key == 'stock_document':
         return '%s %s ×%s' % (obj.doc_no, StockDocument.DOC_TYPE_LABELS.get(obj.doc_type, ''),
                              obj.quantity)
@@ -88,6 +96,8 @@ RECYCLE_REGISTRY = {
     'purchase_order': (PurchaseOrder, '采购订单', 'purchase', 'purchase_order', ('order_no',)),
     'purchase_receipt': (PurchaseReceipt, '收货单', 'purchase', 'purchase_receipt', ('receipt_no',)),
     'cost_record': (CostRecord, '成本记录', 'cost', 'cost_record', ()),
+    'salary_profile': (SalaryProfile, '薪资档案', 'payroll', 'salary_profile', ('user_id',)),
+    'salary_record': (SalaryRecord, '薪资单', 'payroll', 'salary_record', ()),
     'file_category': (FileCategory, '文件分类', 'files', 'file_category', ()),
     'file': (FactoryFile, '文件', 'files', 'file', ()),
     'attendance_record': (AttendanceRecord, '打卡记录', 'attendance', 'attendance_record', ()),

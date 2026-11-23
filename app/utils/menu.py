@@ -83,6 +83,14 @@ MENU_REGISTRY = [
         ],
     },
     {
+        'name': '薪资管理',
+        'icon': 'bi-cash-coin',
+        'children': [
+            {'name': '月度薪资', 'endpoint': 'payroll.record_list', 'permission': 'payroll.view'},
+            {'name': '薪资档案', 'endpoint': 'payroll.profile_list', 'permission': 'payroll.view'},
+        ],
+    },
+    {
         'name': '成本核算',
         'icon': 'bi-calculator',
         'children': [

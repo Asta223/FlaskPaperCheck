@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}薪资单详情 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">薪资单：{{ record.user.display_name() }} · {{ record.period }}</h4>
+    <a class="btn btn-sm btn-outline-secondary no-print" href="{{ url_for('payroll.record_list', period=record.period) }}">返回</a>
+</div>
+<div class="card"><div class="card-body">
+<table class="table table-sm mb-0">
+    <tr><th>应出勤工作日</th><td>{{ record.workdays }} 天</td></tr>
+    <tr><th>出勤 / 请假</th><td>{{ '%.0f' % (record.attendance_days or 0) }} 天 / {{ '%.1f' % (record.leave_days or 0) }} 天</td></tr>
+    <tr><th>基本工资</th><td class="num">¥{{ '%.2f' % (record.base_salary or 0) }}</td></tr>
+    <tr><th>加班（{{ '%.1f' % (record.overtime_hours or 0) }}h）</th><td class="num">¥{{ '%.2f' % (record.overtime_pay or 0) }}</td></tr>
+    <tr><th>补贴</th><td class="num">¥{{ '%.2f' % (record.allowance or 0) }}</td></tr>
+    <tr><th>其他扣款</th><td class="num">-¥{{ '%.2f' % (record.deduction or 0) }}</td></tr>
+    <tr><th>应发</th><td class="num">¥{{ '%.2f' % (record.gross_pay or 0) }}</td></tr>
+    <tr><th>实发</th><td class="num"><strong>¥{{ '%.2f' % (record.net_pay or 0) }}</strong></td></tr>
+    <tr><th>备注</th><td>{{ record.remark or '-' }}</td></tr>
+    <tr><th>生成时间</th><td>{{ record.created_at | fmt_dt }}</td></tr>
+</table>
+<div class="alert alert-warning small mt-3 mb-0">实发为人工确认口径，未含个税/社保；请以财务复核结果为准。</div>
+</div></div>
+{% endblock %}

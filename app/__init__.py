@@ -28,7 +28,7 @@ def create_app(config_class=Config):
 
     # 注册全部业务蓝图
     from app.routes import attendance, auth, chat, cost, data_import, files, hr, main, material, \
-        production, purchase, rbac, sales, system, warehouse
+        payroll, production, purchase, rbac, sales, system, warehouse
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
     app.register_blueprint(hr.bp)
@@ -44,6 +44,7 @@ def create_app(config_class=Config):
     app.register_blueprint(sales.bp)
     app.register_blueprint(purchase.bp)
     app.register_blueprint(cost.bp)
+    app.register_blueprint(payroll.bp)
 
     # 加载模型包（迁移自动发现 + user_loader 绑定）
     from app import models  # noqa: F401

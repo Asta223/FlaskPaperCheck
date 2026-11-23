@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from '_macros.html' import empty_state %}
+{% block title %}月度薪资 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">月度薪资</h4>
+    <div>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payroll.profile_list') }}">薪资档案</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('payroll.record_new') }}"><i class="bi bi-plus-lg"></i> 生成薪资单</a>
+    </div>
+</div>
+<form class="row g-2 mb-3" method="get">
+    <div class="col-md-3">
+        <select name="period" class="form-select form-select-sm">
+            <option value="">全部月份</option>
+            {% for p in periods %}<option value="{{ p }}" {% if p == period %}selected{% endif %}>{{ p }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> 查询</button></div>
+</form>
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr>
+        <th>月份</th><th>员工</th><th>出勤/请假</th><th class="num">基本工资</th>
+        <th class="num">加班费</th><th class="num">补贴</th><th class="num">扣款</th>
+        <th class="num">实发</th><th class="no-print">操作</th>
+    </tr></thead>
+    <tbody>
+    {% for r in records %}
+        <tr>
+            <td class="nowrap">{{ r.period }}</td>
+            <td><a href="{{ url_for('payroll.record_detail', record_id=r.id) }}">{{ r.user.display_name() }}</a></td>
+            <td class="nowrap">{{ '%.0f' % (r.attendance_days or 0) }}/{{ '%.1f' % (r.leave_days or 0) }} 天</td>
+            <td class="num">¥{{ '%.2f' % (r.base_salary or 0) }}</td>
+            <td class="num">¥{{ '%.2f' % (r.overtime_pay or 0) }}</td>
+            <td class="num">¥{{ '%.2f' % (r.allowance or 0) }}</td>
+            <td class="num">¥{{ '%.2f' % (r.deduction or 0) }}</td>
+            <td class="num"><strong>¥{{ '%.2f' % (r.net_pay or 0) }}</strong></td>
+            <td class="no-print">
+                <form method="post" action="{{ url_for('payroll.record_delete', record_id=r.id) }}" class="d-inline" onsubmit="return confirm('确定删除该薪资单？可在回收站恢复。');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="9">{{ empty_state('暂无薪资单', hint='点击“生成薪资单”按月生成', action_url=url_for('payroll.record_new'), action_label='生成薪资单') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

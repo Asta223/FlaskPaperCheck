@@ -20,6 +20,7 @@ from app.models.sales import SalesOrder, SalesOrderItem, DeliveryNote, DeliveryN
 from app.models.purchase import (PurchaseOrder, PurchaseOrderItem, PurchaseReceipt,
                                  PurchaseReceiptItem)
 from app.models.cost import CostConfig, CostRecord
+from app.models.payroll import SalaryProfile, SalaryRecord
 
 __all__ = [
     'User', 'user_roles',
@@ -39,4 +40,5 @@ __all__ = [
     'SalesOrder', 'SalesOrderItem', 'DeliveryNote', 'DeliveryNoteItem',
     'PurchaseOrder', 'PurchaseOrderItem', 'PurchaseReceipt', 'PurchaseReceiptItem',
     'CostConfig', 'CostRecord',
+    'SalaryProfile', 'SalaryRecord',
 ]
