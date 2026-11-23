@@ -6,33 +6,23 @@
     <title>{% block title %}工厂管理系统{% endblock %}</title>
     <link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}" rel="stylesheet">
-    <style>
-        body { min-height: 100vh; }
-        .sidebar { position: fixed; top: 56px; bottom: 0; left: 0; z-index: 100; width: 220px;
-                   overflow-y: auto; border-right: 1px solid #eee; }
-        .sidebar .nav-link { color: #333; }
-        .sidebar .nav-link.active, .sidebar .nav-link:hover { color: #0d6efd; background: #f0f6ff; }
-        .sidebar .group-toggle { cursor: pointer; }
-        .sidebar .group-toggle .menu-caret { transition: transform .2s ease; }
-        .sidebar .group-toggle[aria-expanded="false"] .menu-caret { transform: rotate(-90deg); }
-        .sidebar .collapse:not(.show) { display: none; }
-        .sidebar .menu-search-box { padding: 0 1rem 0.5rem; border-bottom: 1px solid #f0f0f0; }
-        .sidebar .menu-search-box .input-group-text { background: #fff; }
-        main.content { margin-left: 220px; }
-        @media (max-width: 767.98px) {
-            .sidebar { display: none; }
-            main.content { margin-left: 0; }
-        }
-    </style>
+    <link href="{{ url_for('static', filename='app.css') }}" rel="stylesheet">
     {% block head %}{% endblock %}
 </head>
 <body class="bg-light">
 {% if current_user.is_authenticated %}
     <!-- 顶部栏 -->
     <nav class="navbar navbar-dark bg-primary fixed-top flex-md-nowrap p-0 shadow" style="height:56px;">
-        <a class="navbar-brand col-md-2 col-6 m-0 px-3 text-truncate" href="{{ url_for('main.index') }}">
-            <i class="bi bi-building-gear"></i> 工厂管理系统
-        </a>
+        <div class="d-flex align-items-center w-100">
+            <button class="navbar-toggler navbar-toggler-menu mx-2" type="button"
+                    data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
+                    aria-controls="mobileSidebar" aria-label="打开菜单">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <a class="navbar-brand col-md-2 col-8 m-0 px-3 text-truncate" href="{{ url_for('main.index') }}">
+                {% block brand %}<i class="bi bi-building-gear"></i> 工厂管理系统{% endblock %}
+            </a>
+        </div>
         <div class="navbar-nav flex-row ms-auto pe-3 align-items-center">
             <a class="nav-link position-relative px-3 text-white" href="{{ url_for('chat.index') }}" title="站内消息">
                 <i class="bi bi-bell fs-5"></i>
@@ -55,53 +45,25 @@
 
     <div class="container-fluid" style="padding-top:56px;">
         <div class="row">
-            <!-- 左侧权限导航 -->
-            <nav id="sidebar" class="col-md-2 d-md-block bg-white sidebar collapse pt-3 pb-5">
-                <div class="menu-search-box mb-2">
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="text" id="menuSearch" class="form-control" placeholder="查询页面名称"
-                               autocomplete="off" aria-label="查询页面名称">
-                        <button class="btn btn-outline-secondary" type="button" id="menuSearchClear"
-                                title="清空查询" aria-label="清空查询"><i class="bi bi-x"></i></button>
-                    </div>
-                    <div id="menuSearchEmpty" class="small text-muted mt-2 d-none" aria-live="polite">未找到相关页面</div>
-                </div>
-                <ul class="nav flex-column" id="menuList">
-                    {% for item in current_menu %}
-                        {% if item.children %}
-                            {% set group_id = 'menu-group-' ~ loop.index %}
-                            <li class="nav-item">
-                                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center"
-                                   href="javascript:void(0)" data-collapse-target="{{ group_id }}"
-                                   data-menu-name="{{ item.name }}"
-                                   aria-expanded="true"
-                                   aria-controls="{{ group_id }}">
-                                    <span><i class="bi {{ item.icon }}"></i> {{ item.name }}</span>
-                                    <i class="bi bi-chevron-down menu-caret small"></i>
-                                </a>
-                                <div class="collapse show" id="{{ group_id }}">
-                                    <ul class="nav flex-column ms-3">
-                                        {% for sub in item.children %}
-                                            <li class="nav-item menu-search-item" data-menu-name="{{ sub.name }}">
-                                                <a class="nav-link py-1 {% if request.endpoint == sub.endpoint %}active fw-bold{% endif %}"
-                                                   href="{{ url_for(sub.endpoint) }}">{{ sub.name }}</a>
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                </div>
-                            </li>
-                        {% else %}
-                            <li class="nav-item menu-search-item" data-menu-name="{{ item.name }}">
-                                <a class="nav-link {% if request.endpoint == item.endpoint %}active fw-bold{% endif %}"
-                                   href="{{ url_for(item.endpoint) }}">
-                                    <i class="bi {{ item.icon }}"></i> {{ item.name }}
-                                </a>
-                            </li>
-                        {% endif %}
-                    {% endfor %}
-                </ul>
+            <!-- 左侧权限导航（桌面固定） -->
+            <nav id="sidebar" class="col-md-2 d-md-block bg-white sidebar pt-3 pb-5">
+                {% set menu_key = 'main' %}{% include '_sidebar_menu.html' %}
             </nav>
+
+            <!-- 移动端抽屉导航（与桌面共用菜单内容） -->
+            <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar"
+                 aria-labelledby="mobileSidebarLabel" style="width:260px;">
+                <div class="offcanvas-header border-bottom">
+                    <h5 class="offcanvas-title" id="mobileSidebarLabel">
+                        {% block mobile_brand %}<i class="bi bi-building-gear"></i> 工厂管理系统{% endblock %}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
+                </div>
+                <div class="offcanvas-body p-0 pt-3">
+                    {% set menu_key = 'mobile' %}{% include '_sidebar_menu.html' %}
+                </div>
+            </div>
+            <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
             <!-- 主内容区 -->
             <main class="col-md-10 ms-sm-auto content px-4 py-3">
@@ -112,18 +74,29 @@
     </div>
 
     <script>
-        // 侧边栏：分组折叠 + 菜单查询（纯原生实现，不依赖 Bootstrap JS）
+        // 侧边栏：分组折叠 + 菜单查询（原生实现，class 事件委托兼容桌面与 offcanvas 双容器）
         document.addEventListener('DOMContentLoaded', function () {
             var STORAGE_KEY = 'factorySidebarCollapsed';
             var collapsed = {};
             try { collapsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (e) { collapsed = {}; }
 
-            var groups = [];
-            document.querySelectorAll('#sidebar .group-toggle').forEach(function (link) {
-                var groupId = link.getAttribute('data-collapse-target');
-                var panel = document.getElementById(groupId);
-                if (!panel) { return; }
-                groups.push({ link: link, panel: panel, id: groupId, li: link.closest('li.nav-item') });
+            var containers = Array.prototype.slice.call(document.querySelectorAll('.js-menu-list'));
+            var searching = false;
+
+            // 每个菜单容器独立处理，但折叠状态按分组名共享（localStorage 一份）
+            var states = containers.map(function (list) {
+                var groups = [];
+                list.querySelectorAll('.js-group-toggle').forEach(function (link) {
+                    var panel = document.getElementById(link.getAttribute('data-collapse-target'));
+                    if (!panel) { return; }
+                    groups.push({
+                        link: link, panel: panel, li: link.closest('li.js-menu-group'),
+                        name: link.getAttribute('data-collapse-name') || ''
+                    });
+                });
+                return { list: list, groups: groups, search: list.parentNode.querySelector('.js-menu-search'),
+                         clear: list.parentNode.querySelector('.js-menu-search-clear'),
+                         empty: list.parentNode.querySelector('.js-menu-search-empty') };
             });
 
             function applyState(group, isCollapsed) {
@@ -136,85 +109,140 @@
                 }
             }
 
-            var searchInput = document.getElementById('menuSearch');
-            var clearBtn = document.getElementById('menuSearchClear');
-            var emptyTip = document.getElementById('menuSearchEmpty');
-            var searching = false;
-
-            groups.forEach(function (group) {
-                applyState(group, !!collapsed[group.id]);
-                group.link.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    if (searching) { return; }
-                    var shouldCollapse = group.panel.classList.contains('show');
-                    applyState(group, shouldCollapse);
-                    collapsed[group.id] = shouldCollapse;
-                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collapsed)); } catch (err) {}
+            states.forEach(function (st) {
+                st.groups.forEach(function (group) {
+                    applyState(group, !!collapsed[group.name]);
+                    group.link.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        if (searching) { return; }
+                        var shouldCollapse = group.panel.classList.contains('show');
+                        applyState(group, shouldCollapse);
+                        collapsed[group.name] = shouldCollapse;
+                        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collapsed)); } catch (err) {}
+                        // 同步另一容器的同分组
+                        states.forEach(function (other) {
+                            if (other === st) { return; }
+                            other.groups.forEach(function (g2) {
+                                if (g2.name === group.name) { applyState(g2, shouldCollapse); }
+                            });
+                        });
+                    });
                 });
             });
 
             function resetSearch() {
                 searching = false;
-                if (searchInput) { searchInput.value = ''; }
-                document.querySelectorAll('#sidebar li.menu-search-item').forEach(function (li) {
-                    li.classList.remove('d-none');
+                states.forEach(function (st) {
+                    if (st.search) { st.search.value = ''; }
+                    st.list.querySelectorAll('li.menu-search-item').forEach(function (li) {
+                        li.classList.remove('d-none');
+                    });
+                    st.groups.forEach(function (group) {
+                        if (group.li) { group.li.classList.remove('d-none'); }
+                        applyState(group, !!collapsed[group.name]);
+                    });
+                    if (st.empty) { st.empty.classList.add('d-none'); }
                 });
-                groups.forEach(function (group) {
-                    if (group.li) { group.li.classList.remove('d-none'); }
-                    applyState(group, !!collapsed[group.id]);
-                });
-                if (emptyTip) { emptyTip.classList.add('d-none'); }
             }
 
             function runSearch() {
-                var q = ((searchInput && searchInput.value) || '').trim().toLowerCase();
-                if (!q) { resetSearch(); return; }
                 searching = true;
+                var q = ((states[0] && states[0].search && states[0].search.value) || '').trim().toLowerCase();
+                if (!q) { resetSearch(); return; }
                 var visibleCount = 0;
-
-                groups.forEach(function (group) {
-                    var groupName = (group.link.getAttribute('data-menu-name') || '').toLowerCase();
-                    var groupHit = groupName.indexOf(q) !== -1;
-                    var visibleInGroup = 0;
-                    group.panel.querySelectorAll('li.menu-search-item').forEach(function (li) {
-                        var name = (li.getAttribute('data-menu-name') || '').toLowerCase();
-                        var hit = groupHit || name.indexOf(q) !== -1;
-                        li.classList.toggle('d-none', !hit);
-                        if (hit) { visibleInGroup++; }
+                states.forEach(function (st) {
+                    if (st.search) { st.search.value = q; }
+                    st.groups.forEach(function (group) {
+                        var groupName = group.name.toLowerCase();
+                        var groupHit = groupName.indexOf(q) !== -1;
+                        var visibleInGroup = 0;
+                        group.panel.querySelectorAll('li.menu-search-item').forEach(function (li) {
+                            var name = (li.getAttribute('data-menu-name') || '').toLowerCase();
+                            var hit = groupHit || name.indexOf(q) !== -1;
+                            li.classList.toggle('d-none', !hit);
+                            if (hit) { visibleInGroup++; }
+                        });
+                        visibleCount += visibleInGroup;
+                        if (group.li) { group.li.classList.toggle('d-none', !groupHit && visibleInGroup === 0); }
+                        applyState(group, !(groupHit || visibleInGroup > 0));
                     });
-                    visibleCount += visibleInGroup;
-                    if (group.li) { group.li.classList.toggle('d-none', !groupHit && visibleInGroup === 0); }
-                    if (groupHit || visibleInGroup > 0) {
-                        applyState(group, false);
-                    } else {
-                        applyState(group, true);
+                    st.list.querySelectorAll(':scope > li.menu-search-item').forEach(function (li) {
+                        var name = (li.getAttribute('data-menu-name') || '').toLowerCase();
+                        li.classList.toggle('d-none', name.indexOf(q) === -1);
+                    });
+                });
+                states.forEach(function (st) {
+                    if (st.empty) { st.empty.classList.toggle('d-none', visibleCount > 0); }
+                });
+            }
+
+            states.forEach(function (st) {
+                if (st.search) {
+                    st.search.addEventListener('input', runSearch);
+                    st.search.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape') { resetSearch(); st.search.blur(); }
+                    });
+                }
+                if (st.clear) {
+                    st.clear.addEventListener('click', function () {
+                        resetSearch();
+                        if (st.search) { st.search.focus(); }
+                    });
+                }
+            });
+
+            // 分组标题主色竖条：当前展开分组高亮（视觉增强，不改语义）
+            // P0-9：Ctrl+K / '/' 快捷聚焦菜单查询（光标不在输入框时生效）
+            document.addEventListener('keydown', function (e) {
+                var tag = (e.target.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) { return; }
+                if ((e.ctrlKey && e.key.toLowerCase() === 'k') || e.key === '/') {
+                    e.preventDefault();
+                    var input = document.getElementById('menuSearch');
+                    if (input) { input.focus(); }
+                }
+            });
+
+            // P0-3：移动端 offcanvas 关闭时清除抽屉态（遮罩由 Bootstrap 管理显隐）
+            var offcanvas = document.getElementById('mobileSidebar');
+            var backdrop = document.getElementById('sidebarBackdrop');
+            if (offcanvas) {
+                offcanvas.addEventListener('show.bs.offcanvas', function () {
+                    if (backdrop) { backdrop.classList.add('sidebar-open'); }
+                });
+                offcanvas.addEventListener('hidden.bs.offcanvas', function () {
+                    if (backdrop) { backdrop.classList.remove('sidebar-open'); }
+                });
+            }
+            if (backdrop) {
+                backdrop.addEventListener('click', function () {
+                    if (offcanvas && window.bootstrap) {
+                        var inst = bootstrap.Offcanvas.getOrCreateInstance(offcanvas);
+                        inst.hide();
                     }
-                });
-
-                // 顶层单页菜单（工作台、站内聊天）
-                document.querySelectorAll('#menuList > li.menu-search-item').forEach(function (li) {
-                    var name = (li.getAttribute('data-menu-name') || '').toLowerCase();
-                    var hit = name.indexOf(q) !== -1;
-                    li.classList.toggle('d-none', !hit);
-                    if (hit) { visibleCount++; }
-                });
-
-                if (emptyTip) { emptyTip.classList.toggle('d-none', visibleCount > 0); }
-            }
-
-            if (searchInput) {
-                searchInput.addEventListener('input', runSearch);
-                searchInput.addEventListener('keydown', function (e) {
-                    if (e.key === 'Escape') { resetSearch(); searchInput.blur(); }
-                });
-            }
-            if (clearBtn) {
-                clearBtn.addEventListener('click', function () {
-                    resetSearch();
-                    if (searchInput) { searchInput.focus(); }
                 });
             }
         });
+
+        // P1-7：表单防重复提交（submit 事件在 confirm 通过之后触发；按钮置灰并改文案）
+        document.addEventListener('submit', function (e) {
+            var form = e.target;
+            if (!form || form.tagName !== 'FORM') { return; }
+            var btn = form.querySelector('[type="submit"]:not([disabled]), button:not([type]):not([disabled])');
+            if (!btn || btn.dataset.submitted === '1') { return; }
+            btn.dataset.submitted = '1';
+            btn.disabled = true;
+            btn.dataset.origText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>提交中…';
+            // 若页面未跳转（未通过校验或网络异常），短延时恢复按钮避免永久禁用
+            setTimeout(function () {
+                if (btn.dataset.submitted === '1' && btn.isConnected) {
+                    btn.disabled = false;
+                    btn.innerHTML = btn.dataset.origText;
+                    btn.dataset.submitted = '0';
+                }
+            }, 8000);
+        }, true);
 
         // 站内消息未读角标：13 秒轮询 /chat/api/unread
         function refreshUnreadBadge() {

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_macros.html' import empty_state %}
 {% block title %}考勤打卡 - 工厂管理系统{% endblock %}
 {% block content %}
 <h4 class="mb-3">考勤打卡</h4>
@@ -49,7 +50,7 @@
                     <td>{{ rec.check_out_at | fmt_dt }}</td>
                 </tr>
             {% else %}
-                <tr><td colspan="3" class="text-center text-muted py-4">暂无打卡记录</td></tr>
+                <tr><td colspan="3">{{ empty_state('暂无打卡记录') }}</td></tr>
             {% endfor %}
             </tbody>
         </table>

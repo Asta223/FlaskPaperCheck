@@ -7,6 +7,17 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 
 后续增量：L1 轻量排产（交期倒排与超期/开工预警）、工艺路线、产品档案与 BOM、客户/供应商独立档案、单位档案与换算（拆箱领用）、菜单搜索、操作日志中文化及前端查询文案统一。详见 `docs/PRD-L1-Scheduling.md`、`docs/ARCHITECTURE-L1-Scheduling.md` 与提交记录。
 
+**P3 增量（开发中）**：补齐经营闭环六模块——销售订单/发货单、采购订单/收货单、简单成本核算、薪资核算、独立质检单（IQC/IPQC/OQC）、库存盘点与调拨；同期落地 UI 设计系统（设计 token、表格规范、空状态统一、移动端抽屉导航、看板增强、工作台重组、表单防重复提交、长表格治理、品牌识别、聊天体验、打印样式）。详见 `docs/PRD-P3.md` 与 `docs/ARCHITECTURE-P3.md`。
+
+### 界面与设计系统（P3 UI）
+
+- 设计 token：新增 `app/static/app.css`，统一 `--factory-*` 颜色/间距变量，全站样式从这里派生；模板不再散落硬编码颜色。
+- 表格：细斑马纹、粘性表头、数字列等宽对齐（`tabular-nums`）、状态徽章宏 `status_badge`；统一空状态宏 `empty_state`（区分真空引导新建、查询无结果提示改条件），约 30 处表格空提示已收敛。
+- 导航：桌面固定侧栏 + 移动端 offcanvas 抽屉共用同一份菜单（`_sidebar_menu.html`），查询/折叠用 class 事件委托兼容双容器、折叠状态 localStorage 共享；支持 `Ctrl+K` 或 `/` 快捷聚焦页面查询；侧栏分组主色竖条 + 当前项左边框。
+- 表单：错误字段红框（`render_field_errors`）+ 全局提交防重复（按钮置灰并显示“提交中…”）。
+- 其他：顶栏品牌位（`block brand`）、看板/工作台信息层级增强、打印友好样式（`@media print` 隐藏导航与按钮、跨页表头重复、A4 页边距）。
+- 未引入任何新前端依赖，沿用本地 Bootstrap 5 + Bootstrap Icons，内网离线可用。
+
 ## 数据导入（CSV / Excel）
 
 原来支持 CSV 导出的 3 个页面现在都支持导入：**人员管理**、**月度考勤**、**库存查询**。导入模板直接复用各自导出文件的字段（字段顺序可不同，必须包含全部列，多余列忽略），可从导入页面一键下载导出 CSV 作为模板。
@@ -263,19 +274,19 @@ venv\Scripts\python.exe -m flask db history
 
 ```text
 <base>
-  → d220c1496af3  factory_mgmt_init
+  → d220c1496af3  初始建表
   → a1b2c3d4e5f6  P1 增量
-  → b2c3d4e5f6a7  P2 物料库位
-  → c3d4e5f6a7b8  软删除
-  → d4e5f6a7b8c9  工单质量与不良原因
-  → e5f6a7b8c9d0  L1 轻量排产
-  → f6a7b8c9d0e1  聊天会话隐藏
-  → a7b8c9d0e1f2  工艺路线
-  → b7c8d9e0f1a3  工艺路线明细软删
-  → b8c9d0e1f2a4  产品档案与 BOM
-  → c9d0e1f2a4b5  客户/供应商档案
-  → d0e1f2a4b5c6  单位档案与换算
-  → e0f1a2b3c4d5  head
+  → b2c3d4e5f6a7  生产工序档案
+  → c3d4e5f6a7b8  物料库位
+  → d4e5f6a7b8c9  软删除
+  → e5f6a7b8c9d0  工单质量与不良原因
+  → f6a7b8c9d0e1  L1 轻量排产
+  → a7b8c9d0e1f2  聊天会话隐藏
+  → b7c8d9e0f1a3  工艺路线
+  → b8c9d0e1f2a4  工艺路线明细软删
+  → c9d0e1f2a4b5  产品档案与 BOM
+  → d0e1f2a4b5c6  客户/供应商档案
+  → e0f1a2b3c4d5  单位档案与换算（head）
 ```
 
 回滚（仅排障时使用，先备份数据库）：

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import render_pagination, page_header %}
+{% from '_macros.html' import render_pagination, page_header, empty_state %}
 {% block title %}库存流水 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('库存流水', '不可变审计流水') %}
@@ -50,7 +50,7 @@
                         <td class="text-nowrap">{{ led.created_at | fmt_dt }}</td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="10" class="text-center text-muted py-4">暂无流水记录</td></tr>
+                    <tr><td colspan="10">{{ empty_state('暂无流水记录') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

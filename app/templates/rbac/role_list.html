@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header %}
+{% from '_macros.html' import page_header, empty_state %}
 {% block title %}角色权限 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('角色权限') %}
@@ -35,7 +35,7 @@
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="8" class="text-center text-muted py-4">暂无角色</td></tr>
+                <tr><td colspan="8">{{ empty_state('暂无角色') }}</td></tr>
             {% endfor %}
             </tbody>
         </table>

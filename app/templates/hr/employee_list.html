@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import render_pagination, page_header %}
+{% from '_macros.html' import render_pagination, page_header, empty_state %}
 {% block title %}人员管理 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('人员管理') %}
@@ -94,7 +94,7 @@
                                 </td>
                             </tr>
                         {% else %}
-                            <tr><td colspan="9" class="text-center text-muted py-4">暂无员工</td></tr>
+                            <tr><td colspan="9">{{ empty_state('暂无员工') }}</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>

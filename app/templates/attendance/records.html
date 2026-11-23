@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import render_pagination %}
+{% from '_macros.html' import render_pagination, empty_state %}
 {% block title %}打卡记录 - 工厂管理系统{% endblock %}
 {% block content %}
 <h4 class="mb-3">打卡记录 <small class="text-muted fs-6">{{ target_user.display_name() }}（{{ target_user.employee_no }}）</small></h4>
@@ -37,7 +37,7 @@
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="5" class="text-center text-muted py-4">暂无打卡记录</td></tr>
+                    <tr><td colspan="5">{{ empty_state('暂无打卡记录') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

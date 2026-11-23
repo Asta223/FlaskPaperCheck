@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import render_pagination, page_header %}
+{% from '_macros.html' import render_pagination, page_header, empty_state %}
 {% block title %}操作日志 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('操作日志', '关键操作审计留痕（只读）') %}
@@ -49,7 +49,7 @@
                         <td class="text-muted small">{{ log.ip or '-' }}</td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="7" class="text-center text-muted py-4">暂无日志记录</td></tr>
+                    <tr><td colspan="7">{{ empty_state('暂无日志记录') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

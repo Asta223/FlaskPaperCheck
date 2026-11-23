@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import render_pagination %}
+{% from '_macros.html' import render_pagination, empty_state %}
 {% block title %}库存查询 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -67,7 +67,7 @@
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="8" class="text-center text-muted py-4">暂无库存记录（出入库后自动生成）</td></tr>
+                    <tr><td colspan="8">{{ empty_state('暂无库存记录（出入库后自动生成）') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

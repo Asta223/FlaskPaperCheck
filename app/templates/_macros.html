@@ -33,11 +33,34 @@
     {% endif %}
 {% endmacro %}
 
-{% macro empty_state(text='暂无数据') %}
+{% macro empty_state(text='暂无数据', hint='', action_url='', action_label='') %}
+    {# 空状态宏：区分"真空"（引导新建）与"查询无结果"（提示改条件）；两个入口都可选 #}
     <div class="text-center text-muted py-5">
-        <i class="bi bi-inbox fs-1"></i>
-        <p class="mb-0">{{ text }}</p>
+        <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+        <p class="mb-1">{{ text }}</p>
+        {% if hint %}<p class="small mb-3">{{ hint }}</p>{% endif %}
+        {% if action_url %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ action_url }}">
+                <i class="bi bi-plus-lg"></i> {{ action_label or '新建' }}
+            </a>
+        {% endif %}
     </div>
+{% endmacro %}
+
+{% macro status_badge(code, labels, color_map, prefix='') %}
+    {# 状态徽章宏：labels/code→中文、color_map/code→bootstrap 色，统一状态语义 #}
+    {% set label = labels.get(code, code) %}
+    {% set color = color_map.get(code, 'secondary') %}
+    <span class="badge bg-{{ color }}">{{ prefix }}{{ label }}</span>
+{% endmacro %}
+
+{% macro render_field_errors(field) %}
+    {# 表单字段错误：红框 + 人话文案（配合 base.html 的 jQuery-free 校验，此处仅渲染） #}
+    {% if field.errors %}
+        {% for error in field.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+    {% endif %}
 {% endmacro %}
 
 {% macro page_header(title, subtitle='') %}

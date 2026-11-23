@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_macros.html' import empty_state %}
 {% block title %}工艺路线 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -66,7 +67,7 @@
                                             </td>
                                         </tr>
                                     {% else %}
-                                        <tr><td colspan="3" class="text-center text-muted py-3">暂无启用工序，请先到工序档案维护</td></tr>
+                                        <tr><td colspan="3">{{ empty_state('暂无启用工序，请先到工序档案维护') }}</td></tr>
                                     {% endfor %}
                                     </tbody>
                                 </table>
@@ -134,7 +135,7 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="6" class="text-center text-muted py-3">暂无工艺路线，请在左侧新增</td></tr>
+                        <tr><td colspan="6">{{ empty_state('暂无工艺路线，请在左侧新增') }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>

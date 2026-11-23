@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_macros.html' import empty_state %}
 {% block title %}工单详情 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -225,7 +226,7 @@
                     <td>{{ doc.created_at | fmt_dt }}</td>
                 </tr>
             {% else %}
-                <tr><td colspan="6" class="text-center text-muted py-3">暂无领料记录</td></tr>
+                <tr><td colspan="6">{{ empty_state('暂无领料记录') }}</td></tr>
             {% endfor %}
             </tbody>
         </table>
@@ -340,7 +341,7 @@
                 {% endfor %}
             </ul>
         {% else %}
-            <p class="text-center text-muted mb-0 py-3">暂无工序，请先添加</p>
+            <div class="mb-0">{{ empty_state('暂无工序，请先添加') }}</div>
         {% endif %}
     </div>
 </div>
@@ -399,7 +400,7 @@
                     <div class="text-muted small">{{ log.operator_name }} · {{ log.created_at | fmt_dt }}</div>
                 </li>
             {% else %}
-                <li class="list-group-item text-center text-muted py-3">暂无操作记录</li>
+                <li class="list-group-item p-0">{{ empty_state('暂无操作记录') }}</li>
             {% endfor %}
         </ul>
     </div>

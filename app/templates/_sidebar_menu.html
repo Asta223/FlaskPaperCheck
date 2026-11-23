@@ -1,0 +1,49 @@
+{# 侧边栏菜单内容：桌面 #sidebar 与移动端 offcanvas 共用此局部模板。
+   修改菜单渲染只改本文件；查询/折叠逻辑在 base.html 的原生 JS，用 class 事件委托兼容两个容器。
+   主容器 menu_key='main' 时额外输出既有 id（兼容既有测试与外部引用）。 #}
+{% set is_main = (menu_key == 'main') %}
+<div class="menu-search-box mb-2">
+    <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" {% if is_main %}id="menuSearch"{% endif %} class="form-control js-menu-search"
+               placeholder="查询页面名称" autocomplete="off" aria-label="查询页面名称">
+        <button class="btn btn-outline-secondary js-menu-search-clear" type="button"
+                {% if is_main %}id="menuSearchClear"{% endif %}
+                title="清空查询" aria-label="清空查询"><i class="bi bi-x"></i></button>
+    </div>
+    <div class="small text-muted mt-2 d-none js-menu-search-empty"
+         {% if is_main %}id="menuSearchEmpty"{% endif %} aria-live="polite">未找到相关页面</div>
+</div>
+<ul class="nav flex-column js-menu-list" {% if is_main %}id="menuList"{% endif %}>
+    {% for item in current_menu %}
+        {% if item.children %}
+            {% set group_id = menu_key ~ '-menu-group-' ~ loop.index %}
+            <li class="nav-item js-menu-group" data-menu-name="{{ item.name }}">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="{{ group_id }}"
+                   data-collapse-name="{{ item.name }}"
+                   aria-expanded="true" aria-controls="{{ group_id }}">
+                    <span><i class="bi {{ item.icon }}"></i> {{ item.name }}</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="{{ group_id }}">
+                    <ul class="nav flex-column ms-3">
+                        {% for sub in item.children %}
+                            <li class="nav-item menu-search-item" data-menu-name="{{ sub.name }}">
+                                <a class="nav-link py-1 {% if request.endpoint == sub.endpoint %}active fw-bold{% endif %}"
+                                   href="{{ url_for(sub.endpoint) }}">{{ sub.name }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </li>
+        {% else %}
+            <li class="nav-item menu-search-item" data-menu-name="{{ item.name }}">
+                <a class="nav-link {% if request.endpoint == item.endpoint %}active fw-bold{% endif %}"
+                   href="{{ url_for(item.endpoint) }}">
+                    <i class="bi {{ item.icon }}"></i> {{ item.name }}
+                </a>
+            </li>
+        {% endif %}
+    {% endfor %}
+</ul>

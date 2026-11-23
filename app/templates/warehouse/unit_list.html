@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_macros.html' import empty_state %}
 {% block title %}单位档案 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -71,7 +72,7 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="5" class="text-center text-muted py-3">暂无单位</td></tr>
+                        <tr><td colspan="5">{{ empty_state('暂无单位') }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
@@ -140,7 +141,7 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="5" class="text-center text-muted py-3">暂无换算关系</td></tr>
+                        <tr><td colspan="5">{{ empty_state('暂无换算关系') }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>

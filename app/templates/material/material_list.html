@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import render_pagination, page_header %}
+{% from '_macros.html' import render_pagination, page_header, empty_state %}
 {% block title %}物料档案 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('物料档案') %}
@@ -60,7 +60,7 @@
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="8" class="text-center text-muted py-4">暂无物料</td></tr>
+                    <tr><td colspan="8">{{ empty_state('暂无物料') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

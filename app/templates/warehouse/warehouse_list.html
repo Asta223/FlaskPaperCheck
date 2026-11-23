@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_macros.html' import empty_state %}
 {% block title %}仓库档案 - 工厂管理系统{% endblock %}
 {% block content %}
 <h4 class="mb-3">仓库档案</h4>
@@ -51,7 +52,7 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="6" class="text-center text-muted py-4">暂无仓库{% if keyword %}（无匹配结果）{% endif %}</td></tr>
+                        <tr><td colspan="6">{{ empty_state('暂无仓库', hint=('未找到匹配结果，请更换查询条件' if keyword else '')) }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>

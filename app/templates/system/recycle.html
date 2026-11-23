@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from '_macros.html' import empty_state %}
 {% block title %}回收站 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -63,7 +64,7 @@
             </td>
         </tr>
         {% else %}
-        <tr><td colspan="3" class="text-center text-muted py-4">回收站为空</td></tr>
+        <tr><td colspan="3">{{ empty_state('回收站为空') }}</td></tr>
         {% endfor %}
         </tbody>
     </table>
