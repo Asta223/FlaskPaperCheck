@@ -100,6 +100,13 @@ MENU_REGISTRY = [
         ],
     },
     {
+        'name': '质量管理',
+        'icon': 'bi-shield-check',
+        'children': [
+            {'name': '质检单', 'endpoint': 'quality.inspection_list', 'permission': 'quality.view'},
+        ],
+    },
+    {
         'name': '文件管理',
         'icon': 'bi-folder2',
         'children': [

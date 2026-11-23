@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from '_macros.html' import render_field_errors %}
+{% block title %}{% if order %}编辑质检单{% else %}新建质检单{% endif %} - 工厂管理系统{% endblock %}
+{% block content %}
+<h4 class="mb-3">{% if order %}编辑质检单 {{ order.inspection_no }}{% else %}新建质检单{% endif %}</h4>
+<form method="post" class="row g-3" id="inspectionForm">
+    {{ form.hidden_tag() }}
+    <div class="col-md-4">
+        <label class="form-label">检验类型</label>
+        {{ form.type(class="form-select") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">来源类别</label>
+        {{ form.source_type(class="form-select") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">来源单号/说明</label>
+        {{ form.source_name(class="form-control", placeholder="可留空，自动取所选对象名称") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">被检物料</label>
+        {{ form.material_id(class="form-select") }}
+        <div class="form-text">与“被检产品”二选一</div>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">被检产品</label>
+        {{ form.product_id(class="form-select") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">检验日期</label>
+        {{ form.inspection_date(class="form-control", type="date") }}
+        {{ render_field_errors(form.inspection_date) }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">关联工单</label>
+        {{ form.work_order_id(class="form-select") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">关联供应商</label>
+        {{ form.supplier_id(class="form-select") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">检验员</label>
+        {{ form.inspector_id(class="form-select") }}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">不良原因（存在不合格时必填）</label>
+        {{ form.defect_reason_id(class="form-select") }}
+    </div>
+    <div class="col-md-8">
+        <label class="form-label">备注</label>
+        {{ form.remark(class="form-control") }}
+    </div>
+
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">检验项目</h5>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addItem"><i class="bi bi-plus-lg"></i> 新增一行</button>
+        </div>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="itemTable">
+            <thead class="table-light"><tr>
+                <th style="width:28%">检验项目</th><th style="width:24%">检验标准</th>
+                <th style="width:22%">实测值/描述</th><th style="width:14%">判定</th>
+                <th style="width:10%">备注</th><th class="no-print" style="width:2%"></th>
+            </tr></thead>
+            <tbody id="itemBody">
+            {% for item in items %}
+                <tr class="js-item-row">
+                    <td><input name="item_names" class="form-control form-control-sm" value="{{ item.item_name }}" required></td>
+                    <td><input name="item_standards" class="form-control form-control-sm" value="{{ item.standard or '' }}"></td>
+                    <td><input name="item_measured" class="form-control form-control-sm" value="{{ item.measured or '' }}"></td>
+                    <td>
+                        <select name="item_results" class="form-select form-select-sm">
+                            <option value="pass" {% if item.result == 'pass' %}selected{% endif %}>合格</option>
+                            <option value="fail" {% if item.result == 'fail' %}selected{% endif %}>不合格</option>
+                        </select>
+                    </td>
+                    <td><input name="item_remarks" class="form-control form-control-sm" value="{{ item.remark or '' }}"></td>
+                    <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-item" title="删除此行">×</button></td>
+                </tr>
+            {% else %}
+                {% for _ in range(3) %}
+                <tr class="js-item-row">
+                    <td><input name="item_names" class="form-control form-control-sm" placeholder="如：外观尺寸"></td>
+                    <td><input name="item_standards" class="form-control form-control-sm" placeholder="如：10±0.5cm"></td>
+                    <td><input name="item_measured" class="form-control form-control-sm"></td>
+                    <td>
+                        <select name="item_results" class="form-select form-select-sm">
+                            <option value="pass">合格</option><option value="fail">不合格</option>
+                        </select>
+                    </td>
+                    <td><input name="item_remarks" class="form-control form-control-sm"></td>
+                    <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-item" title="删除此行">×</button></td>
+                </tr>
+                {% endfor %}
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <div class="form-text">判定由项目结果自动汇总：任一不合格 → 不合格；全部合格 → 合格。</div>
+    </div>
+
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('quality.inspection_list') }}">返回</a>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var body = document.getElementById('itemBody');
+    var add = document.getElementById('addItem');
+    function template() {
+        return '<tr class="js-item-row">' +
+            '<td><input name="item_names" class="form-control form-control-sm"></td>' +
+            '<td><input name="item_standards" class="form-control form-control-sm"></td>' +
+            '<td><input name="item_measured" class="form-control form-control-sm"></td>' +
+            '<td><select name="item_results" class="form-select form-select-sm">' +
+            '<option value="pass">合格</option><option value="fail">不合格</option></select></td>' +
+            '<td><input name="item_remarks" class="form-control form-control-sm"></td>' +
+            '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-item" title="删除此行">×</button></td>' +
+            '</tr>';
+    }
+    if (add && body) {
+        add.addEventListener('click', function () {
+            body.insertAdjacentHTML('beforeend', template());
+        });
+        body.addEventListener('click', function (e) {
+            var btn = e.target.closest('.js-remove-item');
+            if (btn && body.querySelectorAll('.js-item-row').length > 1) {
+                btn.closest('tr').remove();
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

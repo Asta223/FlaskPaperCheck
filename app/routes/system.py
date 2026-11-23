@@ -17,6 +17,7 @@ from app.models.production import (BomItem, DefectReason, Process, Product, Proc
                                    ProcessRouteItem, WorkOrder, WorkOrderStep)
 from app.models.rbac import Role
 from app.models.purchase import PurchaseOrder, PurchaseReceipt
+from app.models.quality import InspectionOrder
 from app.models.sales import DeliveryNote, SalesOrder
 from app.models.system import OperationLog
 from app.models.unit import Unit, UnitConversion
@@ -47,6 +48,10 @@ def _describe(obj, type_key: str) -> str:
         return '%s %s（实发 ¥%s）' % (
             obj.user.display_name() if obj.user else '#%s' % obj.user_id,
             obj.period, obj.net_pay)
+    if type_key == 'inspection_order':
+        return '%s %s（%s）' % (
+            obj.inspection_no, obj.object_name(),
+            InspectionOrder.RESULT_LABELS.get(obj.result, obj.result))
     if type_key == 'salary_profile':
         return '%s 月薪 ¥%s' % (
             obj.user.display_name() if obj.user else '#%s' % obj.user_id, obj.monthly_base)
@@ -98,6 +103,7 @@ RECYCLE_REGISTRY = {
     'cost_record': (CostRecord, '成本记录', 'cost', 'cost_record', ()),
     'salary_profile': (SalaryProfile, '薪资档案', 'payroll', 'salary_profile', ('user_id',)),
     'salary_record': (SalaryRecord, '薪资单', 'payroll', 'salary_record', ()),
+    'inspection_order': (InspectionOrder, '质检单', 'quality', 'inspection_order', ('inspection_no',)),
     'file_category': (FileCategory, '文件分类', 'files', 'file_category', ()),
     'file': (FactoryFile, '文件', 'files', 'file', ()),
     'attendance_record': (AttendanceRecord, '打卡记录', 'attendance', 'attendance_record', ()),

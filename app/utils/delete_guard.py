@@ -36,6 +36,7 @@ TABLE_LABELS = {
     'purchase_receipts': '收货单', 'purchase_receipt_items': '收货单明细',
     'cost_configs': '成本参数', 'cost_records': '成本记录',
     'salary_profiles': '薪资档案', 'salary_records': '薪资单',
+    'inspection_orders': '质检单', 'inspection_items': '检验项目明细',
     'factory_files': '文件', 'file_categories': '文件分类',
     'chat_messages': '聊天消息', 'notifications': '站内通知',
     'conversation_reads': '会话已读位点', 'operation_logs': '操作日志',

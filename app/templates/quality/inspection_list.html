@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from '_macros.html' import empty_state, status_badge %}
+{% block title %}质检单 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">质检单 <small class="text-muted fs-6">来料 / 制程 / 出货</small></h4>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('quality.inspection_new') }}"><i class="bi bi-plus-lg"></i> 新建质检单</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+    <div class="col-md-3">
+        <input class="form-control form-control-sm" name="keyword" value="{{ keyword }}" placeholder="单号 / 对象名称">
+    </div>
+    <div class="col-md-2">
+        <select name="type" class="form-select form-select-sm">
+            <option value="">全部类型</option>
+            {% for code, label in type_labels.items() %}
+            <option value="{{ code }}" {% if code == type_code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="result" class="form-select form-select-sm">
+            <option value="">全部判定</option>
+            {% for code, label in result_labels.items() %}
+            <option value="{{ code }}" {% if code == result %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> 查询</button></div>
+</form>
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr>
+        <th>质检单号</th><th>类型</th><th>被检对象</th><th>来源</th>
+        <th>检验日期</th><th>检验员</th><th>判定</th><th class="no-print">操作</th>
+    </tr></thead>
+    <tbody>
+    {% for o in orders %}
+        <tr>
+            <td class="nowrap"><a href="{{ url_for('quality.inspection_detail', inspection_id=o.id) }}">{{ o.inspection_no }}</a></td>
+            <td><span class="badge bg-light text-dark border">{{ type_labels.get(o.type, o.type) }}</span></td>
+            <td>{{ o.object_name() }}</td>
+            <td class="text-muted small">{{ o.source_name or '-' }}</td>
+            <td class="nowrap">{{ o.inspection_date }}</td>
+            <td>{{ o.inspector.display_name() if o.inspector else '-' }}</td>
+            <td>{{ status_badge(o.result, result_labels, {'pass': 'success', 'fail': 'danger', 'pending': 'secondary'}) }}</td>
+            <td class="no-print nowrap">
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('quality.inspection_edit', inspection_id=o.id) }}">编辑</a>
+                <form method="post" action="{{ url_for('quality.inspection_delete', inspection_id=o.id) }}" class="d-inline" onsubmit="return confirm('确定删除该质检单？可在回收站恢复。');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="8">{{ empty_state('暂无质检单', hint='可新建来料/制程/出货检验单', action_url=url_for('quality.inspection_new'), action_label='新建质检单') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

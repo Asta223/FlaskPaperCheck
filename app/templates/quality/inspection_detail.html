@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from '_macros.html' import status_badge, empty_state %}
+{% block title %}质检单详情 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">质检单 {{ order.inspection_no }}</h4>
+    <div class="no-print">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('quality.inspection_edit', inspection_id=order.id) }}">编辑</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('quality.inspection_list') }}">返回</a>
+    </div>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3"><div class="text-muted small">检验类型</div><div>{{ type_labels.get(order.type, order.type) }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">判定结果</div><div>{{ status_badge(order.result, result_labels, {'pass': 'success', 'fail': 'danger', 'pending': 'secondary'}) }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">检验日期</div><div>{{ order.inspection_date }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">检验员</div><div>{{ order.inspector.display_name() if order.inspector else '-' }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">被检对象</div><div>{{ order.object_name() }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">来源</div><div>{{ order.source_name or '-' }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">关联工单</div><div>{{ order.work_order.order_no if order.work_order else '-' }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">供应商</div><div>{{ order.supplier.name if order.supplier else '-' }}</div></div>
+            {% if order.result == 'fail' %}
+            <div class="col-md-3"><div class="text-muted small">不良原因</div><div class="text-danger">{{ order.defect_reason.name if order.defect_reason else '-' }}</div></div>
+            {% endif %}
+            {% if order.remark %}<div class="col-12"><div class="text-muted small">备注</div><div>{{ order.remark }}</div></div>{% endif %}
+        </div>
+    </div>
+</div>
+<h5 class="mb-2">检验项目</h5>
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle mb-0">
+    <thead class="table-light"><tr>
+        <th>检验项目</th><th>检验标准</th><th>实测值/描述</th><th>判定</th><th>备注</th>
+    </tr></thead>
+    <tbody>
+    {% for item in order.items %}
+        <tr>
+            <td>{{ item.item_name }}</td>
+            <td>{{ item.standard or '-' }}</td>
+            <td>{{ item.measured or '-' }}</td>
+            <td>{{ status_badge(item.result, {'pass': '合格', 'fail': '不合格'}, {'pass': 'success', 'fail': 'danger'}) }}</td>
+            <td>{{ item.remark or '-' }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="5">{{ empty_state('暂无检验项目') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

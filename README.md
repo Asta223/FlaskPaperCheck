@@ -15,6 +15,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - **采购管理**：采购订单（供应商 + 物料明细、金额服务端计算、交期、状态）+ 收货单（关联订单、仓库入库、可分批收货）。确认收货时逐行增加库存并写流水、入库单自动带供应商；删除已确认收货单冲销入库、回收站恢复重新入库并回写订单累计收货数/状态。权限 `purchase.view`/`purchase.manage`，菜单【采购管理】。
 - **成本核算**：人工费率参数配置；按工单/产品核算成本——物料成本 = BOM 用量 × 物料最近采购价 × 数量，人工成本 = 工序工时（优先工单实际工时）× 费率，输出总成本/单位成本；缺采购价时按 0 计并提示。核算结果可作为成本快照留存，历史记录不受参数变化影响。权限 `cost.view`/`cost.manage`，菜单【成本核算】。
 - **薪资管理**：员工薪资档案（月薪 + 小时费率）+ 月度薪资单；复用当月打卡记录（出勤天数）与已批准请假（请假天数），按应出勤工作日折算缺勤扣款，加班费 = 加班小时 × 小时费率 × 1.5，加补贴、减扣款得应发/实发。**实发为人工确认口径，未含个税/社保**，页面明确提示。权限 `payroll.view`/`payroll.manage`，菜单【薪资管理】。
+- **独立质检**：质检单支持 IQC 来料检验 / IPQC 制程检验 / OQC 出货检验，可关联采购来料、工单、产品与供应商（名称存快照，不随主数据改名变动）；每条检验项目记录标准、实测值、判定与备注，最终判定由明细自动汇总（任一不合格 → 不合格；全部合格 → 合格），**存在不合格项目时必须选择不良原因**。支持编辑时整组替换检验项目、软删除与回收站恢复。权限 `quality.view`/`quality.manage`，菜单【质量管理→质检单】，内置角色 `quality` 质检员。
 
 ### 界面与设计系统（P3 UI）
 
@@ -257,7 +258,7 @@ DATABASE_URL=mysql+pymysql://root:123@127.0.0.1:3306/FactoryManagementSystem?cha
 
 ### 4. 数据库迁移
 
-迁移脚本已全部入库，仓库中是**一条线性迁移链**，当前 head 为 `3d4e5f607182`。日常部署只需 `upgrade`，**不要重复执行 `flask db migrate` 生成新脚本**。
+迁移脚本已全部入库，仓库中是**一条线性迁移链**，当前 head 为 `4e5f6a7b8c9d0`。日常部署只需 `upgrade`，**不要重复执行 `flask db migrate` 生成新脚本**。
 
 已激活虚拟环境时：
 
@@ -297,7 +298,8 @@ venv\Scripts\python.exe -m flask db history
   → 0a1b2c3d4e5f  销售订单与发货单
   → 1b2c3d4e5f60  采购订单与收货单
   → 2c3d4e5f6071  成本核算
-  → 3d4e5f607182  薪资核算（head）
+  → 3d4e5f607182  薪资核算
+  → 4e5f6a7b8c9d0  独立质检 IQC/IPQC/OQC（head）
 ```
 
 回滚（仅排障时使用，先备份数据库）：
@@ -329,7 +331,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 426 项，约 1 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 432 项，约 1 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -349,6 +351,8 @@ venv\Scripts\python.exe scripts\smoke_test.py
 | staff1 | 123456 | 普通员工 | 示例账号 |
 | arch1 | 123456 | 档案管理员 | 示例账号 |
 
+> 经营闭环新增内置角色：`seller` 销售员、`buyer` 采购员、`accountant` 财务/成本、`quality` 质检员。由 `scripts/seed.py` 幂等创建，可按业务需要分配给员工。
+
 ## 时间约定
 
 所有时间字段统一存本地时间（Asia/Shanghai，naive datetime），
@@ -361,7 +365,7 @@ app/
   __init__.py        # 应用工厂：蓝图注册、上下文注入、错误页
   models/            # SQLAlchemy 模型（含 user/rbac/org/attendance/production/material/warehouse/partner/unit/file/chat/system 等）
   forms/             # Flask-WTF 表单
-  routes/            # 蓝图（auth/main/hr/rbac/attendance/production/material/warehouse/files/chat/system/data_import/sales/purchase/cost/payroll）
+  routes/            # 蓝图（auth/main/hr/rbac/attendance/production/material/warehouse/files/chat/system/data_import/sales/purchase/cost/payroll/quality）
   services/          # 业务事务（库存/考勤/聊天/日志/通知/导出/CSV-Excel 导入）
   utils/             # 权限与菜单注册表/时间工具/数据权限范围
   templates/         # Jinja2 模板（全部继承 base.html）
@@ -375,7 +379,7 @@ start.sh            # Linux/macOS 一键：先部署再运行
 start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
 scripts/seed.py      # 种子数据（幂等）
-migrations/          # 单一线性 Alembic 迁移链，head=3d4e5f607182
-tests/               # pytest 套件（当前 426 项）
+migrations/          # 单一线性 Alembic 迁移链，head=4e5f6a7b8c9d0
+tests/               # pytest 套件（当前 432 项）
 docs/                # PRD / 架构设计 / 类图与时序图
 ```
