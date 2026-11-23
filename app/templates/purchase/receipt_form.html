@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}新建收货单 - 工厂管理系统{% endblock %}
+{% block content %}
+<h4 class="mb-3">新建收货单</h4>
+<form method="post" class="row g-3">
+    {{ form.hidden_tag() }}
+    <div class="col-md-6">
+        <label class="form-label">关联采购订单</label>
+        {{ form.purchase_order_id(class="form-select") }}
+        <div class="form-text">选择订单后自动带出供应商；也可不选，直接独立收货。</div>
+    </div>
+    <div class="col-md-6"><label class="form-label">收货仓库</label>{{ form.warehouse_id(class="form-select") }}</div>
+    <div class="col-md-4"><label class="form-label">收货日期</label>{{ form.receipt_date(class="form-control") }}</div>
+    <div class="col-md-4"><label class="form-label">入库物料</label>{{ form.material_id(class="form-select") }}</div>
+    <div class="col-md-4"><label class="form-label">单位</label>{{ form.unit_id(class="form-select", id="unitSel") }}<div class="form-text" id="unitHint"></div></div>
+    <div class="col-md-4"><label class="form-label">收货数量</label>{{ form.quantity(class="form-control") }}</div>
+    <div class="col-12"><label class="form-label">备注</label>{{ form.remark(class="form-control") }}</div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('purchase.receipt_list') }}">返回</a>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var unitSel = document.getElementById('unitSel');
+    var hint = document.getElementById('unitHint');
+    function sync() {
+        var opt = unitSel.options[unitSel.selectedIndex];
+        hint.textContent = (opt && parseInt(opt.value, 10)) ? ('按' + opt.text + '录入，自动折算基本单位') : '';
+    }
+    if (unitSel) { unitSel.addEventListener('change', sync); sync(); }
+})();
+</script>
+{% endblock %}

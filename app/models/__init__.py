@@ -17,6 +17,8 @@ from app.models.system import OperationLog, Notification, StockWarningState
 from app.models.leave import LeaveRequest
 from app.models.ledger import StockLedger
 from app.models.sales import SalesOrder, SalesOrderItem, DeliveryNote, DeliveryNoteItem
+from app.models.purchase import (PurchaseOrder, PurchaseOrderItem, PurchaseReceipt,
+                                 PurchaseReceiptItem)
 
 __all__ = [
     'User', 'user_roles',
@@ -34,4 +36,5 @@ __all__ = [
     'OperationLog', 'Notification', 'StockWarningState',
     'LeaveRequest', 'StockLedger',
     'SalesOrder', 'SalesOrderItem', 'DeliveryNote', 'DeliveryNoteItem',
+    'PurchaseOrder', 'PurchaseOrderItem', 'PurchaseReceipt', 'PurchaseReceiptItem',
 ]

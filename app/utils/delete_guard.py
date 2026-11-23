@@ -32,6 +32,8 @@ TABLE_LABELS = {
     'stock_ledgers': '库存流水', 'stock_warning_states': '库存预警状态',
     'sales_orders': '销售订单', 'sales_order_items': '销售订单明细',
     'delivery_notes': '发货单', 'delivery_note_items': '发货单明细',
+    'purchase_orders': '采购订单', 'purchase_order_items': '采购订单明细',
+    'purchase_receipts': '收货单', 'purchase_receipt_items': '收货单明细',
     'factory_files': '文件', 'file_categories': '文件分类',
     'chat_messages': '聊天消息', 'notifications': '站内通知',
     'conversation_reads': '会话已读位点', 'operation_logs': '操作日志',

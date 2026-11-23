@@ -14,6 +14,7 @@ from app.models.partner import Customer, Supplier
 from app.models.production import (BomItem, DefectReason, Process, Product, ProcessRoute,
                                    ProcessRouteItem, WorkOrder, WorkOrderStep)
 from app.models.rbac import Role
+from app.models.purchase import PurchaseOrder, PurchaseReceipt
 from app.models.sales import DeliveryNote, SalesOrder
 from app.models.system import OperationLog
 from app.models.unit import Unit, UnitConversion
@@ -81,6 +82,8 @@ RECYCLE_REGISTRY = {
     'stock_document': (StockDocument, '出入库单', 'warehouse', 'stock_document', ('doc_no',)),
     'sales_order': (SalesOrder, '销售订单', 'sales', 'sales_order', ('order_no',)),
     'delivery_note': (DeliveryNote, '发货单', 'sales', 'delivery_note', ('delivery_no',)),
+    'purchase_order': (PurchaseOrder, '采购订单', 'purchase', 'purchase_order', ('order_no',)),
+    'purchase_receipt': (PurchaseReceipt, '收货单', 'purchase', 'purchase_receipt', ('receipt_no',)),
     'file_category': (FileCategory, '文件分类', 'files', 'file_category', ()),
     'file': (FactoryFile, '文件', 'files', 'file', ()),
     'attendance_record': (AttendanceRecord, '打卡记录', 'attendance', 'attendance_record', ()),
@@ -231,6 +234,14 @@ def recycle_restore(type_key, obj_id):
         except StockErr as exc:
             db.session.rollback()
             flash('库存不足（当前余量 %d），无法恢复该发货单' % exc.available, 'danger')
+            return redirect(url_for('system.recycle', type=type_key))
+    if model is PurchaseReceipt and obj.status == 'draft' and any(i.stock_doc_id for i in obj.items):
+        from app.services.purchase_service import restore_receipt
+        try:
+            restore_receipt(obj, current_user.id)
+        except Exception as exc:
+            db.session.rollback()
+            flash('恢复收货单失败：%s' % exc, 'danger')
             return redirect(url_for('system.recycle', type=type_key))
 
     desc = _describe(obj, type_key)

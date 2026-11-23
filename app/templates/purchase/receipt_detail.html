@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}收货单详情 {{ receipt.receipt_no }} - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">收货单 {{ receipt.receipt_no }}
+        <span class="badge bg-{{ 'success' if receipt.status == 'confirmed' else 'secondary' }}">{{ labels.get(receipt.status, receipt.status) }}</span>
+    </h4>
+    <div class="no-print">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('purchase.receipt_list') }}">返回</a>
+        {% if receipt.status == 'draft' %}
+        <form method="post" action="{{ url_for('purchase.receipt_confirm', receipt_id=receipt.id) }}" class="d-inline" onsubmit="return confirm('确认收货将增加库存，确定继续？');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-primary">确认收货</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+<div class="card mb-3"><div class="card-body"><div class="row g-2">
+    <div class="col-md-3"><strong>采购订单：</strong>{{ receipt.order.order_no if receipt.order else '-' }}</div>
+    <div class="col-md-3"><strong>供应商：</strong>{{ receipt.supplier_name or '-' }}</div>
+    <div class="col-md-3"><strong>收货仓库：</strong>{{ receipt.warehouse.name if receipt.warehouse else '-' }}</div>
+    <div class="col-md-3"><strong>收货日期：</strong>{{ receipt.receipt_date | fmt_date }}</div>
+    <div class="col-12"><strong>备注：</strong>{{ receipt.remark or '-' }}</div>
+</div></div></div>
+<div class="table-responsive">
+<table class="table table-sm align-middle mb-0">
+    <thead class="table-light"><tr><th>入库物料</th><th class="num">数量</th><th>录入单位</th></tr></thead>
+    <tbody>
+    {% for it in receipt.items %}
+        <tr>
+            <td>{{ it.material_name }}</td>
+            <td class="num">{{ it.input_quantity if it.input_quantity is not none else it.quantity }}{% if it.unit_name %} {{ it.unit_name }}{% endif %}{% if it.unit_name and it.input_quantity != it.quantity %}（折合 {{ it.quantity }} 基本单位）{% endif %}</td>
+            <td>{{ it.unit_name or '-' }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="3" class="text-center text-muted py-4">暂无收货明细</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

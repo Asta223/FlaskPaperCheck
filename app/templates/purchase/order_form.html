@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{% if order %}编辑采购订单{% else %}新建采购订单{% endif %} - 工厂管理系统{% endblock %}
+{% block content %}
+<h4 class="mb-3">{% if order %}编辑采购订单 {{ order.order_no }}{% else %}新建采购订单{% endif %}</h4>
+<form method="post" class="row g-3" id="orderForm">
+    {{ form.hidden_tag() }}
+    <div class="col-md-6">
+        <label class="form-label">供应商档案</label>
+        {{ form.supplier_id(class="form-select") }}
+        <div class="form-text">选择供应商后自动带出名称；留空可手工填写。</div>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">供应商名称</label>
+        {{ form.supplier_name(class="form-control", placeholder="未选档案时手工填写") }}
+    </div>
+    <div class="col-md-4"><label class="form-label">下单日期</label>{{ form.order_date(class="form-control") }}</div>
+    <div class="col-md-4"><label class="form-label">预计到货日期</label>{{ form.delivery_date(class="form-control") }}</div>
+    <div class="col-12">
+        <label class="form-label">订单明细（物料 / 数量 / 单价）</label>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="itemsTable">
+            <thead class="table-light"><tr><th style="width:45%">物料</th><th style="width:20%">数量</th><th style="width:25%">单价（元）</th><th class="no-print"></th></tr></thead>
+            <tbody id="itemsBody">
+            {% for it in (items or []) %}
+                <tr class="item-row">
+                    <td><select name="material_ids" class="form-select form-select-sm">
+                        {% for m in materials %}<option value="{{ m.id }}" {% if it.material_id == m.id %}selected{% endif %}>{{ m.code }} {{ m.name }}</option>{% endfor %}
+                    </select></td>
+                    <td><input type="number" name="qty_{{ it.material_id }}" class="form-control form-control-sm" min="1" value="{{ it.quantity }}"></td>
+                    <td><input type="number" name="price_{{ it.material_id }}" class="form-control form-control-sm" step="0.01" min="0" value="{{ '%.2f' % (it.unit_price or 0) }}"></td>
+                    <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2 no-print" id="addRow"><i class="bi bi-plus-lg"></i> 添加明细</button>
+    </div>
+    <div class="col-12"><label class="form-label">备注</label>{{ form.remark(class="form-control") }}</div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('purchase.order_list') }}">返回</a>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var materials = [
+        {% for m in materials %}{id: {{ m.id }}, label: {{ ('%s %s' % (m.code, m.name)) | tojson }}}{% if not loop.last %},{% endif %}{% endfor %}
+    ];
+    var body = document.getElementById('itemsBody');
+    function optionHtml() { return materials.map(function (m) { return '<option value="' + m.id + '">' + m.label + '</option>'; }).join(''); }
+    function renumber() {
+        body.querySelectorAll('.item-row').forEach(function (row) {
+            var mid = row.querySelector('select[name="material_ids"]').value;
+            row.querySelector('input[name^="qty_"]').name = 'qty_' + mid;
+            row.querySelector('input[name^="price_"]').name = 'price_' + mid;
+        });
+    }
+    function bind(row) {
+        row.querySelector('.btn-remove').addEventListener('click', function () { row.remove(); renumber(); });
+        row.querySelector('select').addEventListener('change', renumber);
+    }
+    document.getElementById('addRow').addEventListener('click', function () {
+        var tr = document.createElement('tr');
+        tr.className = 'item-row';
+        tr.innerHTML = '<td><select name="material_ids" class="form-select form-select-sm">' + optionHtml() + '</select></td>' +
+            '<td><input type="number" name="qty_0" class="form-control form-control-sm" min="1" value="1"></td>' +
+            '<td><input type="number" name="price_0" class="form-control form-control-sm" step="0.01" min="0" value="0"></td>' +
+            '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>';
+        body.appendChild(tr); bind(tr);
+    });
+    body.querySelectorAll('.item-row').forEach(bind);
+    var sel = document.querySelector('[name="supplier_id"]');
+    var name = document.querySelector('[name="supplier_name"]');
+    function sync() { name.readOnly = !!parseInt(sel.value || '0', 10); }
+    if (sel && name) { sel.addEventListener('change', sync); sync(); }
+})();
+</script>
+{% endblock %}

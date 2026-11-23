@@ -75,6 +75,14 @@ MENU_REGISTRY = [
         ],
     },
     {
+        'name': '采购管理',
+        'icon': 'bi-truck',
+        'children': [
+            {'name': '采购订单', 'endpoint': 'purchase.order_list', 'permission': 'purchase.view'},
+            {'name': '收货单', 'endpoint': 'purchase.receipt_list', 'permission': 'purchase.view'},
+        ],
+    },
+    {
         'name': '文件管理',
         'icon': 'bi-folder2',
         'children': [
