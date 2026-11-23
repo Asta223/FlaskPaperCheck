@@ -44,6 +44,56 @@ BOARD_BAR_CLASSES = {
     'completed': 'bg-success', 'accepted': 'bg-dark',
 }
 
+# 看板饼图色值只在 app.css 中定义，路由引用变量名，避免两处颜色漂移
+BOARD_PIE_COLOR_VARS = {
+    'pending': '--board-pie-secondary', 'in_progress': '--board-pie-primary',
+    'completed': '--board-pie-success', 'accepted': '--board-pie-dark',
+}
+
+
+def build_board_pie(chart_rows, total_orders):
+    """由条形图同源数据生成饼图切片与 conic-gradient 字符串。
+
+    占比以 0.1% 为精度用最大余数法分配，展示值合计恒为 100.0%；
+    扇区角度直接使用展示占比，保证图例数字与图形完全一致。
+    数量为 0 的状态不生成扇区，但保留图例行（显示 0 单 / 0.0%）。
+
+    Args:
+        chart_rows: board() 生成的条形图行，含 status/label/count。
+        total_orders: 工单总数（与 chart_rows 数量之和一致）。
+
+    Returns:
+        (pie_slices, pie_gradient)：图例数据列表与 CSS 渐变声明；
+        总数为 0 时 pie_gradient 为空字符串，由模板显示空状态提示。
+    """
+    if total_orders <= 0:
+        return [], ''
+
+    # 先取整到十分位，再把剩余份额分给小数余量最大的状态（同余量按原顺序）
+    scaled = [row['count'] * 1000 for row in chart_rows]
+    tenths = [value // total_orders for value in scaled]
+    remainders = [value % total_orders for value in scaled]
+    leftover = 1000 - sum(tenths)
+    priority = sorted(range(len(chart_rows)), key=lambda i: (-remainders[i], i))
+    for index in priority[:leftover]:
+        tenths[index] += 1
+
+    pie_slices = []
+    stops = []
+    cursor = 0.0
+    for row, value in zip(chart_rows, tenths):
+        percent = value / 10.0
+        pie_slices.append({
+            'status': row['status'], 'label': row['label'],
+            'count': row['count'], 'percent': '%.1f' % percent,
+        })
+        if value:
+            end = cursor + percent
+            color_var = BOARD_PIE_COLOR_VARS.get(row['status'], '--board-pie-secondary')
+            stops.append('var(%s) %.1f%% %.1f%%' % (color_var, cursor, end))
+            cursor = end
+    return pie_slices, 'conic-gradient(%s)' % ', '.join(stops)
+
 
 def detail_tab() -> str:
     """读取并校验当前详情页签，非法值回退 info。"""
@@ -1378,9 +1428,12 @@ def board():
     else:
         step = max(1, max_count // 4)
         chart_ticks = sorted({0, step, step * 2, step * 3, max_count})
+    # 饼图与条形图共用同一份统计结果，占比口径统一为「该状态数量 / 工单总数」
+    pie_slices, pie_gradient = build_board_pie(chart_rows, len(orders))
     return render_template('production/board.html', columns=columns,
                            status_labels=WorkOrder.STATUS_LABELS,
                            step_labels=WorkOrderStep.STATUS_LABELS,
                            priority_labels=PRIORITY_LABELS, plan_status_map=plan_status_map,
                            chart_rows=chart_rows, chart_max=max_count,
-                           chart_ticks=chart_ticks, total_orders=len(orders))
+                           chart_ticks=chart_ticks, total_orders=len(orders),
+                           pie_slices=pie_slices, pie_gradient=pie_gradient)

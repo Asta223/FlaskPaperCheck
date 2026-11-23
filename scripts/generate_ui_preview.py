@@ -2,7 +2,8 @@
 """生成 UI 预览快照：登录真实页面并把样式内联，便于离线查看布局效果。
 
 用法：python scripts/generate_ui_preview.py
-产出：docs/ui-preview.html（工作台）、docs/ui-preview-order-list.html（工单列表）
+产出：docs/ui-preview.html（工作台）、docs/ui-preview-order-list.html（工单列表）、
+      docs/ui-preview-board.html（进度看板）
 """
 from pathlib import Path
 import base64
@@ -44,6 +45,7 @@ def main():
     pages = [
         ('/', 'docs/ui-preview.html'),
         ('/production/orders', 'docs/ui-preview-order-list.html'),
+        ('/production/board', 'docs/ui-preview-board.html'),
     ]
     for url, output in pages:
         response = client.get(url)

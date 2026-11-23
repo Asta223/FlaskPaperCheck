@@ -28,9 +28,10 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - **菜单按业务流转顺序排列**（`app/utils/menu.py` 的 `MENU_REGISTRY`）：工作台 → 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）→ 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）→ 组织人事 → 考勤 → 薪资 → 文件资料 → 站内聊天 → 系统管理。组内同样按「基础档案 → 业务单据 → 查询统计」排列；新增菜单请按此口径插入。
 - 表单：错误字段红框（`render_field_errors`）+ 全局提交防重复（按钮置灰并显示“提交中…”）。
 - 其他：顶栏品牌位（`block brand`）、看板/工作台信息层级增强、打印友好样式（`@media print` 隐藏导航与按钮、跨页表头重复、A4 页边距）。
+- **进度看板双图表统计**：看板顶部「工单进度统计」区改为左右并排——左栏保留原有带横轴刻度的条形图（按各状态数量占最大值的比例显示），右栏新增状态占比饼图（环形中心显示总工单数，配状态名/数量/占比图例）。饼图占比口径为「该状态数量 ÷ 工单总数」，服务端按 0.1% 精度用最大余数法分配，图例合计恒为 100.0%，扇区角度与图例数字一致；数量为 0 的状态不画扇区但保留图例，总数为 0 时显示友好空提示。宽屏（≥lg）左 7 / 右 5 并排，窄屏自动上下堆叠。颜色沿用条形图四状态色（secondary/primary/success/dark），定义在 `app.css` 的 `--board-pie-*` token 中。饼图用 CSS `conic-gradient` 实现，扇区角度由 `board()` 路由基于条形图同源数据计算后传入模板，**未引入任何前端依赖**，内网离线可用。
 - 未引入任何新前端依赖，沿用本地 Bootstrap 5 + Bootstrap Icons，内网离线可用。
 - 静态样式带自动版本号：`app.css` 的 URL 会附加上文件修改时间（`?v=...`），样式升级后浏览器自动取新文件，无需手动清缓存。若仍看到旧界面，按 `Ctrl+F5`（Mac 为 `Cmd+Shift+R`）强制刷新即可。
-- 布局快照：`python scripts/generate_ui_preview.py` 会用 admin 账号登录并生成 `docs/ui-preview.html`（工作台）与 `docs/ui-preview-order-list.html`（工单列表），样式已内联，可离线打开查看真实布局效果。
+- 布局快照：`python scripts/generate_ui_preview.py` 会用 admin 账号登录并生成 `docs/ui-preview.html`（工作台）、`docs/ui-preview-order-list.html`（工单列表）与 `docs/ui-preview-board.html`（进度看板），样式已内联，可离线打开查看真实布局效果。
 
 ## 数据导入（CSV / Excel）
 
@@ -338,7 +339,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 441 项，约 2 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 460 项，约 2 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -387,6 +388,6 @@ start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
 scripts/seed.py      # 种子数据（幂等）
 migrations/          # 单一线性 Alembic 迁移链，head=5f6a7b8c9d0e1
-tests/               # pytest 套件（当前 441 项）
+tests/               # pytest 套件（当前 460 项，含看板双图表独立验证 19 项）
 docs/                # PRD / 架构设计 / 类图与时序图
 ```

@@ -13,29 +13,64 @@
         <span class="badge bg-light text-dark border">共 {{ total_orders }} 单</span>
     </div>
     <div class="card-body">
-        <div class="mt-1">
-            {% for row in chart_rows %}
-                <div class="d-flex align-items-center mb-2" data-status="{{ row.status }}" data-count="{{ row.count }}">
-                    <span class="small text-end flex-shrink-0" style="width:72px;">{{ row.label }}</span>
-                    <div class="flex-grow-1 mx-2 position-relative" style="height:22px;"
-                         role="img" aria-label="{{ row.label }} {{ row.count }} 单">
-                        <div class="position-absolute top-0 start-0 w-100 h-100 rounded"
-                             style="background: linear-gradient(to right, #e9ecef 1px, transparent 1px) 0 0 / 25% 100%;"></div>
-                        <div class="{{ row.bar_class }} position-relative rounded"
-                             style="width: {{ row.percent }}%; height:100%;"></div>
+        <div class="row g-3 board-chart-row">
+            <div class="col-lg-7">
+                <div class="board-chart-block">
+                    <div class="board-chart-title"><i class="bi bi-bar-chart-line"></i> 状态数量分布</div>
+                    <div class="mt-1">
+                        {% for row in chart_rows %}
+                            <div class="d-flex align-items-center mb-2" data-status="{{ row.status }}" data-count="{{ row.count }}">
+                                <span class="small text-end flex-shrink-0" style="width:72px;">{{ row.label }}</span>
+                                <div class="flex-grow-1 mx-2 position-relative" style="height:22px;"
+                                     role="img" aria-label="{{ row.label }} {{ row.count }} 单">
+                                    <div class="position-absolute top-0 start-0 w-100 h-100 rounded"
+                                         style="background: linear-gradient(to right, #e9ecef 1px, transparent 1px) 0 0 / 25% 100%;"></div>
+                                    <div class="{{ row.bar_class }} position-relative rounded"
+                                         style="width: {{ row.percent }}%; height:100%;"></div>
+                                </div>
+                                <strong class="small text-end flex-shrink-0" style="width:28px;">{{ row.count }}</strong>
+                            </div>
+                        {% endfor %}
+                        <div class="d-flex align-items-center small text-muted">
+                            <span class="flex-shrink-0" style="width:72px;"></span>
+                            <div class="flex-grow-1 mx-2 d-flex justify-content-between">
+                                {% for tick in chart_ticks %}<span>{{ tick }}</span>{% endfor %}
+                            </div>
+                            <span class="flex-shrink-0" style="width:28px;">单</span>
+                        </div>
                     </div>
-                    <strong class="small text-end flex-shrink-0" style="width:28px;">{{ row.count }}</strong>
+                    <div class="small text-muted mt-2">横轴为工单数量，最大值 {{ chart_max }} 单；条形长度按各状态数量占最大值的比例显示。</div>
                 </div>
-            {% endfor %}
-            <div class="d-flex align-items-center small text-muted">
-                <span class="flex-shrink-0" style="width:72px;"></span>
-                <div class="flex-grow-1 mx-2 d-flex justify-content-between">
-                    {% for tick in chart_ticks %}<span>{{ tick }}</span>{% endfor %}
+            </div>
+            <div class="col-lg-5">
+                <div class="board-chart-block h-100">
+                    <div class="board-chart-title"><i class="bi bi-pie-chart"></i> 状态占比</div>
+                    {% if pie_gradient %}
+                        <div class="board-pie-layout">
+                            <div class="board-pie" role="img" aria-label="工单状态占比饼图，共 {{ total_orders }} 单"
+                                 style="background: {{ pie_gradient }};">
+                                <div class="board-pie-center">
+                                    <strong>{{ total_orders }}</strong>
+                                    <span>总工单</span>
+                                </div>
+                            </div>
+                            <ul class="board-pie-legend list-unstyled mb-0">
+                                {% for slice in pie_slices %}
+                                    <li class="board-pie-legend-item">
+                                        <span class="board-pie-dot board-pie-dot--{{ slice.status }}"></span>
+                                        <span class="board-pie-legend-label">{{ slice.label }}</span>
+                                        <span class="board-pie-legend-count">{{ slice.count }} 单</span>
+                                        <span class="board-pie-legend-percent">{{ slice.percent }}%</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <div class="board-pie-empty">暂无工单，有数据后自动展示状态占比</div>
+                    {% endif %}
                 </div>
-                <span class="flex-shrink-0" style="width:28px;">单</span>
             </div>
         </div>
-        <div class="small text-muted mt-2">横轴为工单数量，最大值 {{ chart_max }} 单；条形长度按各状态数量占最大值的比例显示。</div>
     </div>
 </div>
 <div class="row g-3">
