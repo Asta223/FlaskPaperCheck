@@ -12,6 +12,11 @@ def _endpoint_available(endpoint: str) -> bool:
     return bool(endpoint) and endpoint in current_app.view_functions
 
 # 菜单结构：{'name','icon','endpoint','permission'} 或 {'name','icon','children':[...]}
+# 排序口径（业务流转顺序，2026-11-24 调整）：
+#   工作台 → 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）
+#   → 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）
+#   → 组织人事 → 考勤 → 薪资 → 文件资料 → 站内聊天 → 系统管理。
+# 每组内部同样按「基础档案 → 业务单据 → 查询统计」排列，新增菜单请按此口径插入。
 MENU_REGISTRY = [
     {
         'name': '工作台',
@@ -20,36 +25,19 @@ MENU_REGISTRY = [
         'permission': None,
     },
     {
-        'name': '组织人事',
-        'icon': 'bi-people',
+        'name': '销售管理',
+        'icon': 'bi-cart',
         'children': [
-            {'name': '人员管理', 'endpoint': 'hr.employee_list', 'permission': 'hr.view'},
-            {'name': '部门管理', 'endpoint': 'hr.departments', 'permission': 'dept.manage'},
+            {'name': '销售订单', 'endpoint': 'sales.order_list', 'permission': 'sales.view'},
+            {'name': '发货单', 'endpoint': 'sales.delivery_list', 'permission': 'sales.view'},
         ],
     },
     {
-        'name': '考勤管理',
-        'icon': 'bi-clock-history',
+        'name': '采购管理',
+        'icon': 'bi-truck',
         'children': [
-            {'name': '考勤打卡', 'endpoint': 'attendance.clock', 'permission': 'attendance.clock'},
-            {'name': '打卡记录', 'endpoint': 'attendance.records', 'permission': 'attendance.view'},
-            {'name': '月度统计', 'endpoint': 'attendance.monthly', 'permission': 'attendance.view'},
-            {'name': '请假申请', 'endpoint': 'attendance.leave_new', 'permission': 'attendance.leave.apply'},
-            {'name': '我的请假', 'endpoint': 'attendance.leave_list', 'permission': 'attendance.leave.apply'},
-            {'name': '待我审批', 'endpoint': 'attendance.leave_approvals', 'permission': 'attendance.leave.approve'},
-        ],
-    },
-    {
-        'name': '生产管理',
-        'icon': 'bi-diagram-3',
-        'children': [
-            {'name': '生产工单', 'endpoint': 'production.order_list', 'permission': 'production.view'},
-            {'name': '进度看板', 'endpoint': 'production.board', 'permission': 'production.view'},
-            {'name': '产品档案', 'endpoint': 'production.product_list', 'permission': 'production.view'},
-            {'name': '客户档案', 'endpoint': 'production.customer_list', 'permission': 'production.view'},
-            {'name': '工序档案', 'endpoint': 'production.process_list', 'permission': 'production.view'},
-            {'name': '工艺路线', 'endpoint': 'production.process_route_list', 'permission': 'production.view'},
-            {'name': '不良原因', 'endpoint': 'production.defect_reason_list', 'permission': 'production.view'},
+            {'name': '采购订单', 'endpoint': 'purchase.order_list', 'permission': 'purchase.view'},
+            {'name': '收货单', 'endpoint': 'purchase.receipt_list', 'permission': 'purchase.view'},
         ],
     },
     {
@@ -69,36 +57,16 @@ MENU_REGISTRY = [
         ],
     },
     {
-        'name': '销售管理',
-        'icon': 'bi-cart',
+        'name': '生产管理',
+        'icon': 'bi-diagram-3',
         'children': [
-            {'name': '销售订单', 'endpoint': 'sales.order_list', 'permission': 'sales.view'},
-            {'name': '发货单', 'endpoint': 'sales.delivery_list', 'permission': 'sales.view'},
-        ],
-    },
-    {
-        'name': '采购管理',
-        'icon': 'bi-truck',
-        'children': [
-            {'name': '采购订单', 'endpoint': 'purchase.order_list', 'permission': 'purchase.view'},
-            {'name': '收货单', 'endpoint': 'purchase.receipt_list', 'permission': 'purchase.view'},
-        ],
-    },
-    {
-        'name': '薪资管理',
-        'icon': 'bi-cash-coin',
-        'children': [
-            {'name': '月度薪资', 'endpoint': 'payroll.record_list', 'permission': 'payroll.view'},
-            {'name': '薪资档案', 'endpoint': 'payroll.profile_list', 'permission': 'payroll.view'},
-        ],
-    },
-    {
-        'name': '成本核算',
-        'icon': 'bi-calculator',
-        'children': [
-            {'name': '成本记录', 'endpoint': 'cost.record_list', 'permission': 'cost.view'},
-            {'name': '成本重算', 'endpoint': 'cost.calculate', 'permission': 'cost.manage'},
-            {'name': '成本参数', 'endpoint': 'cost.config', 'permission': 'cost.manage'},
+            {'name': '产品档案', 'endpoint': 'production.product_list', 'permission': 'production.view'},
+            {'name': '客户档案', 'endpoint': 'production.customer_list', 'permission': 'production.view'},
+            {'name': '工序档案', 'endpoint': 'production.process_list', 'permission': 'production.view'},
+            {'name': '工艺路线', 'endpoint': 'production.process_route_list', 'permission': 'production.view'},
+            {'name': '不良原因', 'endpoint': 'production.defect_reason_list', 'permission': 'production.view'},
+            {'name': '生产工单', 'endpoint': 'production.order_list', 'permission': 'production.view'},
+            {'name': '进度看板', 'endpoint': 'production.board', 'permission': 'production.view'},
         ],
     },
     {
@@ -106,6 +74,43 @@ MENU_REGISTRY = [
         'icon': 'bi-shield-check',
         'children': [
             {'name': '质检单', 'endpoint': 'quality.inspection_list', 'permission': 'quality.view'},
+        ],
+    },
+    {
+        'name': '成本核算',
+        'icon': 'bi-calculator',
+        'children': [
+            {'name': '成本参数', 'endpoint': 'cost.config', 'permission': 'cost.manage'},
+            {'name': '成本重算', 'endpoint': 'cost.calculate', 'permission': 'cost.manage'},
+            {'name': '成本记录', 'endpoint': 'cost.record_list', 'permission': 'cost.view'},
+        ],
+    },
+    {
+        'name': '组织人事',
+        'icon': 'bi-people',
+        'children': [
+            {'name': '部门管理', 'endpoint': 'hr.departments', 'permission': 'dept.manage'},
+            {'name': '人员管理', 'endpoint': 'hr.employee_list', 'permission': 'hr.view'},
+        ],
+    },
+    {
+        'name': '考勤管理',
+        'icon': 'bi-clock-history',
+        'children': [
+            {'name': '考勤打卡', 'endpoint': 'attendance.clock', 'permission': 'attendance.clock'},
+            {'name': '打卡记录', 'endpoint': 'attendance.records', 'permission': 'attendance.view'},
+            {'name': '月度统计', 'endpoint': 'attendance.monthly', 'permission': 'attendance.view'},
+            {'name': '请假申请', 'endpoint': 'attendance.leave_new', 'permission': 'attendance.leave.apply'},
+            {'name': '我的请假', 'endpoint': 'attendance.leave_list', 'permission': 'attendance.leave.apply'},
+            {'name': '待我审批', 'endpoint': 'attendance.leave_approvals', 'permission': 'attendance.leave.approve'},
+        ],
+    },
+    {
+        'name': '薪资管理',
+        'icon': 'bi-cash-coin',
+        'children': [
+            {'name': '薪资档案', 'endpoint': 'payroll.profile_list', 'permission': 'payroll.view'},
+            {'name': '月度薪资', 'endpoint': 'payroll.record_list', 'permission': 'payroll.view'},
         ],
     },
     {
