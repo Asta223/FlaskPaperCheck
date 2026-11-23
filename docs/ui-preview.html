@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>工作台 - 工厂管理系统</title>
+    <link href="../static/vendor/bootstrap.min.css" rel="stylesheet">
+    <link href="../static/vendor/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../static/app.css" rel="stylesheet">
+    
+</head>
+<body class="bg-light">
+
+    <!-- 顶部栏 -->
+    <nav class="navbar navbar-light factory-topbar fixed-top flex-md-nowrap p-0" style="height:60px;">
+        <div class="d-flex align-items-center w-100">
+            <button class="navbar-toggler navbar-toggler-menu mx-2" type="button"
+                    data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
+                    aria-controls="mobileSidebar" aria-label="打开菜单">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <a class="navbar-brand col-md-2 col-8 m-0 px-3 text-truncate" href="/">
+                <i class="bi bi-building-gear"></i> 工厂管理系统
+            </a>
+        </div>
+        <div class="navbar-nav flex-row ms-auto pe-3 align-items-center">
+            <a class="nav-link position-relative px-3" href="/chat/" title="站内消息">
+                <i class="bi bi-bell fs-5"></i>
+                <span id="chatBadge" class="position-absolute translate-middle badge rounded-pill bg-danger d-none"
+                      style="top:8px;left:calc(100% - 14px);">0</span>
+            </a>
+            <div class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle"></i>
+                    系统管理员
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/auth/profile"><i class="bi bi-person"></i> 个人信息</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="/auth/logout"><i class="bi bi-box-arrow-right"></i> 退出登录</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid" style="padding-top:60px;">
+        <div class="row">
+            <!-- 左侧权限导航（桌面固定） -->
+            <nav id="sidebar" class="col-md-2 d-md-block sidebar pb-5">
+                
+
+<div class="menu-search-box mb-2">
+    <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" id="menuSearch" class="form-control js-menu-search"
+               placeholder="查询页面名称" autocomplete="off" aria-label="查询页面名称">
+        <button class="btn btn-outline-secondary js-menu-search-clear" type="button"
+                id="menuSearchClear"
+                title="清空查询" aria-label="清空查询"><i class="bi bi-x"></i></button>
+    </div>
+    <div class="small text-muted mt-2 d-none js-menu-search-empty"
+         id="menuSearchEmpty" aria-live="polite">未找到相关页面</div>
+</div>
+<ul class="nav flex-column js-menu-list" id="menuList">
+    
+        
+            <li class="nav-item menu-search-item" data-menu-name="工作台">
+                <a class="nav-link active fw-bold"
+                   href="/">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="组织人事">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-2"
+                   data-collapse-name="组织人事"
+                   aria-expanded="true" aria-controls="main-menu-group-2">
+                    <span><i class="bi bi-people"></i> 组织人事</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-2">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="人员管理">
+                                <a class="nav-link py-1 "
+                                   href="/hr/employees">人员管理</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="部门管理">
+                                <a class="nav-link py-1 "
+                                   href="/hr/departments">部门管理</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="考勤管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-3"
+                   data-collapse-name="考勤管理"
+                   aria-expanded="true" aria-controls="main-menu-group-3">
+                    <span><i class="bi bi-clock-history"></i> 考勤管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-3">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="考勤打卡">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/clock">考勤打卡</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="打卡记录">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/records">打卡记录</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="月度统计">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/monthly">月度统计</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="请假申请">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/leave/new">请假申请</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="我的请假">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/leave/list">我的请假</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="待我审批">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/leave/approvals">待我审批</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="生产管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-4"
+                   data-collapse-name="生产管理"
+                   aria-expanded="true" aria-controls="main-menu-group-4">
+                    <span><i class="bi bi-diagram-3"></i> 生产管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-4">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="生产工单">
+                                <a class="nav-link py-1 "
+                                   href="/production/orders">生产工单</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="进度看板">
+                                <a class="nav-link py-1 "
+                                   href="/production/board">进度看板</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="产品档案">
+                                <a class="nav-link py-1 "
+                                   href="/production/products">产品档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="客户档案">
+                                <a class="nav-link py-1 "
+                                   href="/production/customers">客户档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="工序档案">
+                                <a class="nav-link py-1 "
+                                   href="/production/processes">工序档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="工艺路线">
+                                <a class="nav-link py-1 "
+                                   href="/production/process-routes">工艺路线</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="不良原因">
+                                <a class="nav-link py-1 "
+                                   href="/production/defect-reasons">不良原因</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="物料仓库">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-5"
+                   data-collapse-name="物料仓库"
+                   aria-expanded="true" aria-controls="main-menu-group-5">
+                    <span><i class="bi bi-box-seam"></i> 物料仓库</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-5">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="物料分类">
+                                <a class="nav-link py-1 "
+                                   href="/material/categories">物料分类</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="物料档案">
+                                <a class="nav-link py-1 "
+                                   href="/material/list">物料档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="单位档案">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/units">单位档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="仓库档案">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/warehouses">仓库档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="供应商档案">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/suppliers">供应商档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="出入库单据">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/docs">出入库单据</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="库存查询">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/inventory">库存查询</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="库存流水">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/ledger">库存流水</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="盘点单">
+                                <a class="nav-link py-1 "
+                                   href="/stockops/takings">盘点单</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="调拨单">
+                                <a class="nav-link py-1 "
+                                   href="/stockops/transfers">调拨单</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="销售管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-6"
+                   data-collapse-name="销售管理"
+                   aria-expanded="true" aria-controls="main-menu-group-6">
+                    <span><i class="bi bi-cart"></i> 销售管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-6">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="销售订单">
+                                <a class="nav-link py-1 "
+                                   href="/sales/orders">销售订单</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="发货单">
+                                <a class="nav-link py-1 "
+                                   href="/sales/deliveries">发货单</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="采购管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-7"
+                   data-collapse-name="采购管理"
+                   aria-expanded="true" aria-controls="main-menu-group-7">
+                    <span><i class="bi bi-truck"></i> 采购管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-7">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="采购订单">
+                                <a class="nav-link py-1 "
+                                   href="/purchase/orders">采购订单</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="收货单">
+                                <a class="nav-link py-1 "
+                                   href="/purchase/receipts">收货单</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="薪资管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-8"
+                   data-collapse-name="薪资管理"
+                   aria-expanded="true" aria-controls="main-menu-group-8">
+                    <span><i class="bi bi-cash-coin"></i> 薪资管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-8">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="月度薪资">
+                                <a class="nav-link py-1 "
+                                   href="/payroll/records">月度薪资</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="薪资档案">
+                                <a class="nav-link py-1 "
+                                   href="/payroll/profiles">薪资档案</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="成本核算">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-9"
+                   data-collapse-name="成本核算"
+                   aria-expanded="true" aria-controls="main-menu-group-9">
+                    <span><i class="bi bi-calculator"></i> 成本核算</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-9">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="成本记录">
+                                <a class="nav-link py-1 "
+                                   href="/cost/records">成本记录</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="成本重算">
+                                <a class="nav-link py-1 "
+                                   href="/cost/calculate">成本重算</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="成本参数">
+                                <a class="nav-link py-1 "
+                                   href="/cost/config">成本参数</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="质量管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-10"
+                   data-collapse-name="质量管理"
+                   aria-expanded="true" aria-controls="main-menu-group-10">
+                    <span><i class="bi bi-shield-check"></i> 质量管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-10">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="质检单">
+                                <a class="nav-link py-1 "
+                                   href="/quality/inspections">质检单</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="文件管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-11"
+                   data-collapse-name="文件管理"
+                   aria-expanded="true" aria-controls="main-menu-group-11">
+                    <span><i class="bi bi-folder2"></i> 文件管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-11">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="文件资料">
+                                <a class="nav-link py-1 "
+                                   href="/files/">文件资料</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            <li class="nav-item menu-search-item" data-menu-name="站内聊天">
+                <a class="nav-link "
+                   href="/chat/">
+                    <i class="bi bi-chat-dots"></i> 站内聊天
+                </a>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="系统管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="main-menu-group-13"
+                   data-collapse-name="系统管理"
+                   aria-expanded="true" aria-controls="main-menu-group-13">
+                    <span><i class="bi bi-gear"></i> 系统管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="main-menu-group-13">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="角色权限">
+                                <a class="nav-link py-1 "
+                                   href="/rbac/roles">角色权限</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="权限点总览">
+                                <a class="nav-link py-1 "
+                                   href="/rbac/permissions">权限点总览</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="操作日志">
+                                <a class="nav-link py-1 "
+                                   href="/system/logs">操作日志</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="回收站">
+                                <a class="nav-link py-1 "
+                                   href="/system/recycle">回收站</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+</ul>
+            </nav>
+
+            <!-- 移动端抽屉导航（与桌面共用菜单内容） -->
+            <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar"
+                 aria-labelledby="mobileSidebarLabel" style="width:260px;">
+                <div class="offcanvas-header border-bottom">
+                    <h5 class="offcanvas-title" id="mobileSidebarLabel">
+                        <i class="bi bi-building-gear"></i> 工厂管理系统
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
+                </div>
+                <div class="offcanvas-body p-0 pt-3">
+                    
+
+<div class="menu-search-box mb-2">
+    <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text"  class="form-control js-menu-search"
+               placeholder="查询页面名称" autocomplete="off" aria-label="查询页面名称">
+        <button class="btn btn-outline-secondary js-menu-search-clear" type="button"
+                
+                title="清空查询" aria-label="清空查询"><i class="bi bi-x"></i></button>
+    </div>
+    <div class="small text-muted mt-2 d-none js-menu-search-empty"
+          aria-live="polite">未找到相关页面</div>
+</div>
+<ul class="nav flex-column js-menu-list" >
+    
+        
+            <li class="nav-item menu-search-item" data-menu-name="工作台">
+                <a class="nav-link active fw-bold"
+                   href="/">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="组织人事">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-2"
+                   data-collapse-name="组织人事"
+                   aria-expanded="true" aria-controls="mobile-menu-group-2">
+                    <span><i class="bi bi-people"></i> 组织人事</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-2">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="人员管理">
+                                <a class="nav-link py-1 "
+                                   href="/hr/employees">人员管理</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="部门管理">
+                                <a class="nav-link py-1 "
+                                   href="/hr/departments">部门管理</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="考勤管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-3"
+                   data-collapse-name="考勤管理"
+                   aria-expanded="true" aria-controls="mobile-menu-group-3">
+                    <span><i class="bi bi-clock-history"></i> 考勤管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-3">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="考勤打卡">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/clock">考勤打卡</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="打卡记录">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/records">打卡记录</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="月度统计">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/monthly">月度统计</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="请假申请">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/leave/new">请假申请</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="我的请假">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/leave/list">我的请假</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="待我审批">
+                                <a class="nav-link py-1 "
+                                   href="/attendance/leave/approvals">待我审批</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="生产管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-4"
+                   data-collapse-name="生产管理"
+                   aria-expanded="true" aria-controls="mobile-menu-group-4">
+                    <span><i class="bi bi-diagram-3"></i> 生产管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-4">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="生产工单">
+                                <a class="nav-link py-1 "
+                                   href="/production/orders">生产工单</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="进度看板">
+                                <a class="nav-link py-1 "
+                                   href="/production/board">进度看板</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="产品档案">
+                                <a class="nav-link py-1 "
+                                   href="/production/products">产品档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="客户档案">
+                                <a class="nav-link py-1 "
+                                   href="/production/customers">客户档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="工序档案">
+                                <a class="nav-link py-1 "
+                                   href="/production/processes">工序档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="工艺路线">
+                                <a class="nav-link py-1 "
+                                   href="/production/process-routes">工艺路线</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="不良原因">
+                                <a class="nav-link py-1 "
+                                   href="/production/defect-reasons">不良原因</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="物料仓库">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-5"
+                   data-collapse-name="物料仓库"
+                   aria-expanded="true" aria-controls="mobile-menu-group-5">
+                    <span><i class="bi bi-box-seam"></i> 物料仓库</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-5">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="物料分类">
+                                <a class="nav-link py-1 "
+                                   href="/material/categories">物料分类</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="物料档案">
+                                <a class="nav-link py-1 "
+                                   href="/material/list">物料档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="单位档案">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/units">单位档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="仓库档案">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/warehouses">仓库档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="供应商档案">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/suppliers">供应商档案</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="出入库单据">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/docs">出入库单据</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="库存查询">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/inventory">库存查询</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="库存流水">
+                                <a class="nav-link py-1 "
+                                   href="/warehouse/ledger">库存流水</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="盘点单">
+                                <a class="nav-link py-1 "
+                                   href="/stockops/takings">盘点单</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="调拨单">
+                                <a class="nav-link py-1 "
+                                   href="/stockops/transfers">调拨单</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="销售管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-6"
+                   data-collapse-name="销售管理"
+                   aria-expanded="true" aria-controls="mobile-menu-group-6">
+                    <span><i class="bi bi-cart"></i> 销售管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-6">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="销售订单">
+                                <a class="nav-link py-1 "
+                                   href="/sales/orders">销售订单</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="发货单">
+                                <a class="nav-link py-1 "
+                                   href="/sales/deliveries">发货单</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="采购管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-7"
+                   data-collapse-name="采购管理"
+                   aria-expanded="true" aria-controls="mobile-menu-group-7">
+                    <span><i class="bi bi-truck"></i> 采购管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-7">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="采购订单">
+                                <a class="nav-link py-1 "
+                                   href="/purchase/orders">采购订单</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="收货单">
+                                <a class="nav-link py-1 "
+                                   href="/purchase/receipts">收货单</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="薪资管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-8"
+                   data-collapse-name="薪资管理"
+                   aria-expanded="true" aria-controls="mobile-menu-group-8">
+                    <span><i class="bi bi-cash-coin"></i> 薪资管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-8">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="月度薪资">
+                                <a class="nav-link py-1 "
+                                   href="/payroll/records">月度薪资</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="薪资档案">
+                                <a class="nav-link py-1 "
+                                   href="/payroll/profiles">薪资档案</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="成本核算">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-9"
+                   data-collapse-name="成本核算"
+                   aria-expanded="true" aria-controls="mobile-menu-group-9">
+                    <span><i class="bi bi-calculator"></i> 成本核算</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-9">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="成本记录">
+                                <a class="nav-link py-1 "
+                                   href="/cost/records">成本记录</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="成本重算">
+                                <a class="nav-link py-1 "
+                                   href="/cost/calculate">成本重算</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="成本参数">
+                                <a class="nav-link py-1 "
+                                   href="/cost/config">成本参数</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="质量管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-10"
+                   data-collapse-name="质量管理"
+                   aria-expanded="true" aria-controls="mobile-menu-group-10">
+                    <span><i class="bi bi-shield-check"></i> 质量管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-10">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="质检单">
+                                <a class="nav-link py-1 "
+                                   href="/quality/inspections">质检单</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="文件管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-11"
+                   data-collapse-name="文件管理"
+                   aria-expanded="true" aria-controls="mobile-menu-group-11">
+                    <span><i class="bi bi-folder2"></i> 文件管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-11">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="文件资料">
+                                <a class="nav-link py-1 "
+                                   href="/files/">文件资料</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+        
+            <li class="nav-item menu-search-item" data-menu-name="站内聊天">
+                <a class="nav-link "
+                   href="/chat/">
+                    <i class="bi bi-chat-dots"></i> 站内聊天
+                </a>
+            </li>
+        
+    
+        
+            
+            <li class="nav-item js-menu-group" data-menu-name="系统管理">
+                <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
+                   href="javascript:void(0)" data-collapse-target="mobile-menu-group-13"
+                   data-collapse-name="系统管理"
+                   aria-expanded="true" aria-controls="mobile-menu-group-13">
+                    <span><i class="bi bi-gear"></i> 系统管理</span>
+                    <i class="bi bi-chevron-down menu-caret small"></i>
+                </a>
+                <div class="collapse show" id="mobile-menu-group-13">
+                    <ul class="nav flex-column ms-3">
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="角色权限">
+                                <a class="nav-link py-1 "
+                                   href="/rbac/roles">角色权限</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="权限点总览">
+                                <a class="nav-link py-1 "
+                                   href="/rbac/permissions">权限点总览</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="操作日志">
+                                <a class="nav-link py-1 "
+                                   href="/system/logs">操作日志</a>
+                            </li>
+                        
+                            <li class="nav-item menu-search-item" data-menu-name="回收站">
+                                <a class="nav-link py-1 "
+                                   href="/system/recycle">回收站</a>
+                            </li>
+                        
+                    </ul>
+                </div>
+            </li>
+        
+    
+</ul>
+                </div>
+            </div>
+            <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+            <!-- 主内容区 -->
+            <main class="col-md-10 ms-sm-auto content px-4 py-3">
+                
+    
+
+                
+<h4 class="mb-3">工作台 <small class="text-muted fs-6">您好，系统管理员</small></h4>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card shadow-sm border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div><div class="text-muted small">我的工单</div><h3 class="mb-0">1</h3></div>
+                    <i class="bi bi-clipboard-check fs-2 text-primary"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card shadow-sm border-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div><div class="text-muted small">进行中/待开始工单</div><h3 class="mb-0">5</h3></div>
+                    <i class="bi bi-kanban fs-2 text-info"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card shadow-sm ">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div><div class="text-muted small">库存预警</div><h3 class="mb-0 ">0</h3></div>
+                    <i class="bi bi-exclamation-triangle fs-2 text-danger"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card shadow-sm border-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div><div class="text-muted small">未读消息</div><h3 class="mb-0">0</h3>
+                        <small class="text-muted">聊天 0 · 预警 0</small></div>
+                    <i class="bi bi-chat-dots fs-2 text-success"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <a class="card shadow-sm border-warning text-decoration-none d-block"
+           href="/attendance/leave/approvals">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-circle text-warning"></i> 待我审批请假</span>
+                <span class="badge bg-warning text-dark fs-6">0</span>
+            </div>
+        </a>
+    </div>
+</div>
+
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-task"></i> 最新待办工单</span>
+                <a class="btn btn-sm btn-outline-primary" href="/production/board">进度看板</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                    <tr><th>单号</th><th>产品</th><th>数量</th><th>负责人</th><th>状态</th></tr>
+                    </thead>
+                    <tbody>
+                    
+                        <tr>
+                            <td><a href="/production/orders/10">WO20261122001</a></td>
+                            <td>音乐盒</td>
+                            <td>10000</td>
+                            <td>系统管理员</td>
+                            <td><span class="badge bg-secondary">进行中</span></td>
+                        </tr>
+                    
+                        <tr>
+                            <td><a href="/production/orders/1">WO20250101001</a></td>
+                            <td>示例产品A</td>
+                            <td>100</td>
+                            <td>张主管</td>
+                            <td><span class="badge bg-secondary">待开始</span></td>
+                        </tr>
+                    
+                        <tr>
+                            <td><a href="/production/orders/2">WO-TEST-001</a></td>
+                            <td>精密支架</td>
+                            <td>500</td>
+                            <td>张主管</td>
+                            <td><span class="badge bg-secondary">进行中</span></td>
+                        </tr>
+                    
+                        <tr>
+                            <td><a href="/production/orders/3">WO-TEST-002</a></td>
+                            <td>控制盒外壳</td>
+                            <td>300</td>
+                            <td>张主管</td>
+                            <td><span class="badge bg-secondary">进行中</span></td>
+                        </tr>
+                    
+                        <tr>
+                            <td><a href="/production/orders/6">WO-TEST-005</a></td>
+                            <td>传感器底座</td>
+                            <td>150</td>
+                            <td>张主管</td>
+                            <td><span class="badge bg-secondary">待开始</span></td>
+                        </tr>
+                    
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><i class="bi bi-lightning"></i> 快捷入口</div>
+            <div class="card-body d-grid gap-2">
+                
+                    <a class="btn btn-outline-primary text-start" href="/attendance/clock"><i class="bi bi-alarm"></i> 考勤打卡</a>
+                
+                
+                    <a class="btn btn-outline-primary text-start" href="/attendance/leave/new"><i class="bi bi-calendar2-plus"></i> 请假申请</a>
+                
+                
+                    <a class="btn btn-outline-primary text-start" href="/production/orders/new"><i class="bi bi-plus-circle"></i> 新建工单</a>
+                
+                
+                    <a class="btn btn-outline-primary text-start" href="/warehouse/docs/new"><i class="bi bi-box-arrow-in-down"></i> 出入库录入</a>
+                
+                
+                    <a class="btn btn-outline-primary text-start" href="/files/"><i class="bi bi-folder2-open"></i> 文件资料</a>
+                
+                <a class="btn btn-outline-primary text-start" href="/chat/"><i class="bi bi-chat"></i> 站内聊天</a>
+            </div>
+        </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white"><i class="bi bi-people"></i> 概况</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between"><span class="text-muted">在职员工</span><span>14</span></div>
+                <div class="d-flex justify-content-between"><span class="text-muted">物料档案</span><span>9</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // 侧边栏：分组折叠 + 菜单查询（原生实现，class 事件委托兼容桌面与 offcanvas 双容器）
+        document.addEventListener('DOMContentLoaded', function () {
+            var STORAGE_KEY = 'factorySidebarCollapsed';
+            var collapsed = {};
+            try { collapsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (e) { collapsed = {}; }
+
+            var containers = Array.prototype.slice.call(document.querySelectorAll('.js-menu-list'));
+            var searching = false;
+
+            // 每个菜单容器独立处理，但折叠状态按分组名共享（localStorage 一份）
+            var states = containers.map(function (list) {
+                var groups = [];
+                list.querySelectorAll('.js-group-toggle').forEach(function (link) {
+                    var panel = document.getElementById(link.getAttribute('data-collapse-target'));
+                    if (!panel) { return; }
+                    groups.push({
+                        link: link, panel: panel, li: link.closest('li.js-menu-group'),
+                        name: link.getAttribute('data-collapse-name') || ''
+                    });
+                });
+                return { list: list, groups: groups, search: list.parentNode.querySelector('.js-menu-search'),
+                         clear: list.parentNode.querySelector('.js-menu-search-clear'),
+                         empty: list.parentNode.querySelector('.js-menu-search-empty') };
+            });
+
+            function applyState(group, isCollapsed) {
+                if (isCollapsed) {
+                    group.panel.classList.remove('show');
+                    group.link.setAttribute('aria-expanded', 'false');
+                } else {
+                    group.panel.classList.add('show');
+                    group.link.setAttribute('aria-expanded', 'true');
+                }
+            }
+
+            states.forEach(function (st) {
+                st.groups.forEach(function (group) {
+                    applyState(group, !!collapsed[group.name]);
+                    group.link.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        if (searching) { return; }
+                        var shouldCollapse = group.panel.classList.contains('show');
+                        applyState(group, shouldCollapse);
+                        collapsed[group.name] = shouldCollapse;
+                        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collapsed)); } catch (err) {}
+                        // 同步另一容器的同分组
+                        states.forEach(function (other) {
+                            if (other === st) { return; }
+                            other.groups.forEach(function (g2) {
+                                if (g2.name === group.name) { applyState(g2, shouldCollapse); }
+                            });
+                        });
+                    });
+                });
+            });
+
+            function resetSearch() {
+                searching = false;
+                states.forEach(function (st) {
+                    if (st.search) { st.search.value = ''; }
+                    st.list.querySelectorAll('li.menu-search-item').forEach(function (li) {
+                        li.classList.remove('d-none');
+                    });
+                    st.groups.forEach(function (group) {
+                        if (group.li) { group.li.classList.remove('d-none'); }
+                        applyState(group, !!collapsed[group.name]);
+                    });
+                    if (st.empty) { st.empty.classList.add('d-none'); }
+                });
+            }
+
+            function runSearch() {
+                searching = true;
+                var q = ((states[0] && states[0].search && states[0].search.value) || '').trim().toLowerCase();
+                if (!q) { resetSearch(); return; }
+                var visibleCount = 0;
+                states.forEach(function (st) {
+                    if (st.search) { st.search.value = q; }
+                    st.groups.forEach(function (group) {
+                        var groupName = group.name.toLowerCase();
+                        var groupHit = groupName.indexOf(q) !== -1;
+                        var visibleInGroup = 0;
+                        group.panel.querySelectorAll('li.menu-search-item').forEach(function (li) {
+                            var name = (li.getAttribute('data-menu-name') || '').toLowerCase();
+                            var hit = groupHit || name.indexOf(q) !== -1;
+                            li.classList.toggle('d-none', !hit);
+                            if (hit) { visibleInGroup++; }
+                        });
+                        visibleCount += visibleInGroup;
+                        if (group.li) { group.li.classList.toggle('d-none', !groupHit && visibleInGroup === 0); }
+                        applyState(group, !(groupHit || visibleInGroup > 0));
+                    });
+                    st.list.querySelectorAll(':scope > li.menu-search-item').forEach(function (li) {
+                        var name = (li.getAttribute('data-menu-name') || '').toLowerCase();
+                        li.classList.toggle('d-none', name.indexOf(q) === -1);
+                    });
+                });
+                states.forEach(function (st) {
+                    if (st.empty) { st.empty.classList.toggle('d-none', visibleCount > 0); }
+                });
+            }
+
+            states.forEach(function (st) {
+                if (st.search) {
+                    st.search.addEventListener('input', runSearch);
+                    st.search.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape') { resetSearch(); st.search.blur(); }
+                    });
+                }
+                if (st.clear) {
+                    st.clear.addEventListener('click', function () {
+                        resetSearch();
+                        if (st.search) { st.search.focus(); }
+                    });
+                }
+            });
+
+            // 分组标题主色竖条：当前展开分组高亮（视觉增强，不改语义）
+            // P0-9：Ctrl+K / '/' 快捷聚焦菜单查询（光标不在输入框时生效）
+            document.addEventListener('keydown', function (e) {
+                var tag = (e.target.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) { return; }
+                if ((e.ctrlKey && e.key.toLowerCase() === 'k') || e.key === '/') {
+                    e.preventDefault();
+                    var input = document.getElementById('menuSearch');
+                    if (input) { input.focus(); }
+                }
+            });
+
+            // P0-3：移动端 offcanvas 关闭时清除抽屉态（遮罩由 Bootstrap 管理显隐）
+            var offcanvas = document.getElementById('mobileSidebar');
+            var backdrop = document.getElementById('sidebarBackdrop');
+            if (offcanvas) {
+                offcanvas.addEventListener('show.bs.offcanvas', function () {
+                    if (backdrop) { backdrop.classList.add('sidebar-open'); }
+                });
+                offcanvas.addEventListener('hidden.bs.offcanvas', function () {
+                    if (backdrop) { backdrop.classList.remove('sidebar-open'); }
+                });
+            }
+            if (backdrop) {
+                backdrop.addEventListener('click', function () {
+                    if (offcanvas && window.bootstrap) {
+                        var inst = bootstrap.Offcanvas.getOrCreateInstance(offcanvas);
+                        inst.hide();
+                    }
+                });
+            }
+        });
+
+        // P1-7：表单防重复提交（submit 事件在 confirm 通过之后触发；按钮置灰并改文案）
+        document.addEventListener('submit', function (e) {
+            var form = e.target;
+            if (!form || form.tagName !== 'FORM') { return; }
+            var btn = form.querySelector('[type="submit"]:not([disabled]), button:not([type]):not([disabled])');
+            if (!btn || btn.dataset.submitted === '1') { return; }
+            btn.dataset.submitted = '1';
+            btn.disabled = true;
+            btn.dataset.origText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>提交中…';
+            // 若页面未跳转（未通过校验或网络异常），短延时恢复按钮避免永久禁用
+            setTimeout(function () {
+                if (btn.dataset.submitted === '1' && btn.isConnected) {
+                    btn.disabled = false;
+                    btn.innerHTML = btn.dataset.origText;
+                    btn.dataset.submitted = '0';
+                }
+            }, 8000);
+        }, true);
+
+        // 站内消息未读角标：13 秒轮询 /chat/api/unread
+        function refreshUnreadBadge() {
+            fetch('/chat/api/unread')
+                .then(function (resp) { return resp.json(); })
+                .then(function (json) {
+                    if (json && json.code === 0) {
+                        var badge = document.getElementById('chatBadge');
+                        if (!badge) { return; }
+                        // P1 角标 = 聊天未读 + 库存预警未读（服务端聚合 total）
+                        var n = json.data.total != null ? json.data.total : (json.data.count || 0);
+                        badge.textContent = n > 99 ? '99+' : String(n);
+                        badge.classList.toggle('d-none', n === 0);
+                    }
+                })
+                .catch(function () { /* 忽略轮询错误 */ });
+        }
+        setInterval(refreshUnreadBadge, 13000);
+        refreshUnreadBadge();
+    </script>
+
+<script src="../static/vendor/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

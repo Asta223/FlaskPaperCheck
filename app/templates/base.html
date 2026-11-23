@@ -12,7 +12,7 @@
 <body class="bg-light">
 {% if current_user.is_authenticated %}
     <!-- 顶部栏 -->
-    <nav class="navbar navbar-dark bg-primary fixed-top flex-md-nowrap p-0 shadow" style="height:56px;">
+    <nav class="navbar navbar-light factory-topbar fixed-top flex-md-nowrap p-0" style="height:60px;">
         <div class="d-flex align-items-center w-100">
             <button class="navbar-toggler navbar-toggler-menu mx-2" type="button"
                     data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
@@ -24,13 +24,13 @@
             </a>
         </div>
         <div class="navbar-nav flex-row ms-auto pe-3 align-items-center">
-            <a class="nav-link position-relative px-3 text-white" href="{{ url_for('chat.index') }}" title="站内消息">
+            <a class="nav-link position-relative px-3" href="{{ url_for('chat.index') }}" title="站内消息">
                 <i class="bi bi-bell fs-5"></i>
                 <span id="chatBadge" class="position-absolute translate-middle badge rounded-pill bg-danger d-none"
                       style="top:8px;left:calc(100% - 14px);">0</span>
             </a>
             <div class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle text-white" href="#" data-bs-toggle="dropdown">
+                <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
                     <i class="bi bi-person-circle"></i>
                     {{ current_user.display_name() }}{% if current_user.department %}（{{ current_user.department.name }}）{% endif %}
                 </a>
@@ -43,10 +43,10 @@
         </div>
     </nav>
 
-    <div class="container-fluid" style="padding-top:56px;">
+    <div class="container-fluid" style="padding-top:60px;">
         <div class="row">
             <!-- 左侧权限导航（桌面固定） -->
-            <nav id="sidebar" class="col-md-2 d-md-block bg-white sidebar pt-3 pb-5">
+            <nav id="sidebar" class="col-md-2 d-md-block sidebar pb-5">
                 {% set menu_key = 'main' %}{% include '_sidebar_menu.html' %}
             </nav>
 
@@ -265,7 +265,7 @@
     </script>
 {% else %}
     <!-- 未登录：简洁顶栏 -->
-    <nav class="navbar navbar-dark bg-primary">
+    <nav class="navbar navbar-light factory-topbar">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('auth.login') }}">
                 <i class="bi bi-building-gear"></i> 工厂管理系统

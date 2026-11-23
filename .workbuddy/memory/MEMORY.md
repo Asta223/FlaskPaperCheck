@@ -1,5 +1,8 @@
 # 项目长期记忆：小型工厂管理系统（原 FlaskPaperCheck 查重系统改造）
 
+## 强制约定（用户明确要求）
+- **每更新一个功能点，必须同步更新 README.md**，确保描述文档时刻是最新版（功能清单/权限点/菜单/测试数/迁移 head/依赖/部署步骤等随改动同步）。这是硬性要求，任何交付都不得遗漏 README 同步。
+
 ## 项目现状（2026-10-23 改造完成）
 - 原"论文查重系统"业务已**全量拆除**（paper/history 蓝图、similarity/doc2vec/爬虫/语料库、旧模型 Paper/CheckRecord/AlgorithmConfig/ReferencePaper 全删）。
 - 现为**小型工厂管理系统**：单体 Flask + Jinja2 + Bootstrap5（CDN），服务端渲染，中文界面，内网部署。
@@ -57,8 +60,19 @@
 - **救援关键**：reflog 悬空提交 `00a6aa0` 完整保留 L1+单位修复，先 `git branch recover-l1 00a6aa0` 钉住防 GC，再原样检出恢复；清理 25+4 个论文残留文件。已提交 commit 9742717 固化，工作区干净。
 - **坑**：MySQL alembic_version 已是 f6a7b8c9d0e1、4 字段已存在，重建迁移必须复用同 revision id，**绝不 stamp/upgrade/改 alembic_version**。QA 验证连 MySQL 时注意外层 app context 的 REPEATABLE READ 旧快照看不到嵌套 context 新插行，需独立 context 提交退出后再请求。/warehouse/doc_list 是 endpoint 名，真实 URL 是 /warehouse/docs。
 
+## P3 经营闭环（2026-11-24 全部交付，六模块收官）
+- 定位：补齐「接单→采购→生产→质检→进出存→算成本/薪资」闭环，**仍非完整 ERP**（不做总账/应收应付核销/发票/MRP/APS）。文档 docs/PRD-P3.md + docs/ARCHITECTURE-P3.md。
+- 提交序：`c8a89b1` UI 地基 → `529e97c` 销售 → `f4c6eda` 采购 → `519e595` 成本 → `eb2ba30` 薪资 → `9737c43` 质检 → 盘点调拨（待提交）。测试数 406→412→417→421→426→432→441。
+- 新增 11 权限点（共 41）：sales/purchase/cost/payroll/quality 各 view+manage，`warehouse.stocktake`；新增 4 内置角色 seller/buyer/accountant/quality（共 10）。菜单新增销售/采购/成本/薪资/质量五个顶层组，物料仓库追加盘点单/调拨单。
+- 新表 15 张：sales 4、purchase 4、cost 2、payroll 2、quality 2、stockops 3。迁移链 head `5f6a7b8c9d0e1`（0a1b2c3d4e5f→1b2c3d4e5f60→2c3d4e5f6071→3d4e5f607182→4e5f6a7b8c9d0→5f6a7b8c9d0e1），**MySQL 已 upgrade 到 head**；升级前备份 `backups/before_p3_20261124.sql`。
+- 通用口径：单号前缀 SO/DN/PO/RN/QC/TK/TR + YYYYMMDD + 4 位当日序号，`next_doc_no(prefix, model, no_field)` 查含已删除记录防重号。名称/单位/换算系数一律存快照；金额服务端计算。
+- 库存联动：销售发货扣、采购收货加、盘点按差异调、调拨两仓同事务增减。全部复用 `apply_stock_document` 或 `stockops_service._apply_delta`（行锁+StockLedger）；软删反向冲销、回收站恢复重新入账，库存不足回滚并提示余量。单据精确关联用 `DeliveryNoteItem.stock_doc_id` / `PurchaseReceiptItem.stock_doc_id`，不要靠备注模糊匹配。
+- 成本核算：BOM 用量 × 最近采购价 × 数量；工时优先 WorkOrderStep.labor_hours，否则工序标准工时。薪资：出勤天数+已批准请假+工作日折算缺勤扣款，加班×1.5，实发为人工确认口径未含个税社保。质检：明细判定自动汇总（任一 fail→fail），不合格必须选不良原因。
+- UI P0/P1/P2 全量落地：`app/static/app.css` design token、24 模板空状态宏、offcanvas 双容器共用菜单、防重复提交、Ctrl+K、打印样式、看板条形图、工作台重组、长表格治理、聊天体验。坑：base.html JS 注释文字会被测试扫描，不能出现「校验失败」等敏感文案；模板注释不能出现「搜索/筛选」（统一叫「查询」）。
+- 坑：system.py recycle_restore 内不要重复 `from app.models.material import Material` 局部导入，否则同函数后续引用报 local variable referenced before assignment。
+
 ## 验证命令
-- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（342 passed）
+- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（441 passed）
 - 冒烟：`venv/Scripts/python.exe scripts/smoke_test.py`（39 项，**须先删库重建再跑**，非幂等）
 
 ## 约定
