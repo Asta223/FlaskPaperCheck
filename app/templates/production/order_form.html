@@ -51,8 +51,10 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">单位</label>
-                <input type="text" class="form-control bg-light" id="orderUnit" value="" readonly title="取自产品档案的计量单位">
-                <div class="form-text">选择产品后自动带出</div>
+                <select class="form-select bg-light" id="orderUnit" disabled title="取自单位档案，按产品档案自动带出">
+                    {% for value, label in unit_name_choices()[0] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+                <div class="form-text">选择产品后自动带出，取自单位档案</div>
             </div>
             <div class="col-md-3">
                 {{ form.due_date.label(class="form-label") }}
@@ -132,7 +134,16 @@
                 if (nameHint) nameHint.innerHTML = '<i class="bi bi-info-circle"></i> 产品尚未建档时才需手工填写；建档后请选择产品档案以免同物多名';
             }
         }
-        if (unitInput) unitInput.value = (pid && productUnits[pid]) || '';
+        if (unitInput) {
+            const uv = (pid && productUnits[pid]) || '';
+            if (uv && !Array.prototype.some.call(unitInput.options, function (o) { return o.value === uv; })) {
+                const extra = document.createElement('option');
+                extra.value = uv;
+                extra.textContent = uv + '（历史单位）';
+                unitInput.appendChild(extra);
+            }
+            unitInput.value = uv;
+        }
         if (routeSel) {
             Array.from(routeSel.options).forEach(function (opt) {
                 const rid = Number(opt.value);

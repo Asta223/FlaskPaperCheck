@@ -81,7 +81,9 @@ def create_app(config_class=Config):
         menu = []
         if current_user.is_authenticated:
             menu = get_current_menu(current_user)
-        return {'current_menu': menu, 'static_version': app.config['STATIC_VERSION']}
+        from app.forms.unit import unit_name_choices
+        return {'current_menu': menu, 'static_version': app.config['STATIC_VERSION'],
+                'unit_name_choices': unit_name_choices}
 
     # 模板过滤器：时间/日期格式化（YYYY-MM-DD HH:mm / YYYY-MM-DD）
     from app.utils.time_utils import fmt_date, fmt_dt

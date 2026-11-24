@@ -5,7 +5,8 @@
 产出：docs/ui-preview.html（工作台）、docs/ui-preview-order-list.html（工单列表）、
       docs/ui-preview-board.html（进度看板）、docs/ui-preview-sales-order-form.html（销售订单）、
       docs/ui-preview-delivery-form.html（发货单）、docs/ui-preview-product-form.html（产品档案）、
-      docs/ui-preview-material-form.html（物料档案）、docs/ui-preview-material-edit.html（编辑物料）
+      docs/ui-preview-material-form.html（物料档案）、docs/ui-preview-material-edit.html（编辑物料）、
+      docs/ui-preview-purchase-order-form.html（采购订单）、docs/ui-preview-workorder-form.html（工单）
 """
 from pathlib import Path
 import base64
@@ -56,6 +57,8 @@ def main():
         ('/production/orders', 'docs/ui-preview-order-list.html'),
         ('/production/board', 'docs/ui-preview-board.html'),
         ('/sales/orders/new', 'docs/ui-preview-sales-order-form.html'),
+        ('/purchase/orders/new', 'docs/ui-preview-purchase-order-form.html'),
+        ('/production/orders/new', 'docs/ui-preview-workorder-form.html'),
         ('/sales/deliveries/new', 'docs/ui-preview-delivery-form.html'),
         ('/production/products', 'docs/ui-preview-product-form.html'),
         ('/material/new', 'docs/ui-preview-material-form.html'),

@@ -6,13 +6,12 @@ from wtforms.validators import DataRequired, Length, NumberRange, Optional
 ZERO_CHOICE = (0, '-- 无 --')
 
 
-def fill_unit_name_choices(form, current=None) -> None:
-    """按单位档案填充「单位名称」下拉。
+def unit_name_choices(current=None):
+    """返回「单位名称」选项列表，供所有按名称存单位的表单/模板共用。
 
-    数据库存的是单位名称快照，因此下拉值也用名称；
-    - 只列启用单位，新增默认「个」（没有则取第一项）；
-    - 历史数据里不在单位档案的单位追加为兼容项，避免编辑旧档案时被迫改值；
-    - 传入的 current 为档案当前单位（新增时传 None）。
+    - 值用单位名称（产品/物料/单据明细存的都是名称快照）；
+    - 只列启用单位，标签带单位编码；
+    - 历史数据里不在单位档案的单位追加为兼容项，避免编辑旧记录时被迫改值。
     """
     from app.models.unit import Unit
 
@@ -21,9 +20,30 @@ def fill_unit_name_choices(form, current=None) -> None:
     existing = {name for name, _ in choices}
     if current and current not in existing:
         choices.append((current, '%s（历史单位）' % current))
+    return choices, existing
+
+
+def fill_unit_name_choices(form, current=None) -> None:
+    """按单位档案填充档案表单的「单位名称」下拉。"""
+    choices, existing = unit_name_choices(current)
     form.unit.choices = choices
     if not form.unit.data and choices:
         form.unit.data = '个' if '个' in existing else choices[0][0]
+
+
+def validate_unit_name(value, fallback=''):
+    """校验单位名称是否来自单位档案（或档案当前单位的历史兼容值）。
+
+    返回 (是否合法, 规范化单位名)。用于订单明细等按名称存快照的场景，
+    防止绕过页面只读/下拉提交任意自由文本。
+    """
+    name = (value or '').strip() or (fallback or '').strip()
+    if not name:
+        return True, ''
+    choices, _ = unit_name_choices(fallback)
+    if name in {n for n, _ in choices}:
+        return True, name
+    return False, name
 
 
 def fill_unit_conversion_choices(form) -> None:

@@ -1593,7 +1593,7 @@ a:hover { color: var(--factory-brand-dark); }
             </tbody>
         </table>
         </div>
-        <div class="form-text">单位自动带出产品档案的计量单位，保存后作为订单快照；单价按该单位计。</div>
+        <div class="form-text">单位取自单位档案并默认带出产品档案单位，可下拉改选；保存后作为订单快照，单价按该单位计。</div>
         <button type="button" class="btn btn-sm btn-outline-secondary mt-2 no-print" id="addRow"><i class="bi bi-plus-lg"></i> 添加明细</button>
     </div>
     <div class="col-12">
@@ -1808,23 +1808,38 @@ a:hover { color: var(--factory-brand-dark); }
     var products = [
         {id: 1, label: "PRD001 \u5723\u8bde\u6811", unit: "\u4e2a"}
     ];
+    var unitChoices = [
+        {value: "\u76d2", label: "\u76d2\uff08BOX\uff09"},{value: "\u7bb1", label: "\u7bb1\uff08CTN\uff09"},{value: "\u5343\u514b", label: "\u5343\u514b\uff08KG\uff09"},{value: "\u7c73", label: "\u7c73\uff08M\uff09"},{value: "\u4e2a", label: "\u4e2a\uff08PCS\uff09"}
+    ];
     var body = document.getElementById('itemsBody');
+    function esc(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+    function unitOptionsHtml(current) {
+        var html = unitChoices.map(function (u) {
+            return '<option value="' + esc(u.value) + '"' + (u.value === current ? ' selected' : '') + '>' + esc(u.label) + '</option>';
+        }).join('');
+        if (current && !unitChoices.some(function (u) { return u.value === current; })) {
+            html += '<option value="' + esc(current) + '" selected>' + esc(current) + '（历史单位）</option>';
+        }
+        return html;
+    }
     function optionHtml() {
         return products.map(function (p) {
-            return '<option value="' + p.id + '" data-unit="' + p.unit.replace(/"/g, '&quot;') + '">' + p.label + '</option>';
+            return '<option value="' + p.id + '" data-unit="' + esc(p.unit) + '">' + esc(p.label) + '</option>';
         }).join('');
     }
     function syncUnit(row) {
         var sel = row.querySelector('select[name="product_ids"]');
         var opt = sel.options[sel.selectedIndex];
-        row.querySelector('input[name^="unit_name_"]').value = opt ? (opt.getAttribute('data-unit') || '') : '';
+        var value = opt ? (opt.getAttribute('data-unit') || '') : '';
+        var unitSel = row.querySelector('select[name^="unit_name_"]');
+        if (unitSel) unitSel.innerHTML = unitOptionsHtml(value);
     }
     function renumber() {
         body.querySelectorAll('.item-row').forEach(function (row) {
             var sel = row.querySelector('select[name="product_ids"]');
             var pid = sel.value;
             row.querySelector('input[name^="qty_"]').name = 'qty_' + pid;
-            row.querySelector('input[name^="unit_name_"]').name = 'unit_name_' + pid;
+            row.querySelector('select[name^="unit_name_"]').name = 'unit_name_' + pid;
             row.querySelector('input[name^="price_"]').name = 'price_' + pid;
         });
     }
@@ -1837,7 +1852,7 @@ a:hover { color: var(--factory-brand-dark); }
         tr.className = 'item-row';
         tr.innerHTML = '<td><select name="product_ids" class="form-select form-select-sm">' + optionHtml() + '</select></td>' +
             '<td><input type="number" name="qty_0" class="form-control form-control-sm" min="1" value="1"></td>' +
-            '<td><input type="text" name="unit_name_0" class="form-control form-control-sm" value="" readonly></td>' +
+            '<td><select name="unit_name_0" class="form-select form-select-sm"></select></td>' +
             '<td><input type="number" name="price_0" class="form-control form-control-sm" step="0.01" min="0" value="0"></td>' +
             '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>';
         body.appendChild(tr);

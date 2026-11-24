@@ -8,6 +8,7 @@ from app.forms.purchase import (
     PurchaseOrderForm, PurchaseReceiptForm, fill_purchase_order_choices,
     fill_receipt_choices, fill_supplier_choices,
 )
+from app.forms.unit import validate_unit_name
 from app.models.material import Material
 from app.models.partner import Supplier
 from app.models.purchase import (
@@ -39,7 +40,10 @@ def _save_order_items(order) -> str:
             return '所选物料不存在或已停用'
         qty = request.form.get('qty_%d' % mid, type=int)
         price = request.form.get('price_%d' % mid, type=float)
-        unit_name = (request.form.get('unit_name_%d' % mid) or '').strip() or material.unit or ''
+        valid_unit, unit_name = validate_unit_name(
+            request.form.get('unit_name_%d' % mid), material.unit or '')
+        if not valid_unit:
+            return '物料「%s」的单位必须取自单位档案' % material.name
         if not qty or qty <= 0:
             return '物料「%s」的订购数量必须大于 0' % material.name
         if price is None or price < 0:

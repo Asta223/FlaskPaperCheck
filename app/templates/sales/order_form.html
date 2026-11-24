@@ -33,7 +33,10 @@
                         {% for p in products %}<option value="{{ p.id }}" data-unit="{{ p.unit }}" {% if it.product_id == p.id %}selected{% endif %}>{{ p.code }} {{ p.name }}</option>{% endfor %}
                     </select></td>
                     <td><input type="number" name="qty_{{ it.product_id }}" class="form-control form-control-sm" min="1" value="{{ it.quantity }}"></td>
-                    <td><input type="text" name="unit_name_{{ it.product_id }}" class="form-control form-control-sm" value="{{ it.unit_name or (it.product.unit if it.product else '') or '' }}" readonly title="取自产品档案，保存后作为订单快照"></td>
+                    <td><select name="unit_name_{{ it.product_id }}" class="form-select form-select-sm" title="取自单位档案，保存后作为订单快照">
+                        {% set current_unit = it.unit_name or (it.product.unit if it.product else '') or '' %}
+                        {% for value, label in unit_name_choices(current_unit)[0] %}<option value="{{ value }}" {% if value == current_unit %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select></td>
                     <td><input type="number" name="price_{{ it.product_id }}" class="form-control form-control-sm" step="0.01" min="0" value="{{ '%.2f' % (it.unit_price or 0) }}"></td>
                     <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>
                 </tr>
@@ -41,7 +44,7 @@
             </tbody>
         </table>
         </div>
-        <div class="form-text">单位自动带出产品档案的计量单位，保存后作为订单快照；单价按该单位计。</div>
+        <div class="form-text">单位取自单位档案并默认带出产品档案单位，可下拉改选；保存后作为订单快照，单价按该单位计。</div>
         <button type="button" class="btn btn-sm btn-outline-secondary mt-2 no-print" id="addRow"><i class="bi bi-plus-lg"></i> 添加明细</button>
     </div>
     <div class="col-12">
@@ -60,23 +63,38 @@
     var products = [
         {% for p in products %}{id: {{ p.id }}, label: {{ ('%s %s' % (p.code, p.name)) | tojson }}, unit: {{ (p.unit or '') | tojson }}}{% if not loop.last %},{% endif %}{% endfor %}
     ];
+    var unitChoices = [
+        {% for value, label in unit_name_choices()[0] %}{value: {{ value|tojson }}, label: {{ label|tojson }}}{% if not loop.last %},{% endif %}{% endfor %}
+    ];
     var body = document.getElementById('itemsBody');
+    function esc(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+    function unitOptionsHtml(current) {
+        var html = unitChoices.map(function (u) {
+            return '<option value="' + esc(u.value) + '"' + (u.value === current ? ' selected' : '') + '>' + esc(u.label) + '</option>';
+        }).join('');
+        if (current && !unitChoices.some(function (u) { return u.value === current; })) {
+            html += '<option value="' + esc(current) + '" selected>' + esc(current) + '（历史单位）</option>';
+        }
+        return html;
+    }
     function optionHtml() {
         return products.map(function (p) {
-            return '<option value="' + p.id + '" data-unit="' + p.unit.replace(/"/g, '&quot;') + '">' + p.label + '</option>';
+            return '<option value="' + p.id + '" data-unit="' + esc(p.unit) + '">' + esc(p.label) + '</option>';
         }).join('');
     }
     function syncUnit(row) {
         var sel = row.querySelector('select[name="product_ids"]');
         var opt = sel.options[sel.selectedIndex];
-        row.querySelector('input[name^="unit_name_"]').value = opt ? (opt.getAttribute('data-unit') || '') : '';
+        var value = opt ? (opt.getAttribute('data-unit') || '') : '';
+        var unitSel = row.querySelector('select[name^="unit_name_"]');
+        if (unitSel) unitSel.innerHTML = unitOptionsHtml(value);
     }
     function renumber() {
         body.querySelectorAll('.item-row').forEach(function (row) {
             var sel = row.querySelector('select[name="product_ids"]');
             var pid = sel.value;
             row.querySelector('input[name^="qty_"]').name = 'qty_' + pid;
-            row.querySelector('input[name^="unit_name_"]').name = 'unit_name_' + pid;
+            row.querySelector('select[name^="unit_name_"]').name = 'unit_name_' + pid;
             row.querySelector('input[name^="price_"]').name = 'price_' + pid;
         });
     }
@@ -89,7 +107,7 @@
         tr.className = 'item-row';
         tr.innerHTML = '<td><select name="product_ids" class="form-select form-select-sm">' + optionHtml() + '</select></td>' +
             '<td><input type="number" name="qty_0" class="form-control form-control-sm" min="1" value="1"></td>' +
-            '<td><input type="text" name="unit_name_0" class="form-control form-control-sm" value="" readonly></td>' +
+            '<td><select name="unit_name_0" class="form-select form-select-sm"></select></td>' +
             '<td><input type="number" name="price_0" class="form-control form-control-sm" step="0.01" min="0" value="0"></td>' +
             '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>';
         body.appendChild(tr);

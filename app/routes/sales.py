@@ -8,6 +8,7 @@ from app.forms.sales import (
     DeliveryNoteForm, SalesOrderForm, fill_customer_choices, fill_delivery_choices,
     fill_order_choices,
 )
+from app.forms.unit import validate_unit_name
 from app.models.material import Material
 from app.models.partner import Customer
 from app.models.production import Product
@@ -39,7 +40,10 @@ def _save_order_items(order) -> str:
             return '所选产品不存在或已停用'
         qty = request.form.get('qty_%d' % pid, type=int)
         price = request.form.get('price_%d' % pid, type=float)
-        unit_name = (request.form.get('unit_name_%d' % pid) or '').strip() or product.unit or ''
+        valid_unit, unit_name = validate_unit_name(
+            request.form.get('unit_name_%d' % pid), product.unit or '')
+        if not valid_unit:
+            return '产品「%s」的单位必须取自单位档案' % product.name
         if not qty or qty <= 0:
             return '产品「%s」的订购数量必须大于 0' % product.name
         if price is None or price < 0:
