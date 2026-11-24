@@ -32,8 +32,8 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - 其他：顶栏品牌位（`block brand`）、看板/工作台信息层级增强、打印友好样式（`@media print` 隐藏导航与按钮、跨页表头重复、A4 页边距）。
 - **进度看板双图表统计**：看板顶部「工单进度统计」区左右并排——**左栏为按交期的并列柱状图**：横轴=交期（`due_date`，升序）、纵轴=工单数量，同一交期内四种状态各占一根细柱并排显示（待开始/进行中/已完成/已验收），无交期工单归入「未设交期」组；柱高按「该状态该交期工单数 ÷ 全局最大单状态工单数」换算，纵轴刻度统一且自下而上由 0 递增（顶部为最大值），数量为 0 的状态保留空位便于横向对比，交期多时绘图区可横向滚动，总数 0 时显示空提示。**右栏为状态占比饼图**：环形中心显示总工单数，配状态名/数量/占比图例；占比口径为「该状态数量 ÷ 工单总数」，服务端按 0.1% 精度用最大余数法分配，图例合计恒为 100.0%，扇区角度与图例数字一致；数量为 0 的状态不画扇区但保留图例，总数为 0 时显示友好空提示。两图与看板卡片共用同一份 `base_order_query` 结果，口径一致。宽屏（≥lg）左 7 / 右 5 并排，窄屏自动上下堆叠。四状态色（secondary/primary/success/dark）定义在 `app.css` 的 `--board-pie-*` token 中；柱状图用 CSS flex 并排、饼图用 `conic-gradient`，扇区/柱数据均由 `board()` 路由计算后传入模板，**未引入任何前端依赖**，内网离线可用。
 - 未引入任何新前端依赖，沿用本地 Bootstrap 5 + Bootstrap Icons，内网离线可用。
-- 静态样式带自动版本号：`app.css` 的 URL 会附加上文件修改时间（`?v=...`），样式升级后浏览器自动取新文件，无需手动清缓存。若仍看到旧界面，按 `Ctrl+F5`（Mac 为 `Cmd+Shift+R`）强制刷新即可。
-- 布局快照：`python scripts/generate_ui_preview.py` 会用 admin 账号登录并生成 `docs/ui-preview.html`（工作台）、`docs/ui-preview-order-list.html`（工单列表）、`docs/ui-preview-board.html`（进度看板）、`docs/ui-preview-sales-order-form.html`（销售订单）、`docs/ui-preview-delivery-form.html`（发货单）、`docs/ui-preview-product-form.html`（产品档案）与 `docs/ui-preview-material-form.html`（物料档案），样式已内联，可离线打开查看真实布局效果。
+- 静态样式带自动版本号：`app.css` 的 URL 会附加上文件修改时间（`?v=...`），样式升级后浏览器自动取新文件；业务页面统一返回 `Cache-Control: no-store, must-revalidate`（静态资源不受影响），模板/权限改动后刷新即生效。若仍看到旧界面，按 `Ctrl+F5`（Mac 为 `Cmd+Shift+R`）强制刷新即可。
+- 布局快照：`python scripts/generate_ui_preview.py` 会用 admin 账号登录并生成 `docs/ui-preview.html`（工作台）、`docs/ui-preview-order-list.html`（工单列表）、`docs/ui-preview-board.html`（进度看板）、`docs/ui-preview-sales-order-form.html`（销售订单）、`docs/ui-preview-delivery-form.html`（发货单）、`docs/ui-preview-product-form.html`（产品档案）、`docs/ui-preview-material-form.html`（物料档案）与 `docs/ui-preview-material-edit.html`（编辑物料），样式已内联，可离线打开查看真实布局效果。
 
 ## 数据导入（CSV / Excel）
 
@@ -343,7 +343,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 473 项，约 2 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 474 项，约 2 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -392,6 +392,6 @@ start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
 scripts/seed.py      # 种子数据（幂等）
 migrations/          # 单一线性 Alembic 迁移链，head=7a8b9c0d1e2f
-tests/               # pytest 套件（当前 473 项，含看板相关验证 25 项）
+tests/               # pytest 套件（当前 474 项，含看板相关验证 25 项）
 docs/                # PRD / 架构设计 / 类图与时序图
 ```

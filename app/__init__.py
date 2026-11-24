@@ -1,7 +1,7 @@
 """应用工厂：初始化扩展、注册全部蓝图、注入模板上下文（权限菜单/时间过滤器）。"""
 import os
 
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
@@ -56,6 +56,13 @@ def create_app(config_class=Config):
 
     # 加载模型包（迁移自动发现 + user_loader 绑定）
     from app import models  # noqa: F401
+
+    # 业务页面不做浏览器缓存：模板/权限调整后刷新即生效，避免看到旧表单
+    @app.after_request
+    def disable_page_cache(response):
+        if not request.path.startswith('/static/'):
+            response.headers['Cache-Control'] = 'no-store, must-revalidate'
+        return response
 
     # 统一错误页
     @app.errorhandler(403)

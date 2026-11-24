@@ -5,7 +5,7 @@
 产出：docs/ui-preview.html（工作台）、docs/ui-preview-order-list.html（工单列表）、
       docs/ui-preview-board.html（进度看板）、docs/ui-preview-sales-order-form.html（销售订单）、
       docs/ui-preview-delivery-form.html（发货单）、docs/ui-preview-product-form.html（产品档案）、
-      docs/ui-preview-material-form.html（物料档案）
+      docs/ui-preview-material-form.html（物料档案）、docs/ui-preview-material-edit.html（编辑物料）
 """
 from pathlib import Path
 import base64
@@ -15,7 +15,8 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app import create_app
+from app import create_app, db
+from app.models.material import Material
 
 
 def read(rel):
@@ -45,6 +46,11 @@ def main():
     client = app.test_client()
     client.post('/auth/login', data={'username': 'admin', 'password': 'admin123'})
 
+    with app.app_context():
+        sample_material = Material.query.filter_by(code='M0001').first()
+    material_edit_url = ('/material/%d/edit' % sample_material.id
+                         if sample_material else '/material/new')
+
     pages = [
         ('/', 'docs/ui-preview.html'),
         ('/production/orders', 'docs/ui-preview-order-list.html'),
@@ -53,6 +59,7 @@ def main():
         ('/sales/deliveries/new', 'docs/ui-preview-delivery-form.html'),
         ('/production/products', 'docs/ui-preview-product-form.html'),
         ('/material/new', 'docs/ui-preview-material-form.html'),
+        (material_edit_url, 'docs/ui-preview-material-edit.html'),
     ]
     for url, output in pages:
         response = client.get(url)

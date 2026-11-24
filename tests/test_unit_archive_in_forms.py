@@ -13,6 +13,13 @@ def _product_data(code, name, unit):
     return {'code': code, 'name': name, 'spec': '', 'unit': unit, 'remark': ''}
 
 
+def test_business_pages_disable_browser_cache(client):
+    """模板更新后刷新页面即生效，不再停留在旧表单。"""
+    login(client, 'admin', 'admin123')
+    resp = client.get('/material/new')
+    assert resp.headers.get('Cache-Control') == 'no-store, must-revalidate'
+
+
 def test_product_unit_select_uses_unit_archive(client):
     """产品表单单位为下拉，选项来自单位档案（个/盒/箱/千克/米）。"""
     login(client, 'admin', 'admin123')
