@@ -50,8 +50,13 @@ def resolve_base_quantity(material: Material, unit_id, input_qty):
     if not unit_id:
         return int(entered), None, None
 
-    conv = get_conversion(material.id, int(unit_id))
     base = base_unit_of(material)
+    # 选中物料基本单位时就是库存记账单位，不需要（也不应要求）维护换算关系；
+    # 否则物料未配「1:1 基本单位换算」时，默认单位反而无法保存单据。
+    if base is not None and base.id == int(unit_id):
+        return int(entered), None, base
+
+    conv = get_conversion(material.id, int(unit_id))
     if base is not None and base.dimension != conv.unit.dimension:
         raise UnitConversionError('单位「%s」与物料基本单位「%s」量纲不同，不能换算' % (
             conv.unit.name, base.name))

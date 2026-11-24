@@ -30,11 +30,19 @@ def create_order_no() -> str:
 
 
 def _apply_shipped(item, delta: int) -> None:
-    """按明细关联回写订单累计发货数，并刷新订单状态。"""
+    """按明细关联回写订单累计发货数，并刷新订单状态。
+
+    订单行以「产品口径本次发货数」为准（库存扣的是物料数，两者常不相等）；
+    历史/独立发货明细该字段为空，沿用原物料数量口径。
+    delta 为带符号变化量（确认 +N、冲销 -N），此处统一按绝对值取产品口径。
+    """
     if item.sales_order_item_id:
         order_item = db.session.get(SalesOrderItem, item.sales_order_item_id)
         if order_item:
-            order_item.shipped_qty = max(0, (order_item.shipped_qty or 0) + delta)
+            product_delta = (item.order_quantity if item.order_quantity is not None
+                             else abs(delta))
+            signed_delta = product_delta if delta >= 0 else -product_delta
+            order_item.shipped_qty = max(0, (order_item.shipped_qty or 0) + signed_delta)
     if item.delivery and item.delivery.sales_order_id:
         order = db.session.get(SalesOrder, item.delivery.sales_order_id)
         if order:

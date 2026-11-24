@@ -138,6 +138,10 @@ class DeliveryNoteItem(SoftDeleteMixin, db.Model):
     unit_name = db.Column(db.String(32), nullable=False, default='', comment='录入单位名称快照')
     factor = db.Column(db.Float(), nullable=True, comment='换算系数快照')
     input_quantity = db.Column(db.Integer(), nullable=True, comment='用户录入数量')
+    # 产品口径本次发货数：按订单明细的产品数量回写 shipped_qty；
+    # 独立发货（无订单行）为空，此时仍沿用物料出库数量，兼容历史数据。
+    order_quantity = db.Column(db.Integer, nullable=True,
+                               comment='按销售订单产品口径的本次发货数量（仅订单行；空则沿用物料数量）')
     stock_doc_id = db.Column(db.Integer, db.ForeignKey('stock_documents.id'), nullable=True,
                              comment='确认发货时生成的出库单（精确关联，冲销/恢复用）')
 

@@ -141,16 +141,18 @@ def test_order_form_new_row_renames_immediately(app_ctx, client):
 
 
 def test_delivery_form_defaults_unit_from_material(app_ctx, client):
-    """发货单按物料/产品基本单位自动选中单位，不再停留「无」。"""
+    """发货单多明细表格按物料/产品基本单位自动选中单位，单位选项来自单位档案。"""
     with app_ctx.app_context():
         login(client, 'admin', 'admin123')
         html = client.get('/sales/deliveries/new').get_data(as_text=True)
 
-        assert 'id="materialSel"' in html
-        assert 'id="unitSel"' in html
+        assert 'id="itemsBody"' in html
+        assert 'name="row_index"' in html
         assert 'var materialUnits = {' in html
         assert 'var productUnits = {' in html
+        assert 'var unitOptions = [' in html
         assert '默认按物料/产品基本单位发货' in html
+        assert 'syncOrder();' in html
 
 
 def test_delivery_confirm_deducts_stock(app_ctx, client):
@@ -234,6 +236,114 @@ def test_delete_confirmed_delivery_reverses_stock(app_ctx, client):
         db.session.expire_all()
         assert db.session.get(Inventory, inv.id).quantity == 50
         assert db.session.get(DeliveryNote, dn.id).is_deleted is True
+
+
+def test_delivery_form_carries_order_items(app_ctx, client):
+    """新建发货单选择销售订单时，服务端注入未发明细与 BOM 默认出库物料。"""
+    from app.models.production import BomItem
+
+    with app_ctx.app_context():
+        p = Product(code='DNCARRY01', name='CarryProduct', unit='个')
+        m = Material(code='DNCARRYM1', name='CarryMaterial', unit='个', is_active=True)
+        db.session.add_all([p, m]); db.session.flush()
+        db.session.add(BomItem(product_id=p.id, material_id=m.id, quantity=2, unit='个'))
+        order = SalesOrder(order_no='SO-DN-CARRY', customer_name='CarryCustomer',
+                           status='pending', total_amount=0, created_by=1)
+        item = SalesOrderItem(order=order, product_id=p.id, product_name=p.name,
+                              quantity=5, unit_price=1, amount=5, shipped_qty=1)
+        db.session.add_all([order, item]); db.session.commit()
+        login(client, 'admin', 'admin123')
+
+        html = client.get('/sales/deliveries/new').get_data(as_text=True)
+
+        assert 'var orderData = {' in html
+        assert 'SO-DN-CARRY' in html
+        assert '"item_id": %d' % item.id in html
+        assert '"remaining_qty": 4' in html
+        assert '"material_id": %d' % m.id in html
+        assert '"usage": 2.0' in html
+
+
+def test_delivery_create_multiple_lines_and_confirm(app_ctx, client):
+    """一单多行：订单产品行 + 手工行同时发货，确认后按产品数量回写、按物料数量扣库。"""
+    from app.models.unit import Unit
+
+    with app_ctx.app_context():
+        p = Product(code='DNMULTI001', name='MultiProduct', unit='个')
+        m = Material(code='DNMULTIM01', name='MultiMaterial', unit='个', is_active=True)
+        w = Warehouse(name='多发明细仓')
+        db.session.add_all([p, m, w]); db.session.flush()
+        inv = Inventory(warehouse_id=w.id, material_id=m.id, quantity=100, warn_threshold=0)
+        db.session.add(inv)
+        order = SalesOrder(order_no='SO-DN-MULTI', customer_name='MultiCustomer',
+                           status='pending', total_amount=0, created_by=1)
+        oi = SalesOrderItem(order=order, product_id=p.id, product_name=p.name,
+                            quantity=5, unit_price=1, amount=5, shipped_qty=0)
+        db.session.add_all([inv, order, oi]); db.session.commit()
+        unit = Unit.query.filter_by(name='个', is_active=True).first()
+        assert unit is not None
+        login(client, 'admin', 'admin123')
+        token = get_csrf(client, '/sales/deliveries/new')
+
+        resp = client.post('/sales/deliveries/new', data={
+            'csrf_token': token, 'sales_order_id': str(order.id),
+            'warehouse_id': str(w.id), 'delivery_date': '2026-11-25', 'remark': '多行发货',
+            'row_index': ['0', '1'],
+            'source_0': 'order', 'order_item_id_0': str(oi.id),
+            'product_id_0': str(p.id), 'product_qty_0': '2',
+            'material_id_0': str(m.id), 'qty_0': '4', 'unit_id_0': str(unit.id),
+            'source_1': 'manual', 'product_id_1': '0',
+            'material_id_1': str(m.id), 'qty_1': '3', 'unit_id_1': str(unit.id),
+        }, follow_redirects=True)
+        assert resp.status_code == 200
+        dn = DeliveryNote.query.order_by(DeliveryNote.id.desc()).first()
+        assert len(dn.items) == 2
+        order_lines = [i for i in dn.items if i.sales_order_item_id == oi.id]
+        manual_lines = [i for i in dn.items if i.sales_order_item_id is None]
+        assert len(order_lines) == 1 and len(manual_lines) == 1
+        assert order_lines[0].order_quantity == 2
+        assert order_lines[0].quantity == 4
+        assert manual_lines[0].order_quantity is None
+        assert manual_lines[0].quantity == 3
+
+        token2 = get_csrf(client, '/sales/deliveries/%d' % dn.id)
+        client.post('/sales/deliveries/%d/confirm' % dn.id,
+                    data={'csrf_token': token2}, follow_redirects=True)
+        db.session.expire_all()
+        assert db.session.get(Inventory, inv.id).quantity == 93
+        # 订单已发数按产品口径（2），不是按物料出库数（4+3）
+        assert db.session.get(SalesOrderItem, oi.id).shipped_qty == 2
+        assert db.session.get(SalesOrder, order.id).status == 'partial'
+
+
+def test_delivery_create_rejects_over_shipment(app_ctx, client):
+    """订单行本次发货数超过未发数量时拒绝保存，不留空单据。"""
+    from app.models.unit import Unit
+
+    with app_ctx.app_context():
+        p = Product(code='DNOVER001', name='OverProduct', unit='个')
+        m = Material(code='DNOVERMM1', name='OverMaterial', unit='个', is_active=True)
+        w = Warehouse(name='超发仓')
+        db.session.add_all([p, m, w]); db.session.flush()
+        order = SalesOrder(order_no='SO-DN-OVER', customer_name='OverCustomer',
+                           status='pending', total_amount=0, created_by=1)
+        oi = SalesOrderItem(order=order, product_id=p.id, product_name=p.name,
+                            quantity=1, unit_price=1, amount=1, shipped_qty=0)
+        db.session.add_all([order, oi]); db.session.commit()
+        unit = Unit.query.filter_by(name='个', is_active=True).first()
+        login(client, 'admin', 'admin123')
+        token = get_csrf(client, '/sales/deliveries/new')
+
+        resp = client.post('/sales/deliveries/new', data={
+            'csrf_token': token, 'sales_order_id': str(order.id),
+            'warehouse_id': str(w.id), 'delivery_date': '2026-11-25', 'remark': '',
+            'row_index': ['0'], 'source_0': 'order', 'order_item_id_0': str(oi.id),
+            'product_id_0': str(p.id), 'product_qty_0': '2',
+            'material_id_0': str(m.id), 'qty_0': '2', 'unit_id_0': str(unit.id),
+        }, follow_redirects=True)
+        assert resp.status_code == 200
+        assert '不能超过未发数量 1' in resp.get_data(as_text=True)
+        assert DeliveryNote.query.count() == 0
 
 
 def test_sales_permission_denied_for_staff(client):

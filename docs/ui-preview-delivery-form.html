@@ -1564,37 +1564,45 @@ a:hover { color: var(--factory-brand-dark); }
 
 
 <h4 class="mb-3">新建发货单</h4>
-<form method="post" class="row g-3">
+<form method="post" class="row g-3" id="deliveryForm">
 
     <div class="col-md-6">
         <label class="form-label">关联销售订单</label>
-        <select class="form-select" id="salesOrderSel" name="sales_order_id"><option selected value="0">-- 无 --</option></select>
-        <div class="form-text">选择订单后自动带出客户；也可不选，直接独立发货。</div>
+        <select class="form-select" id="salesOrderSel" name="sales_order_id"><option selected value="0">-- 无 --</option><option value="4">SO202611250001（圣诞礼品贸易公司）</option></select>
+        <div class="form-text">选择订单后自动带出未发完的产品明细，可勾选多行、一单多发；也可不选订单直接手工添加。</div>
     </div>
-    <div class="col-md-6">
+    <div class="col-md-3">
         <label class="form-label">发货仓库</label>
         <select class="form-select" id="warehouse_id" name="warehouse_id" required><option value="1">原材料仓</option><option value="2">成品仓</option><option value="4">半成品仓</option></select>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <label class="form-label">发货日期</label>
         <input class="form-control" id="delivery_date" name="delivery_date" type="date" value="2026-11-25">
     </div>
-    <div class="col-md-4">
-        <label class="form-label">出库产品</label>
-        <select class="form-select" id="product_id" name="product_id"><option selected value="0">-- 无 --</option><option value="1">PRD001 圣诞树</option></select>
-    </div>
-    <div class="col-md-4">
-        <label class="form-label">出库物料</label>
-        <select class="form-select" id="materialSel" name="material_id"><option selected value="0">-- 无 --</option><option value="1">M0001 内六角螺丝</option><option value="2">M0002 轴承</option><option value="3">M0003 纸箱</option><option value="10">M0004 电阻</option><option value="11">M0005 电容</option><option value="12">M0006 PCB板</option><option value="13">M0007 螺丝刀</option><option value="14">M0008 胶带</option><option value="15">M0009 泡沫垫</option></select>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label">单位</label>
-        <select class="form-select" id="unitSel" name="unit_id"><option selected value="0">-- 无 --</option><option value="2">盒</option><option value="3">箱</option><option value="4">千克</option><option value="5">米</option><option value="1">个</option></select>
-        <div class="form-text" id="unitHint"></div>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label">发货数量</label>
-        <input class="form-control" id="qtyInput" name="quantity" type="text" value="">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label mb-0">发货明细（产品 / 出库物料 / 数量 / 单位）</label>
+            <button type="button" class="btn btn-sm btn-outline-secondary no-print" id="addRow"><i class="bi bi-plus-lg"></i> 添加手工明细</button>
+        </div>
+        <div class="form-text" id="orderHint">单位必须取自单位档案；默认按物料/产品基本单位发货，选择换算单位时自动折算基本单位。</div>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="itemsTable">
+            <thead class="table-light">
+            <tr>
+                <th style="width:6%">发货</th>
+                <th style="width:20%">产品</th>
+                <th style="width:12%">订单数 / 未发</th>
+                <th style="width:12%">本次发货（产品）</th>
+                <th style="width:20%">出库物料</th>
+                <th style="width:11%">出库数量</th>
+                <th style="width:11%">单位</th>
+                <th class="no-print"></th>
+            </tr>
+            </thead>
+            <tbody id="itemsBody"></tbody>
+        </table>
+        </div>
+        <div class="form-text">产品口径数量用于回写销售订单已发数；出库数量按物料扣减库存，默认按 BOM 单件用量 × 本次产品发货数预填，可手工修正。</div>
     </div>
     <div class="col-12">
         <label class="form-label">备注</label>
@@ -1805,37 +1813,143 @@ a:hover { color: var(--factory-brand-dark); }
 
 <script>
 (function () {
-    var unitSel = document.getElementById('unitSel');
-    var qtyInput = document.getElementById('qtyInput');
-    var hint = document.getElementById('unitHint');
-    var materialSel = document.getElementById('materialSel');
-    var productSel = document.getElementById('product_id');
+    // 服务端注入：可选订单的未发明细（含 BOM 默认出库物料）、物料/产品/单位档案选项
+    var orderData = {"4": {"customer_name": "\u5723\u8bde\u793c\u54c1\u8d38\u6613\u516c\u53f8", "items": [{"item_id": 1, "material_id": 1, "ordered_qty": 1, "product_id": 1, "product_name": "\u5723\u8bde\u6811", "remaining_qty": 1, "shipped_qty": 0, "unit_name": "\u4e2a", "usage": 0.2}], "order_no": "SO202611250001"}};
+    var materialOptions = [{"id": 1, "label": "M0001 \u5185\u516d\u89d2\u87ba\u4e1d", "unit": "\u76d2"}, {"id": 2, "label": "M0002 \u8f74\u627f", "unit": "\u4e2a"}, {"id": 3, "label": "M0003 \u7eb8\u7bb1", "unit": "\u4e2a"}, {"id": 10, "label": "M0004 \u7535\u963b", "unit": "\u4e2a"}, {"id": 11, "label": "M0005 \u7535\u5bb9", "unit": "\u4e2a"}, {"id": 12, "label": "M0006 PCB\u677f", "unit": "\u5757"}, {"id": 13, "label": "M0007 \u87ba\u4e1d\u5200", "unit": "\u628a"}, {"id": 14, "label": "M0008 \u80f6\u5e26", "unit": "\u5377"}, {"id": 15, "label": "M0009 \u6ce1\u6cab\u57ab", "unit": "\u7247"}];
+    var productOptions = [{"id": 1, "label": "PRD001 \u5723\u8bde\u6811", "unit": "\u4e2a"}];
+    var unitOptions = [{"id": 2, "name": "\u76d2"}, {"id": 3, "name": "\u7bb1"}, {"id": 4, "name": "\u5343\u514b"}, {"id": 5, "name": "\u7c73"}, {"id": 1, "name": "\u4e2a"}];
     var materialUnits = {"1": "\u76d2", "2": "\u4e2a", "3": "\u4e2a", "10": "\u4e2a", "11": "\u4e2a", "12": "\u5757", "13": "\u628a", "14": "\u5377", "15": "\u7247"};
     var productUnits = {"1": "\u4e2a"};
-    function syncHint() {
-        var opt = unitSel.options[unitSel.selectedIndex];
-        hint.textContent = (opt && parseInt(opt.value, 10))
-            ? ('按' + opt.text + '录入；选择换算单位时自动折算基本单位')
-            : '默认按物料/产品基本单位发货，可按需选择换算单位';
+    var orderSel = document.getElementById('salesOrderSel');
+    var body = document.getElementById('itemsBody');
+    var hint = document.getElementById('orderHint');
+    var seq = 0;
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
     }
-    function selectUnitByName(name) {
-        if (!unitSel || !name) return;
-        var target = Array.from(unitSel.options).find(function (opt) { return opt.text === name; });
-        if (target) unitSel.value = target.value;
+    function materialOpts(selected) {
+        var html = '<option value="0">-- 请选择出库物料 --</option>';
+        materialOptions.forEach(function (m) {
+            html += '<option value="' + m.id + '"' + (Number(m.id) === Number(selected) ? ' selected' : '') + '>' + esc(m.label) + '</option>';
+        });
+        return html;
     }
-    function applyDefaultUnit() {
-        if (!unitSel) return;
-        var mid = materialSel ? Number(materialSel.value || 0) : 0;
-        var pid = productSel ? Number(productSel.value || 0) : 0;
-        selectUnitByName(materialUnits[mid] || productUnits[pid] || '');
-        syncHint();
+    function productOpts(selected) {
+        var html = '<option value="0">-- 无（按物料发货）--</option>';
+        productOptions.forEach(function (p) {
+            html += '<option value="' + p.id + '"' + (Number(p.id) === Number(selected) ? ' selected' : '') + '>' + esc(p.label) + '</option>';
+        });
+        return html;
     }
-    if (unitSel) {
-        unitSel.addEventListener('change', syncHint);
-        if (materialSel) materialSel.addEventListener('change', applyDefaultUnit);
-        if (productSel) productSel.addEventListener('change', applyDefaultUnit);
-        applyDefaultUnit();
+    function unitOptsByName(name) {
+        var html = '<option value="0">-- 请选择单位 --</option>';
+        var hit = false;
+        unitOptions.forEach(function (u) {
+            var selected = (!hit && name && u.name === name);
+            if (selected) hit = true;
+            html += '<option value="' + u.id + '"' + (selected ? ' selected' : '') + '>' + esc(u.name) + '</option>';
+        });
+        return html;
     }
+    function syncUnit(row) {
+        var mSel = row.querySelector('select[name^="material_id_"]');
+        var uSel = row.querySelector('select[name^="unit_id_"]');
+        var mid = mSel ? Number(mSel.value || 0) : 0;
+        var current = uSel && uSel.options[uSel.selectedIndex] ? uSel.options[uSel.selectedIndex].text : '';
+        var wanted = materialUnits[mid] || row.dataset.defaultUnit || '';
+        if (uSel && (!current || current === '-- 请选择单位 --' || current !== wanted)) {
+            uSel.innerHTML = unitOptsByName(wanted);
+        }
+    }
+    function recalcQty(row) {
+        if (row.dataset.source !== 'order') return;
+        var pInput = row.querySelector('input[name^="product_qty_"]');
+        var qInput = row.querySelector('input[name^="qty_"]');
+        if (!pInput || !qInput) return;
+        var productQty = Number(pInput.value || 0);
+        var usage = Number(row.dataset.usage || 1);
+        if (productQty > 0 && usage > 0) qInput.value = Math.ceil(productQty * usage);
+    }
+    function bindRow(row) {
+        var mSel = row.querySelector('select[name^="material_id_"]');
+        var pInput = row.querySelector('input[name^="product_qty_"]');
+        var remove = row.querySelector('.btn-remove');
+        if (mSel) mSel.addEventListener('change', function () { syncUnit(row); recalcQty(row); });
+        if (pInput) pInput.addEventListener('change', function () { recalcQty(row); });
+        if (remove) remove.addEventListener('click', function () { row.remove(); });
+    }
+    function addRow(cfg) {
+        cfg = cfg || {};
+        var i = seq++;
+        var isOrder = cfg.source === 'order';
+        var tr = document.createElement('tr');
+        tr.className = 'delivery-row';
+        tr.dataset.idx = String(i);
+        tr.dataset.source = isOrder ? 'order' : 'manual';
+        tr.dataset.usage = String(cfg.usage || 1);
+        tr.dataset.defaultUnit = cfg.unitName || '';
+
+        var productCell = isOrder
+            ? '<input type="hidden" name="product_id_' + i + '" value="' + esc(cfg.productId || 0) + '">' + esc(cfg.productName || '')
+            : '<select name="product_id_' + i + '" class="form-select form-select-sm">' + productOpts(cfg.productId || 0) + '</select>';
+        var orderedCell = isOrder
+            ? esc(cfg.orderedQty || 0) + ' / <strong>' + esc(cfg.remainingQty || 0) + '</strong> ' + esc(cfg.unitName || '')
+            : '<span class="text-muted">—</span>';
+        var productQtyCell = isOrder
+            ? '<input type="number" name="product_qty_' + i + '" class="form-control form-control-sm" min="1" max="' + esc(cfg.remainingQty || 1) + '" value="' + esc(cfg.remainingQty || 1) + '">'
+            : '<span class="text-muted">—</span>';
+
+        tr.innerHTML =
+            '<td class="text-center"><input type="checkbox" name="row_index" value="' + i + '" checked aria-label="发货该行"></td>' +
+            '<td>' + (isOrder ? '<input type="hidden" name="order_item_id_' + i + '" value="' + esc(cfg.itemId || 0) + '">' : '') + productCell + '</td>' +
+            '<td>' + orderedCell + '</td>' +
+            '<td>' + productQtyCell + '</td>' +
+            '<td><input type="hidden" name="source_' + i + '" value="' + (isOrder ? 'order' : 'manual') + '">' +
+                '<select name="material_id_' + i + '" class="form-select form-select-sm">' + materialOpts(cfg.materialId || 0) + '</select></td>' +
+            '<td><input type="number" name="qty_' + i + '" class="form-control form-control-sm" min="1" value="' + esc(cfg.qty || 1) + '"></td>' +
+            '<td><select name="unit_id_' + i + '" class="form-select form-select-sm">' + unitOptsByName(cfg.unitName || '') + '</select></td>' +
+            '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>';
+
+        body.appendChild(tr);
+        bindRow(tr);
+        if (isOrder) {
+            syncUnit(tr);
+            recalcQty(tr);
+        }
+        return tr;
+    }
+    function syncOrder() {
+        body.innerHTML = '';
+        seq = 0;
+        var oid = Number(orderSel ? orderSel.value || 0 : 0);
+        var data = orderData[oid];
+        if (data && data.items && data.items.length) {
+            data.items.forEach(function (it) {
+                addRow({
+                    source: 'order', itemId: it.item_id,
+                    productId: it.product_id, productName: it.product_name,
+                    unitName: it.unit_name, orderedQty: it.ordered_qty,
+                    shippedQty: it.shipped_qty, remainingQty: it.remaining_qty,
+                    materialId: it.material_id, usage: it.usage
+                });
+            });
+            hint.textContent = '已从订单 ' + data.order_no + ' 带出 ' + data.items.length +
+                ' 条未发产品明细；请核对出库物料与数量，可取消勾选不需要的行。';
+        } else {
+            addRow({source: 'manual'});
+            hint.textContent = oid
+                ? '该订单暂无未发完的产品明细，可手工添加发货行。'
+                : '未选择订单，可手工添加发货行；单位必须取自单位档案。';
+        }
+    }
+    if (orderSel) orderSel.addEventListener('change', syncOrder);
+    document.getElementById('addRow').addEventListener('click', function () {
+        addRow({source: 'manual'});
+    });
+    syncOrder();
 })();
 </script>
 

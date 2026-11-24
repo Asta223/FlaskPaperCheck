@@ -166,6 +166,123 @@ def order_delete(order_id):
 
 # ---------------- 发货单 ----------------
 
+def _delivery_order_payload(order_ids) -> dict:
+    """给新建页 JS 用的订单未发明细（含 BOM 默认出库物料与单件用量）。"""
+    from app.models.production import BomItem
+
+    if not order_ids:
+        return {}
+    orders = SalesOrder.query.filter(SalesOrder.id.in_(order_ids)).all()
+    product_ids = [it.product_id for o in orders for it in o.items if it.product_id]
+    bom_by_product = {}
+    if product_ids:
+        for bom in BomItem.query.filter(BomItem.product_id.in_(set(product_ids))).all():
+            bom_by_product.setdefault(bom.product_id, bom)
+    payload = {}
+    for order in orders:
+        rows = []
+        for it in order.items:
+            if it.is_deleted:
+                continue
+            remaining = max(0, (it.quantity or 0) - (it.shipped_qty or 0))
+            if remaining <= 0:
+                continue
+            bom = bom_by_product.get(it.product_id)
+            rows.append({
+                'item_id': it.id,
+                'product_id': it.product_id or 0,
+                'product_name': it.product_name,
+                'unit_name': it.unit_name or '',
+                'ordered_qty': it.quantity or 0,
+                'shipped_qty': it.shipped_qty or 0,
+                'remaining_qty': remaining,
+                'material_id': bom.material_id if bom else 0,
+                'usage': float(bom.quantity) if bom and bom.quantity else 1.0,
+            })
+        payload[str(order.id)] = {
+            'order_no': order.order_no,
+            'customer_name': order.customer_name,
+            'items': rows,
+        }
+    return payload
+
+
+def _save_delivery_items(delivery, order) -> str:
+    """按平行数组保存发货明细（支持一单多行；返回错误提示，空=成功）。"""
+    indexes = request.form.getlist('row_index')
+    if not indexes:
+        return '请至少选择一条发货明细'
+    saved = 0
+    for raw_idx in indexes:
+        idx = str(raw_idx)
+        if not idx.isdigit():
+            continue
+        line_no = saved + 1
+        source = request.form.get('source_%s' % idx, '')
+        material_id = request.form.get('material_id_%s' % idx, type=int)
+        unit_id = request.form.get('unit_id_%s' % idx, type=int) or 0
+        input_qty = request.form.get('qty_%s' % idx, type=int)
+        if not material_id:
+            return '第 %d 行请选择出库物料' % line_no
+        material = db.session.get(Material, material_id)
+        if material is None or not material.is_active:
+            return '第 %d 行出库物料不存在或已停用' % line_no
+        if not unit_id:
+            return '第 %d 行请选择单位档案中的单位' % line_no
+        unit = db.session.get(Unit, unit_id)
+        if unit is None or not unit.is_active:
+            return '第 %d 行单位必须取自单位档案' % line_no
+        if not input_qty or input_qty <= 0:
+            return '第 %d 行出库数量必须大于 0' % line_no
+
+        product_id = 0
+        product_name = ''
+        order_item_id = None
+        order_quantity = None
+        if source == 'order':
+            oi_id = request.form.get('order_item_id_%s' % idx, type=int)
+            if not oi_id or order is None:
+                return '第 %d 行订单明细无效' % line_no
+            oi = db.session.get(SalesOrderItem, oi_id)
+            if oi is None or oi.is_deleted or oi.order_id != order.id:
+                return '第 %d 行订单明细与所选销售订单不一致' % line_no
+            remaining = max(0, (oi.quantity or 0) - (oi.shipped_qty or 0))
+            product_qty = request.form.get('product_qty_%s' % idx, type=int)
+            if not product_qty or product_qty <= 0:
+                return '产品「%s」本次发货数量必须大于 0' % oi.product_name
+            if product_qty > remaining:
+                return '产品「%s」本次发货数不能超过未发数量 %d' % (oi.product_name, remaining)
+            product_id = oi.product_id or 0
+            product_name = oi.product_name
+            order_item_id = oi.id
+            order_quantity = product_qty
+        else:
+            product_id = request.form.get('product_id_%s' % idx, type=int) or 0
+            if product_id:
+                product = db.session.get(Product, product_id)
+                if product is None or not product.is_active:
+                    return '第 %d 行产品不存在或已停用' % line_no
+                product_name = product.name
+
+        try:
+            base_qty, conv, resolved_unit = resolve_base_quantity(material, unit.id, input_qty)
+        except UnitConversionError as exc:
+            return '第 %d 行：%s' % (line_no, exc)
+        db.session.add(DeliveryNoteItem(
+            delivery=delivery, sales_order_item_id=order_item_id,
+            product_id=product_id or None, product_name=product_name,
+            material_id=material.id, material_name=material.name,
+            quantity=base_qty, unit_id=resolved_unit.id if resolved_unit else None,
+            unit_name=resolved_unit.name if resolved_unit else '',
+            factor=(conv.factor if conv else None), input_quantity=input_qty,
+            order_quantity=order_quantity,
+        ))
+        saved += 1
+    if not saved:
+        return '请至少选择一条发货明细'
+    return ''
+
+
 @bp.route('/deliveries')
 @login_required
 @permission_required('sales.view')
@@ -203,6 +320,21 @@ def delivery_new():
         'materials': materials, 'products': products,
         'material_unit_map': {m.id: m.unit or '' for m in materials},
         'product_unit_map': {p.id: p.unit or '' for p in products},
+        # 一单多行：订单未发明细由服务端注入，JS 按选择带出产品行
+        'order_payload': _delivery_order_payload(
+            [v for v, _ in form.sales_order_id.choices if v]),
+        'material_options': [
+            {'id': m.id, 'label': '%s %s' % (m.code, m.name), 'unit': m.unit or ''}
+            for m in materials
+        ],
+        'product_options': [
+            {'id': p.id, 'label': '%s %s' % (p.code, p.name), 'unit': p.unit or ''}
+            for p in products
+        ],
+        'unit_options': [
+            {'id': u.id, 'name': u.name} for u in
+            Unit.query.filter_by(is_active=True).order_by(Unit.code).all()
+        ],
     }
     if request.method == 'GET':
         if not form.delivery_date.data:
@@ -219,39 +351,20 @@ def delivery_new():
         warehouse_id=form.warehouse_id.data, delivery_date=form.delivery_date.data,
         status='draft', remark=(form.remark.data or '').strip(), created_by=current_user.id,
     )
-    # 单物料快速录入：若选了出库物料与数量，生成一行明细；否则允许空单后到详情页补
-    if form.material_id.data and form.quantity.data:
-        qty = request.form.get('quantity', type=int)
-        if not qty or qty <= 0:
-            flash('发货数量必须为正整数', 'danger')
-            return render_template('sales/delivery_form.html', **form_context)
-        material = db.session.get(Material, form.material_id.data)
-        product = db.session.get(Product, form.product_id.data) if form.product_id.data else None
-        unit = db.session.get(Unit, form.unit_id.data) if form.unit_id.data else None
-        _conv = None
-        try:
-            if unit:
-                base_qty, _conv, unit = resolve_base_quantity(material, unit.id, qty)
-            else:
-                base_qty = qty
-        except UnitConversionError as exc:
-            flash(str(exc), 'danger')
-            return render_template('sales/delivery_form.html', **form_context)
-        item = DeliveryNoteItem(
-            delivery=delivery, product_id=product.id if product else None,
-            product_name=product.name if product else (material.name if material else ''),
-            material_id=material.id, material_name=material.name,
-            quantity=base_qty, unit_id=unit.id if unit else None,
-            unit_name=unit.name if unit else '', factor=(_conv.factor if unit and _conv else None),
-            input_quantity=qty,
-        )
-        db.session.add(item)
+    error = _save_delivery_items(delivery, order)
+    if error:
+        db.session.rollback()
+        flash(error, 'danger')
+        return render_template('sales/delivery_form.html', **form_context)
     db.session.add(delivery)
+    db.session.flush()
     log_operation(module='sales', action='create', target_type='delivery_note',
-                  target_id=delivery.id, summary='创建发货单 %s' % delivery.delivery_no,
+                  target_id=delivery.id, summary='创建发货单 %s（%d 行）' % (
+                      delivery.delivery_no, len(delivery.items)),
                   operator_id=current_user.id)
     db.session.commit()
-    flash('发货单 %s 已保存，请在详情页确认发货' % delivery.delivery_no, 'success')
+    flash('发货单 %s 已保存（%d 行明细），请在详情页确认发货' % (
+        delivery.delivery_no, len(delivery.items)), 'success')
     return redirect(url_for('sales.delivery_detail', delivery_id=delivery.id))
 
 
