@@ -133,7 +133,7 @@ class TestBoardPagePie:
         assert 'conic-gradient(' in html
         for var in COLOR_VARS:
             assert 'var(%s)' % var in html
-        # 左侧交期堆叠柱：无交期的 10 单归入「未设交期」一根柱，总量守恒
+        # 左侧交期并列柱：无交期的 10 单归入「未设交期」一组，总量守恒
         assert 'data-due="未设置交期的工单" data-total="10"' in html
         assert '交期工单分布' in html
         assert '横轴为交期，纵轴为工单数量' in html
@@ -170,3 +170,12 @@ def test_css_defines_pie_styles_and_responsive_stack():
     assert '@media (max-width: 575.98px)' in css
     stack_block = css.split('@media (max-width: 575.98px)')[1].split('@media')[0]
     assert 'flex-direction: column' in stack_block, '窄屏应纵向堆叠饼图与图例'
+
+
+def test_css_defines_side_by_side_bar_styles():
+    """左栏并列柱样式存在，旧的堆叠柱样式已移除。"""
+    css = (PROJECT_ROOT / 'app/static/app.css').read_text(encoding='utf-8')
+    for cls in ('.board-column-bars', '.board-column-bar', '.board-column-bar--empty'):
+        assert cls in css, '缺少并列柱样式: %s' % cls
+    assert '.board-column-stack' not in css, '堆叠柱样式应移除'
+    assert '.board-column-seg' not in css, '堆叠段样式应移除'

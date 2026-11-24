@@ -25,7 +25,8 @@ def test_order_create_amount(app_ctx, client):
         resp = client.post('/purchase/orders/new', data={
             'csrf_token': token, 'supplier_id': str(s.id), 'supplier_name': '',
             'order_date': '2026-11-23', 'delivery_date': '2026-11-30',
-            'material_ids': str(m.id), 'qty_%d' % m.id: '5', 'price_%d' % m.id: '3.20',
+            'material_ids': str(m.id), 'qty_%d' % m.id: '5', 'unit_name_%d' % m.id: '个',
+            'price_%d' % m.id: '3.20',
             'remark': '',
         }, follow_redirects=True)
         assert resp.status_code == 200
@@ -33,6 +34,39 @@ def test_order_create_amount(app_ctx, client):
         assert order.supplier_name == '采购供应商'
         assert abs(float(order.total_amount) - 16.00) < 0.01
         assert order.items[0].material_name == '采购物料'
+        assert order.items[0].unit_name == '个'
+
+
+def test_order_form_shows_unit_and_keeps_snapshot(app_ctx, client):
+    """采购订单编辑页显示单位列，并保留历史单位快照而非被物料当前单位覆盖。"""
+    with app_ctx.app_context():
+        m = Material(code='PMUNIT01', name='单位快照物料', unit='盒', is_active=True)
+        order = PurchaseOrder(order_no='PO-UNIT-001', supplier_name='单位供应商',
+                              status='pending', total_amount=12, created_by=1)
+        db.session.add_all([m, order]); db.session.flush()
+        item = PurchaseOrderItem(order=order, material_id=m.id, material_name=m.name,
+                                 unit_name='箱', quantity=12, unit_price=1,
+                                 amount=12, received_qty=0)
+        db.session.add(item); db.session.commit()
+        login(client, 'admin', 'admin123')
+
+        html = client.get('/purchase/orders/%d/edit' % order.id).get_data(as_text=True)
+
+        assert '订单明细（物料 / 数量 / 单位 / 单价）' in html
+        assert '<th style="width:10%">单位</th>' in html
+        assert 'name="unit_name_%d"' % m.id in html
+        assert 'value="箱"' in html, '历史单位快照应保留，不应回填物料当前单位「盒」'
+
+
+def test_receipt_form_defaults_unit_from_material(client):
+    """收货单按物料基本单位自动选中单位，不再停留「无」。"""
+    login(client, 'admin', 'admin123')
+    html = client.get('/purchase/receipts/new').get_data(as_text=True)
+
+    assert 'id="materialSel"' in html
+    assert 'id="unitSel"' in html
+    assert 'var materialUnits = {' in html
+    assert '默认按物料基本单位收货' in html
 
 
 def test_receipt_confirm_increases_stock(app_ctx, client):

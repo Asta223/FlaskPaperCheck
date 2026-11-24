@@ -46,7 +46,8 @@ def _render_taking_form(form, taking, rows, error=''):
         for m in materials:
             book_map[m.id] = book_qty(form.warehouse_id.data, m.id)
     return render_template('stockops/taking_form.html', form=form, taking=taking,
-                           rows=rows, materials=materials, book_map=book_map)
+                           rows=rows, materials=materials, book_map=book_map,
+                           unit_map={m.id: m.unit for m in materials})
 
 
 # ---------------- 盘点单 ----------------
@@ -189,7 +190,10 @@ def transfer_list():
 def _render_transfer_form(form, transfer, error=''):
     if error:
         flash(error, 'danger')
-    return render_template('stockops/transfer_form.html', form=form, transfer=transfer)
+    materials = Material.query.filter_by(is_active=True).order_by(Material.code).all()
+    return render_template('stockops/transfer_form.html', form=form, transfer=transfer,
+                           materials=materials,
+                           material_unit_map={m.id: m.unit or '' for m in materials})
 
 
 def _bind_transfer(form, transfer) -> str:

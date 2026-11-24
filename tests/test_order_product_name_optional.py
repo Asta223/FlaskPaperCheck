@@ -72,3 +72,7 @@ def test_order_form_name_readonly_with_exact_map(client):
     assert '带 空格（规格）名' in html
     assert 'productNames' in html
     assert 'const productNames' in html
+    # 数量旁显示由产品档案带出的单位
+    assert 'id="orderUnit"' in html
+    assert 'const productUnits' in html
+    assert '选择产品后自动带出' in html

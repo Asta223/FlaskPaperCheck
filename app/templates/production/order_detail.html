@@ -95,7 +95,7 @@
         </div>
         <div class="row mt-2 border-top pt-2">
             {% set pcode = order.priority or 'normal' %}
-            <div class="col-md-2"><span class="text-muted">优先级：</span>{{ priority_labels.get(pcode, pcode) }}</div>
+            <div class="col-md-2"><span class="text-muted">优先级：</span><span class="priority-text priority-text--{{ pcode }}">{{ priority_labels.get(pcode, pcode) }}</span></div>
             <div class="col-md-3"><span class="text-muted">计划开工日：</span>{{ order.plan_start_date | fmt_date }}
                 {% if plan.manual %}<span class="badge bg-secondary ms-1" title="人工指定">人工</span>{% endif %}
             </div>

@@ -44,6 +44,21 @@ def test_stockops_pages_and_menu(client):
     assert '盘点单' in home and '调拨单' in home
 
 
+def test_new_stock_forms_show_unit(client):
+    """新建盘点/调拨单的数量字段必须带单位口径。"""
+    login(client, 'admin', 'admin123')
+    taking_html = client.get('/stockops/takings/new').get_data(as_text=True)
+    assert '<th style="width:10%">单位</th>' in taking_html
+    assert 'js-unit' in taking_html
+    assert '数量均按物料基本单位' in taking_html
+
+    transfer_html = client.get('/stockops/transfers/new').get_data(as_text=True)
+    assert 'id="materialSel"' in transfer_html
+    assert 'id="unitSel"' in transfer_html
+    assert 'var materialUnits = {' in transfer_html
+    assert '默认按物料基本单位调拨' in transfer_html
+
+
 def test_taking_confirm_adjusts_stock_and_ledger(app_ctx, client):
     with app_ctx.app_context():
         wh = _warehouses()[0]

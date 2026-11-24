@@ -17,6 +17,7 @@ from app.forms.production import (DefectReasonForm, IssueForm, ProcessForm, Prod
                                   fill_issue_choices,
                                   fill_process_choices, fill_product_choices,
                                   fill_route_choices, fill_workorder_choices)
+from app.forms.unit import fill_unit_name_choices
 from app.models.material import Material
 from app.models.partner import Customer
 from app.models.production import (BomItem, DefectReason, PRIORITY_LABELS, Process, Product,
@@ -95,6 +96,17 @@ def build_board_pie(chart_rows, total_orders):
             stops.append('var(%s) %.1f%% %.1f%%' % (color_var, cursor, end))
             cursor = end
     return pie_slices, 'conic-gradient(%s)' % ', '.join(stops)
+
+
+def _chart_ticks(max_value):
+    """生成纵轴刻度：数量少时逐个显示，数量多时最多 6 档且必含 0 与最大值。"""
+    if max_value <= 4:
+        return list(range(max_value + 1))
+    step = max(1, (max_value + 4) // 5)
+    ticks = list(range(0, max_value + 1, step))
+    if ticks[-1] != max_value:
+        ticks.append(max_value)
+    return ticks
 
 
 def detail_tab() -> str:
@@ -355,6 +367,7 @@ def product_list():
     edit_id = request.args.get('edit_id', type=int)
     product = db.session.get(Product, edit_id) if edit_id else None
     form = ProductForm(obj=product)
+    fill_unit_name_choices(form, product.unit if product else None)
     products = Product.query.order_by(Product.code, Product.id).all()
     materials = Material.query.filter_by(is_active=True).order_by(Material.code).all()
     selected = ({item.material_id: (item.quantity, item.unit)
@@ -368,6 +381,7 @@ def product_list():
 @permission_required('production.product.manage')
 def product_new():
     form = ProductForm()
+    fill_unit_name_choices(form)
     if not form.validate_on_submit():
         flash('产品档案表单校验失败', 'danger')
         return redirect(url_for('production.product_list'))
@@ -398,6 +412,7 @@ def product_new():
 def product_edit(product_id):
     product = db.get_or_404(Product, product_id)
     form = ProductForm(obj=product)
+    fill_unit_name_choices(form, product.unit)
     if not form.validate_on_submit():
         flash('产品档案表单校验失败', 'danger')
         return redirect(url_for('production.product_list'))
@@ -1424,15 +1439,10 @@ def board():
         'percent': round(len(items) * 100.0 / max_count) if max_count else 0,
         'bar_class': BOARD_BAR_CLASSES.get(status, 'bg-secondary'),
     } for status, label, items in columns]
-    # 横轴刻度：数量少时逐个显示，数量多时取 0/¼/½/¾/最大值
-    if max_count <= 4:
-        chart_ticks = list(range(0, max_count + 1))
-    else:
-        step = max(1, max_count // 4)
-        chart_ticks = sorted({0, step, step * 2, step * 3, max_count})
-    # 按交期分组的堆叠柱状图：横轴=交期（无交期归入"未设交期"），纵轴=工单数，颜色=状态。
+    chart_ticks = _chart_ticks(max_count)
+    # 按交期分组的并列柱状图：横轴=交期（无交期归入"未设交期"），纵轴=工单数，颜色=状态。
     # 与看板列/饼图共用同一份 base_order_query 结果，口径一致。
-    # 先分组，再算全局最大 due_max，段高按 count / due_max 换算，保证纵轴刻度统一。
+    # 同一交期内四状态各一根细柱并排显示；纵轴按"单状态最大数"换算，不把同一天多状态相加放大基准。
     due_groups, no_due = defaultdict(lambda: defaultdict(int)), defaultdict(int)
     for order in orders:
         if order.due_date is None:
@@ -1445,21 +1455,16 @@ def board():
                         False, due_groups[due_date]))
     if any(no_due.values()):
         grouped.append(('未设交期', '未设置交期的工单', True, no_due))
-    due_max = max((sum(counts.values()) for _, _, _, counts in grouped), default=0)
+    due_max = max((count for _, _, _, counts in grouped for count in counts.values()), default=0)
     due_chart = [{
         'label': label, 'full_label': full_label, 'is_undated': is_undated,
         'total': sum(counts.values()),
-        'segments': [{'status': status, 'label': WorkOrder.STATUS_LABELS[status],
-                      'count': counts[status], 'bar_class': BOARD_BAR_CLASSES[status],
-                      'height': round(counts[status] * 100.0 / due_max, 3)
-                      if due_max else 0}
-                     for status in ('pending', 'in_progress', 'completed', 'accepted')],
+        'bars': [{'status': status, 'label': WorkOrder.STATUS_LABELS[status],
+                  'count': counts[status], 'bar_class': BOARD_BAR_CLASSES[status],
+                  'height': round(counts[status] * 100.0 / due_max, 3) if due_max else 0}
+                 for status in ('pending', 'in_progress', 'completed', 'accepted')],
     } for label, full_label, is_undated, counts in grouped]
-    if due_max <= 4:
-        due_ticks = list(range(0, due_max + 1))
-    else:
-        step = max(1, due_max // 4)
-        due_ticks = sorted({0, step, step * 2, step * 3, due_max})
+    due_ticks = _chart_ticks(due_max)
     # 饼图与条形图共用同一份统计结果，占比口径统一为「该状态数量 / 工单总数」
     pie_slices, pie_gradient = build_board_pie(chart_rows, len(orders))
     return render_template('production/board.html', columns=columns,

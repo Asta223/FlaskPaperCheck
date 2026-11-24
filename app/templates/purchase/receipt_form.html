@@ -11,7 +11,7 @@
     </div>
     <div class="col-md-6"><label class="form-label">收货仓库</label>{{ form.warehouse_id(class="form-select") }}</div>
     <div class="col-md-4"><label class="form-label">收货日期</label>{{ form.receipt_date(class="form-control") }}</div>
-    <div class="col-md-4"><label class="form-label">入库物料</label>{{ form.material_id(class="form-select") }}</div>
+    <div class="col-md-4"><label class="form-label">入库物料</label>{{ form.material_id(class="form-select", id="materialSel") }}</div>
     <div class="col-md-4"><label class="form-label">单位</label>{{ form.unit_id(class="form-select", id="unitSel") }}<div class="form-text" id="unitHint"></div></div>
     <div class="col-md-4"><label class="form-label">收货数量</label>{{ form.quantity(class="form-control") }}</div>
     <div class="col-12"><label class="form-label">备注</label>{{ form.remark(class="form-control") }}</div>
@@ -26,11 +26,26 @@
 (function () {
     var unitSel = document.getElementById('unitSel');
     var hint = document.getElementById('unitHint');
+    var materialSel = document.getElementById('materialSel');
+    var materialUnits = {{ material_unit_map|default({})|tojson }};
     function sync() {
         var opt = unitSel.options[unitSel.selectedIndex];
-        hint.textContent = (opt && parseInt(opt.value, 10)) ? ('按' + opt.text + '录入，自动折算基本单位') : '';
+        hint.textContent = (opt && parseInt(opt.value, 10))
+            ? ('按' + opt.text + '录入；选择换算单位时自动折算基本单位')
+            : '默认按物料基本单位收货，可按需选择换算单位';
     }
-    if (unitSel) { unitSel.addEventListener('change', sync); sync(); }
+    function applyDefaultUnit() {
+        if (!unitSel || !materialSel) return;
+        var name = materialUnits[Number(materialSel.value || 0)] || '';
+        var target = name && Array.from(unitSel.options).find(function (opt) { return opt.text === name; });
+        if (target) unitSel.value = target.value;
+        sync();
+    }
+    if (unitSel) {
+        unitSel.addEventListener('change', sync);
+        if (materialSel) materialSel.addEventListener('change', applyDefaultUnit);
+        applyDefaultUnit();
+    }
 })();
 </script>
 {% endblock %}

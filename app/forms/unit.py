@@ -6,6 +6,26 @@ from wtforms.validators import DataRequired, Length, NumberRange, Optional
 ZERO_CHOICE = (0, '-- 无 --')
 
 
+def fill_unit_name_choices(form, current=None) -> None:
+    """按单位档案填充「单位名称」下拉。
+
+    数据库存的是单位名称快照，因此下拉值也用名称；
+    - 只列启用单位，新增默认「个」（没有则取第一项）；
+    - 历史数据里不在单位档案的单位追加为兼容项，避免编辑旧档案时被迫改值；
+    - 传入的 current 为档案当前单位（新增时传 None）。
+    """
+    from app.models.unit import Unit
+
+    units = Unit.query.filter_by(is_active=True).order_by(Unit.code, Unit.id).all()
+    choices = [(u.name, '%s（%s）' % (u.name, u.code)) for u in units]
+    existing = {name for name, _ in choices}
+    if current and current not in existing:
+        choices.append((current, '%s（历史单位）' % current))
+    form.unit.choices = choices
+    if not form.unit.data and choices:
+        form.unit.data = '个' if '个' in existing else choices[0][0]
+
+
 def fill_unit_conversion_choices(form) -> None:
     """运行时填充：物料/换算单位下拉（避免模块导入期查库）。"""
     from app.models.material import Material

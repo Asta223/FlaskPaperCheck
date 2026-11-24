@@ -73,6 +73,8 @@ class SalesOrderItem(SoftDeleteMixin, db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True,
                            comment='关联产品档案（可空）')
     product_name = db.Column(db.String(128), nullable=False, comment='产品名称快照')
+    unit_name = db.Column(db.String(32), nullable=False, default='',
+                          comment='订购单位快照（产品档案单位）')
     quantity = db.Column(db.Integer, nullable=False, default=1, comment='订购数量 >0')
     unit_price = db.Column(db.Numeric(12, 2), nullable=False, default=0, comment='单价（服务端计算金额）')
     amount = db.Column(db.Numeric(12, 2), nullable=False, default=0, comment='金额=数量*单价')

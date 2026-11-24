@@ -3,10 +3,13 @@
 
 用法：python scripts/generate_ui_preview.py
 产出：docs/ui-preview.html（工作台）、docs/ui-preview-order-list.html（工单列表）、
-      docs/ui-preview-board.html（进度看板）
+      docs/ui-preview-board.html（进度看板）、docs/ui-preview-sales-order-form.html（销售订单）、
+      docs/ui-preview-delivery-form.html（发货单）、docs/ui-preview-product-form.html（产品档案）、
+      docs/ui-preview-material-form.html（物料档案）
 """
 from pathlib import Path
 import base64
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +49,10 @@ def main():
         ('/', 'docs/ui-preview.html'),
         ('/production/orders', 'docs/ui-preview-order-list.html'),
         ('/production/board', 'docs/ui-preview-board.html'),
+        ('/sales/orders/new', 'docs/ui-preview-sales-order-form.html'),
+        ('/sales/deliveries/new', 'docs/ui-preview-delivery-form.html'),
+        ('/production/products', 'docs/ui-preview-product-form.html'),
+        ('/material/new', 'docs/ui-preview-material-form.html'),
     ]
     for url, output in pages:
         response = client.get(url)
@@ -56,8 +63,8 @@ def main():
         )
         html = html.replace(
             '<link href="/static/vendor/bootstrap-icons.min.css" rel="stylesheet">', '')
-        html = html.replace(
-            '<link href="/static/app.css" rel="stylesheet">', '')
+        html = re.sub(r'<link href="/static/app\.css[^\"]*" rel="stylesheet">', '', html)
+        html = '\n'.join(line.rstrip() for line in html.splitlines()) + '\n'
         (ROOT / output).write_text(html, encoding='utf-8')
         print('%s: %d bytes (HTTP %d)' % (output, len(html), response.status_code))
 

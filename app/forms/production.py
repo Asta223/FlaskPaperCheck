@@ -37,7 +37,7 @@ class ProductForm(FlaskForm):
         DataRequired(message='请输入产品名称'), Length(max=128),
     ])
     spec = StringField('规格型号', validators=[Optional(), Length(max=128)])
-    unit = StringField('单位', validators=[DataRequired(message='请输入单位'), Length(max=16)])
+    unit = SelectField('单位', coerce=str, validators=[DataRequired(message='请选择单位')])
     remark = StringField('备注', validators=[Optional(), Length(max=255)])
     submit = SubmitField('保存')
 
@@ -156,7 +156,7 @@ def fill_route_choices(form) -> None:
 def fill_product_choices(form) -> None:
     """运行时填充：产品档案下拉（仅启用且未删除的产品）。
 
-    同时把 id→名称的精确映射挂到表单上，供工单页 JS 自动带出名称快照，
+    同时把 id→名称/单位的精确映射挂到表单上，供工单页 JS 自动带出名称快照与单位提示，
     避免从下拉文本用正则抠名称（产品名含空格/括号时会解析错）。
     """
     from app.models.production import Product
@@ -168,6 +168,7 @@ def fill_product_choices(form) -> None:
         for p in products
     ]
     form.product_name_map = {p.id: p.name for p in products}
+    form.product_unit_map = {p.id: p.unit for p in products}
 
 
 def fill_customer_choices(form) -> None:

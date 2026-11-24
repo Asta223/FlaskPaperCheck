@@ -23,8 +23,9 @@
             </div>
             <div class="col-md-3">
                 {{ form.unit.label(class="form-label") }}
-                {{ form.unit(class="form-control") }}
+                {{ form.unit(class="form-select") }}
                 {% for err in form.unit.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                <div class="form-text">取自单位档案，需要新单位请先到计量单位维护</div>
             </div>
             <div class="col-md-6">
                 {{ form.storage_location.label(class="form-label") }}

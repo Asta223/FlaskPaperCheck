@@ -35,7 +35,7 @@ def test_order_create_amount_and_edit(app_ctx, client):
             'csrf_token': token, 'customer_id': '0', 'customer_name': '测试客户',
             'order_date': '2026-11-23', 'delivery_date': '2026-11-30',
             'product_ids': str(p.id), 'qty_%d' % p.id: '10',
-            'price_%d' % p.id: '12.50', 'remark': '',
+            'unit_name_%d' % p.id: '个', 'price_%d' % p.id: '12.50', 'remark': '',
         }, follow_redirects=True)
         assert resp.status_code == 200
         order = SalesOrder.query.filter_by(order_no=SalesOrder.query.first().order_no).first()
@@ -45,6 +45,7 @@ def test_order_create_amount_and_edit(app_ctx, client):
         assert abs(float(order.total_amount) - 125.00) < 0.01
         assert len(order.items) == 1
         assert order.items[0].product_name == '测试产品'
+        assert order.items[0].unit_name == '个'
         assert abs(float(order.items[0].amount) - 125.00) < 0.01
 
         # 编辑改数量与单价
@@ -53,12 +54,46 @@ def test_order_create_amount_and_edit(app_ctx, client):
             'csrf_token': token2, 'customer_id': '0', 'customer_name': '测试客户2',
             'order_date': '2026-11-23', 'delivery_date': '2026-12-01',
             'product_ids': str(p.id), 'qty_%d' % p.id: '4',
-            'price_%d' % p.id: '20', 'remark': '改',
+            'unit_name_%d' % p.id: '个', 'price_%d' % p.id: '20', 'remark': '改',
         }, follow_redirects=True)
         assert resp2.status_code == 200
         db.session.refresh(order)
         assert order.customer_name == '测试客户2'
         assert abs(float(order.total_amount) - 80.00) < 0.01
+
+
+def test_order_form_shows_unit_and_keeps_snapshot(app_ctx, client):
+    """销售订单编辑页显示单位列，并保留历史单位快照而非被产品当前单位覆盖。"""
+    with app_ctx.app_context():
+        p = Product(code='SPRUNIT01', name='单位快照产品', unit='盒')
+        order = SalesOrder(order_no='SO-UNIT-001', customer_name='单位客户',
+                           status='pending', total_amount=12, created_by=1)
+        db.session.add_all([p, order]); db.session.flush()
+        db.session.add(SalesOrderItem(
+            order=order, product_id=p.id, product_name=p.name,
+            unit_name='箱', quantity=12, unit_price=1, amount=12, shipped_qty=0))
+        db.session.commit()
+        login(client, 'admin', 'admin123')
+
+        html = client.get('/sales/orders/%d/edit' % order.id).get_data(as_text=True)
+
+        assert '订单明细（产品 / 数量 / 单位 / 单价）' in html
+        assert '<th style="width:10%">单位</th>' in html
+        assert 'name="unit_name_%d"' % p.id in html
+        assert 'value="箱"' in html, '历史单位快照应保留，不应回填产品当前单位「盒」'
+
+
+def test_delivery_form_defaults_unit_from_material(app_ctx, client):
+    """发货单按物料/产品基本单位自动选中单位，不再停留「无」。"""
+    with app_ctx.app_context():
+        login(client, 'admin', 'admin123')
+        html = client.get('/sales/deliveries/new').get_data(as_text=True)
+
+        assert 'id="materialSel"' in html
+        assert 'id="unitSel"' in html
+        assert 'var materialUnits = {' in html
+        assert 'var productUnits = {' in html
+        assert '默认按物料/产品基本单位发货' in html
 
 
 def test_delivery_confirm_deducts_stock(app_ctx, client):

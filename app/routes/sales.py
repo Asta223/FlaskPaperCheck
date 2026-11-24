@@ -39,17 +39,18 @@ def _save_order_items(order) -> str:
             return '所选产品不存在或已停用'
         qty = request.form.get('qty_%d' % pid, type=int)
         price = request.form.get('price_%d' % pid, type=float)
+        unit_name = (request.form.get('unit_name_%d' % pid) or '').strip() or product.unit or ''
         if not qty or qty <= 0:
             return '产品「%s」的订购数量必须大于 0' % product.name
         if price is None or price < 0:
             return '产品「%s」的单价必须大于等于 0' % product.name
         amount = round(qty * price, 2)
-        picked.append((pid, product.name, qty, price, amount))
+        picked.append((pid, product.name, unit_name, qty, price, amount))
     SalesOrderItem.query.filter_by(order_id=order.id).delete(synchronize_session=False)
     db.session.add_all([
         SalesOrderItem(order_id=order.id, product_id=pid, product_name=name,
-                       quantity=qty, unit_price=price, amount=amt)
-        for pid, name, qty, price, amt in picked
+                       unit_name=unit_name, quantity=qty, unit_price=price, amount=amt)
+        for pid, name, unit_name, qty, price, amt in picked
     ])
     db.session.expire(order, ['items'])
     order.refresh_total()
@@ -191,13 +192,21 @@ def delivery_new():
     form = DeliveryNoteForm()
     fill_order_choices(form)
     fill_delivery_choices(form)
+    materials = Material.query.filter_by(is_active=True).order_by(Material.code).all()
+    products = Product.query.filter_by(is_active=True).order_by(Product.code).all()
+    form_context = {
+        'form': form, 'delivery': None,
+        'materials': materials, 'products': products,
+        'material_unit_map': {m.id: m.unit or '' for m in materials},
+        'product_unit_map': {p.id: p.unit or '' for p in products},
+    }
     if request.method == 'GET':
         if not form.delivery_date.data:
             form.delivery_date.data = today()
-        return render_template('sales/delivery_form.html', form=form, delivery=None)
+        return render_template('sales/delivery_form.html', **form_context)
     if not form.validate_on_submit():
         flash('发货单表单校验失败，请检查输入', 'danger')
-        return render_template('sales/delivery_form.html', form=form, delivery=None)
+        return render_template('sales/delivery_form.html', **form_context)
     order = db.session.get(SalesOrder, form.sales_order_id.data) if form.sales_order_id.data else None
     delivery = DeliveryNote(
         delivery_no=create_delivery_no(),
@@ -211,7 +220,7 @@ def delivery_new():
         qty = request.form.get('quantity', type=int)
         if not qty or qty <= 0:
             flash('发货数量必须为正整数', 'danger')
-            return render_template('sales/delivery_form.html', form=form, delivery=None)
+            return render_template('sales/delivery_form.html', **form_context)
         material = db.session.get(Material, form.material_id.data)
         product = db.session.get(Product, form.product_id.data) if form.product_id.data else None
         unit = db.session.get(Unit, form.unit_id.data) if form.unit_id.data else None
@@ -223,7 +232,7 @@ def delivery_new():
                 base_qty = qty
         except UnitConversionError as exc:
             flash(str(exc), 'danger')
-            return render_template('sales/delivery_form.html', form=form, delivery=None)
+            return render_template('sales/delivery_form.html', **form_context)
         item = DeliveryNoteItem(
             delivery=delivery, product_id=product.id if product else None,
             product_name=product.name if product else (material.name if material else ''),

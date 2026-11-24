@@ -17,18 +17,18 @@ STATUS_LABELS = {'pending': '待开始', 'in_progress': '进行中',
                  'completed': '已完成', 'accepted': '已验收'}
 
 
-def _make_order(status, remark, due_date=None):
+def _make_order(status, remark, due_date=None, priority='normal'):
     n = WorkOrder.query.count() + 1
     o = WorkOrder(order_no='WO20251122%03d' % n, product_name='看板测试产品',
                   quantity=1, created_by=1, status=status, remark=remark,
-                  due_date=due_date)
+                  due_date=due_date, priority=priority)
     db.session.add(o)
     db.session.commit()
     return o
 
 
 def test_board_chart_counts_match_visible_orders(client):
-    """左栏按交期分组的堆叠柱：各组工单数与看板可见工单一致。"""
+    """左栏按交期分组的并列柱：各组工单数与看板可见工单一致。"""
     from datetime import date
     login(client, 'admin', 'admin123')
     _make_order('pending', '待开始备注', date(2026, 12, 1))
@@ -36,17 +36,66 @@ def test_board_chart_counts_match_visible_orders(client):
 
     html = client.get('/production/board').get_data(as_text=True)
 
-    # 交期 12-01 一根柱，含 2 单（两状态各 1 段）
+    # 交期 12-01 一个分组，含 2 单（两状态各 1 根并列小柱）
     assert 'data-due="2026-12-01" data-total="2"' in html
     assert 'data-status="pending" data-count="1"' in html
     assert 'data-status="in_progress" data-count="1"' in html
-    # 顶部是按交期的堆叠柱状图，纵轴为数量，含图例
+    # 顶部是按交期的并列柱状图，纵轴为数量，含图例
     assert '交期工单分布' in html
     assert '横轴为交期，纵轴为工单数量' in html
     assert 'board-column-plot' in html
     assert 'board-column-legend' in html
     # 备注直接显示在对应卡片上，短文本无需截断
     assert '备注：进行中备注：关注物料齐套' in html
+
+
+def test_board_due_chart_uses_side_by_side_bars(client):
+    """左栏不再堆叠：每个交期分组固定四根并列小柱，0 单状态保留空位。"""
+    from datetime import date
+    login(client, 'admin', 'admin123')
+    _make_order('pending', '并列柱测试', date(2026, 12, 2))
+
+    html = client.get('/production/board').get_data(as_text=True)
+
+    assert 'board-column-bars' in html
+    assert 'board-column-bar ' in html
+    assert 'board-column-stack' not in html
+    assert '同一交期内四状态并列显示' in html
+    assert '单状态最大' in html
+    for status in STATUSES:
+        assert 'data-status="%s" data-count="' % status in html
+
+
+def test_board_due_yaxis_ticks_ascend_from_bottom(client):
+    """纵轴刻度从上到下递降，视觉上自下而上由 0 递增，与柱体高度方向一致。"""
+    login(client, 'admin', 'admin123')
+
+    html = client.get('/production/board').get_data(as_text=True)
+    match = re.search(r'<div class="board-column-yaxis">(.*?)</div>', html, re.S)
+    assert match, '未找到交期图纵轴刻度'
+    ticks = [int(value) for value in re.findall(r'<span>(\d+)</span>', match.group(1))]
+    assert ticks, '纵轴刻度不应为空'
+    assert ticks == sorted(ticks, reverse=True), '纵轴刻度应从顶部最大值向下递减到底部 0'
+    assert ticks[-1] == 0, '纵轴底部刻度应为 0'
+
+
+def test_board_priority_badge_has_distinct_colors(client):
+    """看板优先级徽章按高/普通/低分色，CSS 定义对应字体颜色。"""
+    from pathlib import Path
+    login(client, 'admin', 'admin123')
+    _make_order('pending', '高优先级测试', priority='high')
+    _make_order('pending', '低优先级测试', priority='low')
+
+    html = client.get('/production/board').get_data(as_text=True)
+    for level in ('high', 'normal', 'low'):
+        assert 'priority-badge--%s' % level in html, '看板缺少 %s 优先级徽章样式' % level
+
+    css = (Path(__file__).resolve().parents[1] / 'app/static/app.css').read_text(encoding='utf-8')
+    for cls in ('.priority-badge--high', '.priority-badge--normal', '.priority-badge--low',
+                '.priority-text--high', '.priority-text--normal', '.priority-text--low'):
+        assert cls in css, '缺少优先级分色样式: %s' % cls
+    for token in ('--priority-high', '--priority-normal', '--priority-low'):
+        assert token in css, '缺少优先级颜色 token: %s' % token
 
 
 def test_board_long_remark_truncated_with_full_title(client):
@@ -173,14 +222,14 @@ def test_board_pie_zero_count_status_keeps_legend_but_no_sector(client):
 
 
 def test_board_pie_counts_match_bar_counts(client):
-    """饼图与交期堆叠柱取自同一份 base_order_query 结果，数量逐状态一致。"""
+    """饼图与交期并列柱取自同一份 base_order_query 结果，数量逐状态一致。"""
     from datetime import date
     login(client, 'admin', 'admin123')
     for i, status in enumerate(('pending', 'in_progress', 'in_progress', 'completed')):
         _make_order(status, '同源校验', date(2026, 12, 1 + i % 2))
 
     html = client.get('/production/board').get_data(as_text=True)
-    # 新柱状图同一状态可能分布在多根交期柱上，按状态累加所有分段
+    # 并列柱同一状态可能分布在多个交期分组上，按状态累加所有小柱
     bar_counts = {status: 0 for status in STATUSES}
     for status, count in re.findall(r'data-status="(\w+)" data-count="(\d+)"', html):
         bar_counts[status] += int(count)

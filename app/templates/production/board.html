@@ -20,7 +20,7 @@
                     {% if due_chart %}
                         <div class="board-column-chart">
                             <div class="board-column-yaxis">
-                                {% for tick in due_ticks %}<span>{{ tick }}</span>{% endfor %}
+                                {% for tick in due_ticks|reverse %}<span>{{ tick }}</span>{% endfor %}
                             </div>
                             <div class="board-column-viewport">
                             <div class="board-column-plot">
@@ -30,12 +30,12 @@
                                 {% for group in due_chart %}
                                     <div class="board-column" title="{{ group.full_label }}：共 {{ group.total }} 单"
                                          data-due="{{ group.full_label }}" data-total="{{ group.total }}">
-                                        <div class="board-column-stack">
-                                            {% for seg in group.segments if seg.count %}
-                                                <div class="board-column-seg {{ seg.bar_class }}"
-                                                     data-status="{{ seg.status }}" data-count="{{ seg.count }}"
-                                                     title="{{ seg.label }} {{ seg.count }} 单"
-                                                     style="height: {{ seg.height }}%;"></div>
+                                        <div class="board-column-bars">
+                                            {% for bar in group.bars %}
+                                                <div class="board-column-bar {{ bar.bar_class }}{% if not bar.count %} board-column-bar--empty{% endif %}"
+                                                     data-status="{{ bar.status }}" data-count="{{ bar.count }}"
+                                                     title="{{ bar.label }} {{ bar.count }} 单"
+                                                     style="height: {{ bar.height }}%;"></div>
                                             {% endfor %}
                                         </div>
                                         <div class="board-column-label">{{ group.label }}</div>
@@ -49,7 +49,7 @@
                                 <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--{{ status }}"></i>{{ label }}</span>
                             {% endfor %}
                         </div>
-                        <div class="small text-muted mt-2">横轴为交期，纵轴为工单数量（最大 {{ due_max }} 单）；每根柱按状态分色堆叠，无交期工单归入「未设交期」。</div>
+                        <div class="small text-muted mt-2">横轴为交期，纵轴为工单数量（单状态最大 {{ due_max }} 单）；同一交期内四状态并列显示，数量为 0 保留空位，无交期工单归入「未设交期」。</div>
                     {% else %}
                         <div class="board-pie-empty">暂无工单，有数据后自动展示交期分布</div>
                     {% endif %}
@@ -102,7 +102,7 @@
                         <div class="border rounded p-2 mb-2 bg-white{% if ps.overdue or ps.warning %} border-danger{% endif %}">
                             <a href="{{ url_for('production.order_detail', order_id=order.id) }}" class="fw-bold d-block">{{ order.order_no }}</a>
                             <div class="small">{{ order.product_name }} × {{ order.quantity }}
-                                <span class="badge bg-light text-dark border ms-1" title="优先级">{{ priority_labels.get(pcode, pcode) }}</span>
+                                <span class="badge priority-badge priority-badge--{{ pcode }} ms-1" title="优先级">{{ priority_labels.get(pcode, pcode) }}</span>
                             </div>
                             <div class="small text-muted">负责人：{{ order.leader.display_name() if order.leader else '-' }}{% if order.due_date %} · 交期 {{ order.due_date | fmt_date }}{% endif %}</div>
                             {% if order.remark %}

@@ -145,7 +145,7 @@ def material_edit(material_id):
     """编辑物料。"""
     material = db.get_or_404(Material, material_id)
     form = MaterialForm(obj=material)
-    fill_material_choices(form)
+    fill_material_choices(form, material.unit)
     if form.validate_on_submit():
         exist = Material.query.filter(Material.code == form.code.data.strip(),
                                       Material.id != material.id).first()

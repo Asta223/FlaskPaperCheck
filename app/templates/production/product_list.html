@@ -34,8 +34,9 @@
                         </div>
                         <div class="col-md-4">
                             {{ form.unit.label(class="form-label") }}
-                            {{ form.unit(class="form-control", placeholder="个") }}
+                            {{ form.unit(class="form-select") }}
                             {% for err in form.unit.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                            <div class="form-text">取自单位档案，需要新单位请先到计量单位维护</div>
                         </div>
                         <div class="col-12">
                             {{ form.remark.label(class="form-label") }}

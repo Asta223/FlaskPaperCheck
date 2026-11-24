@@ -44,6 +44,17 @@
     --board-pie-success: #198754;
     --board-pie-dark: #212529;
 
+    /* 工单优先级：高/普通/低三档字体与底色，徽章和纯文本共用 */
+    --priority-high: #c9362b;
+    --priority-high-bg: #fff2f0;
+    --priority-high-border: #f6c9c3;
+    --priority-normal: #3457d5;
+    --priority-normal-bg: #eef2ff;
+    --priority-normal-border: #c9d4ff;
+    --priority-low: #2f7d3a;
+    --priority-low-bg: #eef8f0;
+    --priority-low-border: #c4e3ca;
+
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -330,6 +341,16 @@ a:hover { color: var(--factory-brand-dark); }
 .empty-cell { color: var(--factory-muted); }
 .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 
+/* ---------- 工单优先级分色 ---------- */
+.priority-badge { font-weight: 600; }
+.priority-badge--high, .priority-text--high { color: var(--priority-high); }
+.priority-badge--normal, .priority-text--normal { color: var(--priority-normal); }
+.priority-badge--low, .priority-text--low { color: var(--priority-low); }
+.priority-badge--high { background: var(--priority-high-bg); border: 1px solid var(--priority-high-border); }
+.priority-badge--normal { background: var(--priority-normal-bg); border: 1px solid var(--priority-normal-border); }
+.priority-badge--low { background: var(--priority-low-bg); border: 1px solid var(--priority-low-border); }
+.priority-text--high, .priority-text--normal, .priority-text--low { font-weight: 600; }
+
 /* ---------- 表单校验 ---------- */
 .form-control:focus, .form-select:focus {
     border-color: var(--factory-brand);
@@ -366,7 +387,7 @@ a:hover { color: var(--factory-brand-dark); }
 }
 .board-chart-title .bi { color: var(--factory-brand); }
 
-/* 交期堆叠柱状图：纵轴刻度 + 网格线 + 自底向上堆叠的柱体 */
+/* 交期并列柱状图：纵轴刻度 + 网格线 + 同一日期下四状态并排细柱 */
 .board-column-chart { display: flex; gap: 8px; }
 .board-column-yaxis {
     flex: 0 0 34px; height: 210px;
@@ -375,7 +396,7 @@ a:hover { color: var(--factory-brand-dark); }
     font-size: 11px; color: var(--factory-muted); font-variant-numeric: tabular-nums;
     padding-bottom: 2px;
 }
-.board-column-viewport { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 18px; }
+.board-column-viewport { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 20px; }
 .board-column-plot {
     position: relative; height: 210px; min-width: 100%;
     border-left: 1px solid var(--factory-border);
@@ -390,19 +411,20 @@ a:hover { color: var(--factory-brand-dark); }
 }
 .board-column {
     position: relative; z-index: 1;
-    flex: 1 1 0; min-width: 30px; max-width: 64px;
+    flex: 1 1 0; min-width: 40px; max-width: 68px;
     height: 100%;
     display: flex; flex-direction: column; justify-content: flex-end;
 }
-.board-column-stack {
-    display: flex; flex-direction: column-reverse;
-    width: 100%; height: 100%;
+.board-column-bars {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 3px; width: 100%; height: 100%;
 }
-.board-column-seg {
-    width: 100%; min-height: 1px;
-    border-top: 1px solid rgba(255, 255, 255, .45);
+.board-column-bar {
+    flex: 1 1 0; min-width: 5px; max-width: 12px;
+    border-radius: 3px 3px 0 0;
 }
-.board-column-stack .board-column-seg:last-child { border-radius: 3px 3px 0 0; }
+.board-column-bar:not(.board-column-bar--empty) { min-height: 2px; }
+.board-column-bar--empty { visibility: hidden; }
 .board-column-label {
     position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
     margin-top: 6px; white-space: nowrap;
@@ -473,146 +495,146 @@ a:hover { color: var(--factory-brand-dark); }
     @page { size: A4; margin: 15mm; }
 }
 </style>
-    
-    <link href="/static/app.css?v=1795455207" rel="stylesheet">
-    
+
+
+
 </head>
 <body class="bg-light">
 
-    
-    
-    
-        
-    
-        
-            
-                
-            
-                
-            
-        
-    
-        
-            
-                
-            
-                
-            
-        
-    
-        
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-        
-    
-        
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-                    
-                    
-                
-            
-        
-    
-        
-            
-                
-            
-        
-    
-        
-            
-                
-            
-                
-            
-                
-            
-        
-    
-        
-            
-                
-            
-                
-            
-        
-    
-        
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-                
-            
-        
-    
-        
-            
-                
-            
-                
-            
-        
-    
-        
-            
-                
-            
-        
-    
-        
-    
-        
-            
-                
-            
-                
-            
-                
-            
-                
-            
-        
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <!-- 顶部栏：与侧栏同色，左侧导航区连成一体 -->
     <nav class="navbar navbar-light factory-topbar fixed-top flex-md-nowrap p-0" style="height:60px;">
         <div class="d-flex align-items-center w-100">
@@ -621,13 +643,13 @@ a:hover { color: var(--factory-brand-dark); }
                     aria-controls="mobileSidebar" aria-label="打开菜单">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            
+
                 <div class="topbar-breadcrumb ms-2">
                     <a href="/"><i class="bi bi-house-door"></i> 首页</a>
                     <span class="sep">/</span><span>生产管理</span>
                     <span class="sep">/</span><span class="current">进度看板</span>
                 </div>
-            
+
         </div>
         <div class="navbar-nav flex-row ms-auto pe-3 align-items-center">
             <a class="nav-link position-relative px-3" href="/chat/" title="站内消息">
@@ -656,7 +678,7 @@ a:hover { color: var(--factory-brand-dark); }
                 <div class="sidebar-brand">
                     <a href="/"><i class="bi bi-building-gear"></i> 工厂管理系统</a>
                 </div>
-                
+
 
 <div class="menu-search-box mb-2">
     <div class="input-group input-group-sm">
@@ -671,18 +693,18 @@ a:hover { color: var(--factory-brand-dark); }
          id="menuSearchEmpty" aria-live="polite">未找到相关页面</div>
 </div>
 <ul class="nav flex-column js-menu-list" id="menuList">
-    
-        
+
+
             <li class="nav-item menu-search-item" data-menu-name="工作台">
                 <a class="nav-link "
                    href="/">
                     <i class="bi bi-speedometer2"></i> 工作台
                 </a>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="销售管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-2"
@@ -693,24 +715,24 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-2">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="销售订单">
                                 <a class="nav-link py-1 "
                                    href="/sales/orders">销售订单</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="发货单">
                                 <a class="nav-link py-1 "
                                    href="/sales/deliveries">发货单</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="采购管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-3"
@@ -721,24 +743,24 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-3">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="采购订单">
                                 <a class="nav-link py-1 "
                                    href="/purchase/orders">采购订单</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="收货单">
                                 <a class="nav-link py-1 "
                                    href="/purchase/receipts">收货单</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="物料仓库">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-4"
@@ -749,64 +771,64 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-4">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="物料分类">
                                 <a class="nav-link py-1 "
                                    href="/material/categories">物料分类</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="物料档案">
                                 <a class="nav-link py-1 "
                                    href="/material/list">物料档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="单位档案">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/units">单位档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="仓库档案">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/warehouses">仓库档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="供应商档案">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/suppliers">供应商档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="出入库单据">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/docs">出入库单据</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="库存查询">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/inventory">库存查询</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="库存流水">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/ledger">库存流水</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="盘点单">
                                 <a class="nav-link py-1 "
                                    href="/stockops/takings">盘点单</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="调拨单">
                                 <a class="nav-link py-1 "
                                    href="/stockops/transfers">调拨单</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="生产管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-5"
@@ -817,49 +839,49 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-5">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="产品档案">
                                 <a class="nav-link py-1 "
                                    href="/production/products">产品档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="客户档案">
                                 <a class="nav-link py-1 "
                                    href="/production/customers">客户档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="工序档案">
                                 <a class="nav-link py-1 "
                                    href="/production/processes">工序档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="工艺路线">
                                 <a class="nav-link py-1 "
                                    href="/production/process-routes">工艺路线</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="不良原因">
                                 <a class="nav-link py-1 "
                                    href="/production/defect-reasons">不良原因</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="生产工单">
                                 <a class="nav-link py-1 "
                                    href="/production/orders">生产工单</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="进度看板">
                                 <a class="nav-link py-1 active fw-bold"
                                    href="/production/board">进度看板</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="质量管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-6"
@@ -870,19 +892,19 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-6">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="质检单">
                                 <a class="nav-link py-1 "
                                    href="/quality/inspections">质检单</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="成本核算">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-7"
@@ -893,29 +915,29 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-7">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="成本参数">
                                 <a class="nav-link py-1 "
                                    href="/cost/config">成本参数</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="成本重算">
                                 <a class="nav-link py-1 "
                                    href="/cost/calculate">成本重算</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="成本记录">
                                 <a class="nav-link py-1 "
                                    href="/cost/records">成本记录</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="组织人事">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-8"
@@ -926,24 +948,24 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-8">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="部门管理">
                                 <a class="nav-link py-1 "
                                    href="/hr/departments">部门管理</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="人员管理">
                                 <a class="nav-link py-1 "
                                    href="/hr/employees">人员管理</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="考勤管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-9"
@@ -954,44 +976,44 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-9">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="考勤打卡">
                                 <a class="nav-link py-1 "
                                    href="/attendance/clock">考勤打卡</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="打卡记录">
                                 <a class="nav-link py-1 "
                                    href="/attendance/records">打卡记录</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="月度统计">
                                 <a class="nav-link py-1 "
                                    href="/attendance/monthly">月度统计</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="请假申请">
                                 <a class="nav-link py-1 "
                                    href="/attendance/leave/new">请假申请</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="我的请假">
                                 <a class="nav-link py-1 "
                                    href="/attendance/leave/list">我的请假</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="待我审批">
                                 <a class="nav-link py-1 "
                                    href="/attendance/leave/approvals">待我审批</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="薪资管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-10"
@@ -1002,24 +1024,24 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-10">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="薪资档案">
                                 <a class="nav-link py-1 "
                                    href="/payroll/profiles">薪资档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="月度薪资">
                                 <a class="nav-link py-1 "
                                    href="/payroll/records">月度薪资</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="文件管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-11"
@@ -1030,28 +1052,28 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-11">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="文件资料">
                                 <a class="nav-link py-1 "
                                    href="/files/">文件资料</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
+
+
+
             <li class="nav-item menu-search-item" data-menu-name="站内聊天">
                 <a class="nav-link "
                    href="/chat/">
                     <i class="bi bi-chat-dots"></i> 站内聊天
                 </a>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="系统管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="main-menu-group-13"
@@ -1062,32 +1084,32 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="main-menu-group-13">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="角色权限">
                                 <a class="nav-link py-1 "
                                    href="/rbac/roles">角色权限</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="权限点总览">
                                 <a class="nav-link py-1 "
                                    href="/rbac/permissions">权限点总览</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="操作日志">
                                 <a class="nav-link py-1 "
                                    href="/system/logs">操作日志</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="回收站">
                                 <a class="nav-link py-1 "
                                    href="/system/recycle">回收站</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
+
+
 </ul>
             </nav>
 
@@ -1101,7 +1123,7 @@ a:hover { color: var(--factory-brand-dark); }
                     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
                 </div>
                 <div class="offcanvas-body p-0 pt-3">
-                    
+
 
 <div class="menu-search-box mb-2">
     <div class="input-group input-group-sm">
@@ -1109,25 +1131,25 @@ a:hover { color: var(--factory-brand-dark); }
         <input type="text"  class="form-control js-menu-search"
                placeholder="查询页面名称" autocomplete="off" aria-label="查询页面名称">
         <button class="btn btn-outline-secondary js-menu-search-clear" type="button"
-                
+
                 title="清空查询" aria-label="清空查询"><i class="bi bi-x"></i></button>
     </div>
     <div class="small text-muted mt-2 d-none js-menu-search-empty"
           aria-live="polite">未找到相关页面</div>
 </div>
 <ul class="nav flex-column js-menu-list" >
-    
-        
+
+
             <li class="nav-item menu-search-item" data-menu-name="工作台">
                 <a class="nav-link "
                    href="/">
                     <i class="bi bi-speedometer2"></i> 工作台
                 </a>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="销售管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-2"
@@ -1138,24 +1160,24 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-2">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="销售订单">
                                 <a class="nav-link py-1 "
                                    href="/sales/orders">销售订单</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="发货单">
                                 <a class="nav-link py-1 "
                                    href="/sales/deliveries">发货单</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="采购管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-3"
@@ -1166,24 +1188,24 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-3">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="采购订单">
                                 <a class="nav-link py-1 "
                                    href="/purchase/orders">采购订单</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="收货单">
                                 <a class="nav-link py-1 "
                                    href="/purchase/receipts">收货单</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="物料仓库">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-4"
@@ -1194,64 +1216,64 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-4">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="物料分类">
                                 <a class="nav-link py-1 "
                                    href="/material/categories">物料分类</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="物料档案">
                                 <a class="nav-link py-1 "
                                    href="/material/list">物料档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="单位档案">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/units">单位档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="仓库档案">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/warehouses">仓库档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="供应商档案">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/suppliers">供应商档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="出入库单据">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/docs">出入库单据</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="库存查询">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/inventory">库存查询</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="库存流水">
                                 <a class="nav-link py-1 "
                                    href="/warehouse/ledger">库存流水</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="盘点单">
                                 <a class="nav-link py-1 "
                                    href="/stockops/takings">盘点单</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="调拨单">
                                 <a class="nav-link py-1 "
                                    href="/stockops/transfers">调拨单</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="生产管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-5"
@@ -1262,49 +1284,49 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-5">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="产品档案">
                                 <a class="nav-link py-1 "
                                    href="/production/products">产品档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="客户档案">
                                 <a class="nav-link py-1 "
                                    href="/production/customers">客户档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="工序档案">
                                 <a class="nav-link py-1 "
                                    href="/production/processes">工序档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="工艺路线">
                                 <a class="nav-link py-1 "
                                    href="/production/process-routes">工艺路线</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="不良原因">
                                 <a class="nav-link py-1 "
                                    href="/production/defect-reasons">不良原因</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="生产工单">
                                 <a class="nav-link py-1 "
                                    href="/production/orders">生产工单</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="进度看板">
                                 <a class="nav-link py-1 active fw-bold"
                                    href="/production/board">进度看板</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="质量管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-6"
@@ -1315,19 +1337,19 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-6">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="质检单">
                                 <a class="nav-link py-1 "
                                    href="/quality/inspections">质检单</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="成本核算">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-7"
@@ -1338,29 +1360,29 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-7">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="成本参数">
                                 <a class="nav-link py-1 "
                                    href="/cost/config">成本参数</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="成本重算">
                                 <a class="nav-link py-1 "
                                    href="/cost/calculate">成本重算</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="成本记录">
                                 <a class="nav-link py-1 "
                                    href="/cost/records">成本记录</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="组织人事">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-8"
@@ -1371,24 +1393,24 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-8">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="部门管理">
                                 <a class="nav-link py-1 "
                                    href="/hr/departments">部门管理</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="人员管理">
                                 <a class="nav-link py-1 "
                                    href="/hr/employees">人员管理</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="考勤管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-9"
@@ -1399,44 +1421,44 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-9">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="考勤打卡">
                                 <a class="nav-link py-1 "
                                    href="/attendance/clock">考勤打卡</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="打卡记录">
                                 <a class="nav-link py-1 "
                                    href="/attendance/records">打卡记录</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="月度统计">
                                 <a class="nav-link py-1 "
                                    href="/attendance/monthly">月度统计</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="请假申请">
                                 <a class="nav-link py-1 "
                                    href="/attendance/leave/new">请假申请</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="我的请假">
                                 <a class="nav-link py-1 "
                                    href="/attendance/leave/list">我的请假</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="待我审批">
                                 <a class="nav-link py-1 "
                                    href="/attendance/leave/approvals">待我审批</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="薪资管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-10"
@@ -1447,24 +1469,24 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-10">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="薪资档案">
                                 <a class="nav-link py-1 "
                                    href="/payroll/profiles">薪资档案</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="月度薪资">
                                 <a class="nav-link py-1 "
                                    href="/payroll/records">月度薪资</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="文件管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-11"
@@ -1475,28 +1497,28 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-11">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="文件资料">
                                 <a class="nav-link py-1 "
                                    href="/files/">文件资料</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
-        
+
+
+
             <li class="nav-item menu-search-item" data-menu-name="站内聊天">
                 <a class="nav-link "
                    href="/chat/">
                     <i class="bi bi-chat-dots"></i> 站内聊天
                 </a>
             </li>
-        
-    
-        
-            
+
+
+
+
             <li class="nav-item js-menu-group" data-menu-name="系统管理">
                 <a class="nav-link text-muted fw-bold small pt-3 group-toggle d-flex justify-content-between align-items-center js-group-toggle"
                    href="javascript:void(0)" data-collapse-target="mobile-menu-group-13"
@@ -1507,32 +1529,32 @@ a:hover { color: var(--factory-brand-dark); }
                 </a>
                 <div class="collapse show" id="mobile-menu-group-13">
                     <ul class="nav flex-column ms-3">
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="角色权限">
                                 <a class="nav-link py-1 "
                                    href="/rbac/roles">角色权限</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="权限点总览">
                                 <a class="nav-link py-1 "
                                    href="/rbac/permissions">权限点总览</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="操作日志">
                                 <a class="nav-link py-1 "
                                    href="/system/logs">操作日志</a>
                             </li>
-                        
+
                             <li class="nav-item menu-search-item" data-menu-name="回收站">
                                 <a class="nav-link py-1 "
                                    href="/system/recycle">回收站</a>
                             </li>
-                        
+
                     </ul>
                 </div>
             </li>
-        
-    
+
+
 </ul>
                 </div>
             </div>
@@ -1540,15 +1562,15 @@ a:hover { color: var(--factory-brand-dark); }
 
             <!-- 主内容区 -->
             <main class="col-md-10 ms-sm-auto content px-4 py-3">
-                
-    
 
-                
+
+
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0">进度看板</h4>
-    
+
         <a class="btn btn-primary" href="/production/orders/new"><i class="bi bi-plus-lg"></i> 新建工单</a>
-    
+
 </div>
 <div class="card shadow-sm mb-3">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -1560,101 +1582,127 @@ a:hover { color: var(--factory-brand-dark); }
             <div class="col-lg-7">
                 <div class="board-chart-block">
                     <div class="board-chart-title"><i class="bi bi-bar-chart-line"></i> 交期工单分布</div>
-                    
+
                         <div class="board-column-chart">
                             <div class="board-column-yaxis">
-                                <span>0</span><span>1</span><span>2</span><span>3</span><span>5</span>
+                                <span>2</span><span>1</span><span>0</span>
                             </div>
                             <div class="board-column-viewport">
                             <div class="board-column-plot">
-                                
+
                                     <div class="board-column-gridline" style="bottom: 0.0%;"></div>
-                                
-                                    <div class="board-column-gridline" style="bottom: 20.0%;"></div>
-                                
-                                    <div class="board-column-gridline" style="bottom: 40.0%;"></div>
-                                
-                                    <div class="board-column-gridline" style="bottom: 60.0%;"></div>
-                                
+
+                                    <div class="board-column-gridline" style="bottom: 50.0%;"></div>
+
                                     <div class="board-column-gridline" style="bottom: 100.0%;"></div>
-                                
-                                
+
+
                                     <div class="board-column" title="2026-11-28：共 5 单"
                                          data-due="2026-11-28" data-total="5">
-                                        <div class="board-column-stack">
-                                            
-                                                <div class="board-column-seg bg-secondary"
+                                        <div class="board-column-bars">
+
+                                                <div class="board-column-bar bg-secondary"
                                                      data-status="pending" data-count="1"
                                                      title="待开始 1 单"
-                                                     style="height: 20.0%;"></div>
-                                            
-                                                <div class="board-column-seg bg-primary"
+                                                     style="height: 50.0%;"></div>
+
+                                                <div class="board-column-bar bg-primary"
                                                      data-status="in_progress" data-count="2"
                                                      title="进行中 2 单"
-                                                     style="height: 40.0%;"></div>
-                                            
-                                                <div class="board-column-seg bg-success"
+                                                     style="height: 100.0%;"></div>
+
+                                                <div class="board-column-bar bg-success"
                                                      data-status="completed" data-count="1"
                                                      title="已完成 1 单"
-                                                     style="height: 20.0%;"></div>
-                                            
-                                                <div class="board-column-seg bg-dark"
+                                                     style="height: 50.0%;"></div>
+
+                                                <div class="board-column-bar bg-dark"
                                                      data-status="accepted" data-count="1"
                                                      title="已验收 1 单"
-                                                     style="height: 20.0%;"></div>
-                                            
+                                                     style="height: 50.0%;"></div>
+
                                         </div>
                                         <div class="board-column-label">11-28</div>
                                     </div>
-                                
+
                                     <div class="board-column" title="2026-12-01：共 1 单"
                                          data-due="2026-12-01" data-total="1">
-                                        <div class="board-column-stack">
-                                            
-                                                <div class="board-column-seg bg-primary"
+                                        <div class="board-column-bars">
+
+                                                <div class="board-column-bar bg-secondary board-column-bar--empty"
+                                                     data-status="pending" data-count="0"
+                                                     title="待开始 0 单"
+                                                     style="height: 0.0%;"></div>
+
+                                                <div class="board-column-bar bg-primary"
                                                      data-status="in_progress" data-count="1"
                                                      title="进行中 1 单"
-                                                     style="height: 20.0%;"></div>
-                                            
+                                                     style="height: 50.0%;"></div>
+
+                                                <div class="board-column-bar bg-success board-column-bar--empty"
+                                                     data-status="completed" data-count="0"
+                                                     title="已完成 0 单"
+                                                     style="height: 0.0%;"></div>
+
+                                                <div class="board-column-bar bg-dark board-column-bar--empty"
+                                                     data-status="accepted" data-count="0"
+                                                     title="已验收 0 单"
+                                                     style="height: 0.0%;"></div>
+
                                         </div>
                                         <div class="board-column-label">12-01</div>
                                     </div>
-                                
+
                                     <div class="board-column" title="未设置交期的工单：共 1 单"
                                          data-due="未设置交期的工单" data-total="1">
-                                        <div class="board-column-stack">
-                                            
-                                                <div class="board-column-seg bg-secondary"
+                                        <div class="board-column-bars">
+
+                                                <div class="board-column-bar bg-secondary"
                                                      data-status="pending" data-count="1"
                                                      title="待开始 1 单"
-                                                     style="height: 20.0%;"></div>
-                                            
+                                                     style="height: 50.0%;"></div>
+
+                                                <div class="board-column-bar bg-primary board-column-bar--empty"
+                                                     data-status="in_progress" data-count="0"
+                                                     title="进行中 0 单"
+                                                     style="height: 0.0%;"></div>
+
+                                                <div class="board-column-bar bg-success board-column-bar--empty"
+                                                     data-status="completed" data-count="0"
+                                                     title="已完成 0 单"
+                                                     style="height: 0.0%;"></div>
+
+                                                <div class="board-column-bar bg-dark board-column-bar--empty"
+                                                     data-status="accepted" data-count="0"
+                                                     title="已验收 0 单"
+                                                     style="height: 0.0%;"></div>
+
                                         </div>
                                         <div class="board-column-label">未设交期</div>
                                     </div>
-                                
+
                             </div>
                             </div>
                         </div>
                         <div class="board-column-legend">
-                            
+
                                 <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--pending"></i>待开始</span>
-                            
+
                                 <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--in_progress"></i>进行中</span>
-                            
+
                                 <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--completed"></i>已完成</span>
-                            
+
                                 <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--accepted"></i>已验收</span>
-                            
+
                         </div>
-                        <div class="small text-muted mt-2">横轴为交期，纵轴为工单数量（最大 5 单）；每根柱按状态分色堆叠，无交期工单归入「未设交期」。</div>
-                    
+                        <div class="small text-muted mt-2">横轴为交期，纵轴为工单数量（单状态最大 2 单）；同一交期内四状态并列显示，数量为 0 保留空位，无交期工单归入「未设交期」。</div>
+
                 </div>
             </div>
             <div class="col-lg-5">
                 <div class="board-chart-block h-100">
                     <div class="board-chart-title"><i class="bi bi-pie-chart"></i> 状态占比</div>
-                    
+
                         <div class="board-pie-layout">
                             <div class="board-pie" role="img" aria-label="工单状态占比饼图，共 7 单"
                                  style="background: conic-gradient(var(--board-pie-secondary) 0.0% 28.6%, var(--board-pie-primary) 28.6% 71.4%, var(--board-pie-success) 71.4% 85.7%, var(--board-pie-dark) 85.7% 100.0%);">
@@ -1664,46 +1712,46 @@ a:hover { color: var(--factory-brand-dark); }
                                 </div>
                             </div>
                             <ul class="board-pie-legend list-unstyled mb-0">
-                                
+
                                     <li class="board-pie-legend-item">
                                         <span class="board-pie-dot board-pie-dot--pending"></span>
                                         <span class="board-pie-legend-label">待开始</span>
                                         <span class="board-pie-legend-count">2 单</span>
                                         <span class="board-pie-legend-percent">28.6%</span>
                                     </li>
-                                
+
                                     <li class="board-pie-legend-item">
                                         <span class="board-pie-dot board-pie-dot--in_progress"></span>
                                         <span class="board-pie-legend-label">进行中</span>
                                         <span class="board-pie-legend-count">3 单</span>
                                         <span class="board-pie-legend-percent">42.8%</span>
                                     </li>
-                                
+
                                     <li class="board-pie-legend-item">
                                         <span class="board-pie-dot board-pie-dot--completed"></span>
                                         <span class="board-pie-legend-label">已完成</span>
                                         <span class="board-pie-legend-count">1 单</span>
                                         <span class="board-pie-legend-percent">14.3%</span>
                                     </li>
-                                
+
                                     <li class="board-pie-legend-item">
                                         <span class="board-pie-dot board-pie-dot--accepted"></span>
                                         <span class="board-pie-legend-label">已验收</span>
                                         <span class="board-pie-legend-count">1 单</span>
                                         <span class="board-pie-legend-percent">14.3%</span>
                                     </li>
-                                
+
                             </ul>
                         </div>
-                    
+
                 </div>
             </div>
         </div>
     </div>
 </div>
 <div class="row g-3">
-    
-    
+
+
         <div class="col-md-3">
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-white d-flex justify-content-between">
@@ -1711,45 +1759,45 @@ a:hover { color: var(--factory-brand-dark); }
                     <span class="badge bg-secondary">2</span>
                 </div>
                 <div class="card-body p-2">
-                    
-                        
-                        
+
+
+
                         <div class="border rounded p-2 mb-2 bg-white">
                             <a href="/production/orders/6" class="fw-bold d-block">WO-TEST-005</a>
                             <div class="small">传感器底座 × 150
-                                <span class="badge bg-light text-dark border ms-1" title="优先级">普通</span>
+                                <span class="badge priority-badge priority-badge--normal ms-1" title="优先级">普通</span>
                             </div>
                             <div class="small text-muted">负责人：张主管 · 交期 2026-11-28</div>
-                            
+
                                 <div class="small text-muted mt-1" title="测试数据工单">
                                     <i class="bi bi-chat-left-text"></i> 备注：测试数据工单
                                 </div>
-                            
-                            
-                            
+
+
+
                         </div>
-                    
-                        
-                        
+
+
+
                         <div class="border rounded p-2 mb-2 bg-white">
                             <a href="/production/orders/1" class="fw-bold d-block">WO20250101001</a>
                             <div class="small">示例产品A × 100
-                                <span class="badge bg-light text-dark border ms-1" title="优先级">普通</span>
+                                <span class="badge priority-badge priority-badge--normal ms-1" title="优先级">普通</span>
                             </div>
                             <div class="small text-muted">负责人：张主管</div>
-                            
+
                                 <div class="small text-muted mt-1" title="种子数据示例工单">
                                     <i class="bi bi-chat-left-text"></i> 备注：种子数据示例工单
                                 </div>
-                            
-                            
-                            
+
+
+
                         </div>
-                    
+
                 </div>
             </div>
         </div>
-    
+
         <div class="col-md-3">
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-white d-flex justify-content-between">
@@ -1757,78 +1805,78 @@ a:hover { color: var(--factory-brand-dark); }
                     <span class="badge bg-primary">3</span>
                 </div>
                 <div class="card-body p-2">
-                    
-                        
-                        
+
+
+
                         <div class="border rounded p-2 mb-2 bg-white border-danger">
                             <a href="/production/orders/10" class="fw-bold d-block">WO20261122001</a>
                             <div class="small">音乐盒 × 10000
-                                <span class="badge bg-light text-dark border ms-1" title="优先级">高</span>
+                                <span class="badge priority-badge priority-badge--high ms-1" title="优先级">高</span>
                             </div>
                             <div class="small text-muted">负责人：系统管理员 · 交期 2026-12-01</div>
-                            
+
                                 <div class="small text-muted mt-1" title="test remark">
                                     <i class="bi bi-chat-left-text"></i> 备注：test remark
                                 </div>
-                            
-                            
+
+
                                 <div class="small mt-1">
                                     计划开工：2026-11-22
-                                     · 已过 1 个工作日
+                                     · 已过 2 个工作日
                                     <span class="badge bg-secondary ms-1" title="人工指定">人工</span>
                                 </div>
-                            
-                            
+
+
                                 <div class="mt-1"><span class="badge bg-warning text-dark">开工预警</span></div>
-                            
+
                         </div>
-                    
-                        
-                        
+
+
+
                         <div class="border rounded p-2 mb-2 bg-white border-danger">
                             <a href="/production/orders/3" class="fw-bold d-block">WO-TEST-002</a>
                             <div class="small">控制盒外壳 × 300
-                                <span class="badge bg-light text-dark border ms-1" title="优先级">普通</span>
+                                <span class="badge priority-badge priority-badge--normal ms-1" title="优先级">普通</span>
                             </div>
                             <div class="small text-muted">负责人：张主管 · 交期 2026-11-28</div>
-                            
+
                                 <div class="small text-muted mt-1" title="测试数据工单">
                                     <i class="bi bi-chat-left-text"></i> 备注：测试数据工单
                                 </div>
-                            
-                            
+
+
                                 <div class="small mt-1">
                                     计划开工：2026-03-11
-                                     · 已过 184 个工作日
-                                    
+                                     · 已过 185 个工作日
+
                                 </div>
-                            
-                            
+
+
                                 <div class="mt-1"><span class="badge bg-warning text-dark">开工预警</span></div>
-                            
+
                         </div>
-                    
-                        
-                        
+
+
+
                         <div class="border rounded p-2 mb-2 bg-white">
                             <a href="/production/orders/2" class="fw-bold d-block">WO-TEST-001</a>
                             <div class="small">精密支架 × 500
-                                <span class="badge bg-light text-dark border ms-1" title="优先级">普通</span>
+                                <span class="badge priority-badge priority-badge--normal ms-1" title="优先级">普通</span>
                             </div>
                             <div class="small text-muted">负责人：张主管 · 交期 2026-11-28</div>
-                            
+
                                 <div class="small text-muted mt-1" title="测试数据工单">
                                     <i class="bi bi-chat-left-text"></i> 备注：测试数据工单
                                 </div>
-                            
-                            
-                            
+
+
+
                         </div>
-                    
+
                 </div>
             </div>
         </div>
-    
+
         <div class="col-md-3">
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-white d-flex justify-content-between">
@@ -1836,28 +1884,28 @@ a:hover { color: var(--factory-brand-dark); }
                     <span class="badge bg-success">1</span>
                 </div>
                 <div class="card-body p-2">
-                    
-                        
-                        
+
+
+
                         <div class="border rounded p-2 mb-2 bg-white">
                             <a href="/production/orders/4" class="fw-bold d-block">WO-TEST-003</a>
                             <div class="small">连接器组件 × 1000
-                                <span class="badge bg-light text-dark border ms-1" title="优先级">普通</span>
+                                <span class="badge priority-badge priority-badge--normal ms-1" title="优先级">普通</span>
                             </div>
                             <div class="small text-muted">负责人：张主管 · 交期 2026-11-28</div>
-                            
+
                                 <div class="small text-muted mt-1" title="测试数据工单">
                                     <i class="bi bi-chat-left-text"></i> 备注：测试数据工单
                                 </div>
-                            
-                            
-                            
+
+
+
                         </div>
-                    
+
                 </div>
             </div>
         </div>
-    
+
         <div class="col-md-3">
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-white d-flex justify-content-between">
@@ -1865,28 +1913,28 @@ a:hover { color: var(--factory-brand-dark); }
                     <span class="badge bg-dark">1</span>
                 </div>
                 <div class="card-body p-2">
-                    
-                        
-                        
+
+
+
                         <div class="border rounded p-2 mb-2 bg-white">
                             <a href="/production/orders/5" class="fw-bold d-block">WO-TEST-004</a>
                             <div class="small">包装套件 × 2000
-                                <span class="badge bg-light text-dark border ms-1" title="优先级">普通</span>
+                                <span class="badge priority-badge priority-badge--normal ms-1" title="优先级">普通</span>
                             </div>
                             <div class="small text-muted">负责人：张主管 · 交期 2026-11-28</div>
-                            
+
                                 <div class="small text-muted mt-1" title="测试数据工单">
                                     <i class="bi bi-chat-left-text"></i> 备注：测试数据工单
                                 </div>
-                            
-                            
-                            
+
+
+
                         </div>
-                    
+
                 </div>
             </div>
         </div>
-    
+
 </div>
 
             </main>

@@ -29,6 +29,17 @@
     --board-pie-success: #198754;
     --board-pie-dark: #212529;
 
+    /* 工单优先级：高/普通/低三档字体与底色，徽章和纯文本共用 */
+    --priority-high: #c9362b;
+    --priority-high-bg: #fff2f0;
+    --priority-high-border: #f6c9c3;
+    --priority-normal: #3457d5;
+    --priority-normal-bg: #eef2ff;
+    --priority-normal-border: #c9d4ff;
+    --priority-low: #2f7d3a;
+    --priority-low-bg: #eef8f0;
+    --priority-low-border: #c4e3ca;
+
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -315,6 +326,16 @@ a:hover { color: var(--factory-brand-dark); }
 .empty-cell { color: var(--factory-muted); }
 .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 
+/* ---------- 工单优先级分色 ---------- */
+.priority-badge { font-weight: 600; }
+.priority-badge--high, .priority-text--high { color: var(--priority-high); }
+.priority-badge--normal, .priority-text--normal { color: var(--priority-normal); }
+.priority-badge--low, .priority-text--low { color: var(--priority-low); }
+.priority-badge--high { background: var(--priority-high-bg); border: 1px solid var(--priority-high-border); }
+.priority-badge--normal { background: var(--priority-normal-bg); border: 1px solid var(--priority-normal-border); }
+.priority-badge--low { background: var(--priority-low-bg); border: 1px solid var(--priority-low-border); }
+.priority-text--high, .priority-text--normal, .priority-text--low { font-weight: 600; }
+
 /* ---------- 表单校验 ---------- */
 .form-control:focus, .form-select:focus {
     border-color: var(--factory-brand);
@@ -351,7 +372,7 @@ a:hover { color: var(--factory-brand-dark); }
 }
 .board-chart-title .bi { color: var(--factory-brand); }
 
-/* 交期堆叠柱状图：纵轴刻度 + 网格线 + 自底向上堆叠的柱体 */
+/* 交期并列柱状图：纵轴刻度 + 网格线 + 同一日期下四状态并排细柱 */
 .board-column-chart { display: flex; gap: 8px; }
 .board-column-yaxis {
     flex: 0 0 34px; height: 210px;
@@ -360,7 +381,7 @@ a:hover { color: var(--factory-brand-dark); }
     font-size: 11px; color: var(--factory-muted); font-variant-numeric: tabular-nums;
     padding-bottom: 2px;
 }
-.board-column-viewport { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 18px; }
+.board-column-viewport { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 20px; }
 .board-column-plot {
     position: relative; height: 210px; min-width: 100%;
     border-left: 1px solid var(--factory-border);
@@ -375,19 +396,20 @@ a:hover { color: var(--factory-brand-dark); }
 }
 .board-column {
     position: relative; z-index: 1;
-    flex: 1 1 0; min-width: 30px; max-width: 64px;
+    flex: 1 1 0; min-width: 40px; max-width: 68px;
     height: 100%;
     display: flex; flex-direction: column; justify-content: flex-end;
 }
-.board-column-stack {
-    display: flex; flex-direction: column-reverse;
-    width: 100%; height: 100%;
+.board-column-bars {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 3px; width: 100%; height: 100%;
 }
-.board-column-seg {
-    width: 100%; min-height: 1px;
-    border-top: 1px solid rgba(255, 255, 255, .45);
+.board-column-bar {
+    flex: 1 1 0; min-width: 5px; max-width: 12px;
+    border-radius: 3px 3px 0 0;
 }
-.board-column-stack .board-column-seg:last-child { border-radius: 3px 3px 0 0; }
+.board-column-bar:not(.board-column-bar--empty) { min-height: 2px; }
+.board-column-bar--empty { visibility: hidden; }
 .board-column-label {
     position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
     margin-top: 6px; white-space: nowrap;

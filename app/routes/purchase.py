@@ -39,16 +39,17 @@ def _save_order_items(order) -> str:
             return '所选物料不存在或已停用'
         qty = request.form.get('qty_%d' % mid, type=int)
         price = request.form.get('price_%d' % mid, type=float)
+        unit_name = (request.form.get('unit_name_%d' % mid) or '').strip() or material.unit or ''
         if not qty or qty <= 0:
             return '物料「%s」的订购数量必须大于 0' % material.name
         if price is None or price < 0:
             return '物料「%s」的单价必须大于等于 0' % material.name
-        picked.append((mid, material.name, qty, price, round(qty * price, 2)))
+        picked.append((mid, material.name, unit_name, qty, price, round(qty * price, 2)))
     PurchaseOrderItem.query.filter_by(order_id=order.id).delete(synchronize_session=False)
     db.session.add_all([
         PurchaseOrderItem(order_id=order.id, material_id=mid, material_name=name,
-                          quantity=qty, unit_price=price, amount=amt)
-        for mid, name, qty, price, amt in picked
+                          unit_name=unit_name, quantity=qty, unit_price=price, amount=amt)
+        for mid, name, unit_name, qty, price, amt in picked
     ])
     db.session.expire(order, ['items'])
     order.refresh_total()
@@ -188,12 +189,18 @@ def receipt_new():
     form = PurchaseReceiptForm()
     fill_purchase_order_choices(form)
     fill_receipt_choices(form)
+    materials = Material.query.filter_by(is_active=True).order_by(Material.code).all()
+    form_context = {
+        'form': form, 'receipt': None,
+        'materials': materials,
+        'material_unit_map': {m.id: m.unit or '' for m in materials},
+    }
     if request.method == 'GET':
         form.receipt_date.data = form.receipt_date.data or today()
-        return render_template('purchase/receipt_form.html', form=form, receipt=None)
+        return render_template('purchase/receipt_form.html', **form_context)
     if not form.validate_on_submit():
         flash('收货单表单校验失败，请检查输入', 'danger')
-        return render_template('purchase/receipt_form.html', form=form, receipt=None)
+        return render_template('purchase/receipt_form.html', **form_context)
     order = db.session.get(PurchaseOrder, form.purchase_order_id.data) if form.purchase_order_id.data else None
     receipt = PurchaseReceipt(
         receipt_no=create_receipt_no(),
@@ -206,7 +213,7 @@ def receipt_new():
         qty = request.form.get('quantity', type=int)
         if not qty or qty <= 0:
             flash('收货数量必须为正整数', 'danger')
-            return render_template('purchase/receipt_form.html', form=form, receipt=None)
+            return render_template('purchase/receipt_form.html', **form_context)
         material = db.session.get(Material, form.material_id.data)
         unit = db.session.get(Unit, form.unit_id.data) if form.unit_id.data else None
         _conv = None
@@ -217,7 +224,7 @@ def receipt_new():
                 base_qty = qty
         except UnitConversionError as exc:
             flash(str(exc), 'danger')
-            return render_template('purchase/receipt_form.html', form=form, receipt=None)
+            return render_template('purchase/receipt_form.html', **form_context)
         db.session.add(PurchaseReceiptItem(
             receipt=receipt, material_id=material.id, material_name=material.name,
             quantity=base_qty, unit_id=unit.id if unit else None,

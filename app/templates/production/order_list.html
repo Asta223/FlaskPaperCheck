@@ -35,7 +35,7 @@
                         <td><a href="{{ url_for('production.order_detail', order_id=order.id) }}">{{ order.order_no }}</a></td>
                         <td>
                             {{ order.product_name }}
-                            <span class="badge bg-light text-dark border ms-1" title="优先级">{{ priority_labels.get(pcode, pcode) }}</span>
+                            <span class="badge priority-badge priority-badge--{{ pcode }} ms-1" title="优先级">{{ priority_labels.get(pcode, pcode) }}</span>
                         </td>
                         <td>{{ order.quantity }}</td>
                         <td>{{ order.leader.display_name() if order.leader else '-' }}</td>

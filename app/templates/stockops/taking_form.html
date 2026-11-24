@@ -27,8 +27,9 @@
         <div class="table-responsive">
         <table class="table table-sm align-middle mb-0" id="itemTable">
             <thead class="table-light"><tr>
-                <th style="width:45%">物料</th><th class="num" style="width:20%">账面数量</th>
-                <th class="num" style="width:20%">实盘数量</th><th class="no-print" style="width:5%"></th>
+                <th style="width:38%">物料</th><th style="width:10%">单位</th>
+                <th class="num" style="width:18%">账面数量</th>
+                <th class="num" style="width:18%">实盘数量</th><th class="no-print" style="width:5%"></th>
             </tr></thead>
             <tbody id="itemBody">
             {% for row in rows %}
@@ -40,6 +41,7 @@
                         {% endfor %}
                         </select>
                     </td>
+                    <td class="text-muted js-unit">{{ unit_map.get(row.material_id|int, '') }}</td>
                     <td class="num text-muted">{{ book_map.get(row.material_id|int, 0) }}</td>
                     <td><input name="item_actual_qty" class="form-control form-control-sm" type="number" min="0" value="{{ row.actual_qty }}"></td>
                     <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-row" title="删除此行">×</button></td>
@@ -54,6 +56,7 @@
                         {% endfor %}
                         </select>
                     </td>
+                    <td class="text-muted js-unit">{{ m.unit }}</td>
                     <td class="num text-muted">{{ book_map.get(m.id, 0) }}</td>
                     <td><input name="item_actual_qty" class="form-control form-control-sm" type="number" min="0" value="0"></td>
                     <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-row" title="删除此行">×</button></td>
@@ -63,7 +66,7 @@
             </tbody>
         </table>
         </div>
-        <div class="form-text">账面数量保存时按所选仓库当前库存读取，确认盘点时再次以当前库存为准；差异 = 实盘 − 账面。</div>
+        <div class="form-text">数量均按物料基本单位；账面数量保存时按所选仓库当前库存读取，确认盘点时再次以当前库存为准；差异 = 实盘 − 账面。</div>
     </div>
     <div class="col-12">
         <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
@@ -76,21 +79,34 @@
 (function () {
     var body = document.getElementById('itemBody');
     var add = document.getElementById('addRow');
-    var options = {% for m in materials %}'<option value="{{ m.id }}">{{ (m.code ~ " " ~ m.name)|e }}</option>'{% if not loop.last %}+{% endif %}{% endfor %};
+    var options = {% for m in materials %}'<option value="{{ m.id }}" data-unit="{{ m.unit }}">{{ (m.code ~ " " ~ m.name)|e }}</option>'{% if not loop.last %}+{% endif %}{% endfor %};
+    function syncUnit(select) {
+        var row = select.closest('tr');
+        if (!row) return;
+        var opt = select.options[select.selectedIndex];
+        var cell = row.querySelector('.js-unit');
+        if (cell) cell.textContent = opt ? (opt.getAttribute('data-unit') || '') : '';
+    }
     if (add && body) {
         add.addEventListener('click', function () {
             var tr = document.createElement('tr');
             tr.className = 'js-row';
             tr.innerHTML = '<td><select name="item_material_ids" class="form-select form-select-sm">' + options + '</select></td>' +
+                '<td class="text-muted js-unit"></td>' +
                 '<td class="num text-muted">0</td>' +
                 '<td><input name="item_actual_qty" class="form-control form-control-sm" type="number" min="0" value="0"></td>' +
                 '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger js-remove-row" title="删除此行">×</button></td>';
             body.appendChild(tr);
+            syncUnit(tr.querySelector('select[name="item_material_ids"]'));
+        });
+        body.addEventListener('change', function (e) {
+            if (e.target && e.target.name === 'item_material_ids') syncUnit(e.target);
         });
         body.addEventListener('click', function (e) {
             var btn = e.target.closest('.js-remove-row');
             if (btn && body.querySelectorAll('.js-row').length > 1) btn.closest('tr').remove();
         });
+        body.querySelectorAll('select[name="item_material_ids"]').forEach(syncUnit);
     }
 })();
 </script>

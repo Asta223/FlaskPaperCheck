@@ -50,6 +50,11 @@
                 {% for err in form.quantity.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
             </div>
             <div class="col-md-3">
+                <label class="form-label">单位</label>
+                <input type="text" class="form-control bg-light" id="orderUnit" value="" readonly title="取自产品档案的计量单位">
+                <div class="form-text">选择产品后自动带出</div>
+            </div>
+            <div class="col-md-3">
                 {{ form.due_date.label(class="form-label") }}
                 {{ form.due_date(class="form-control", type="date") }}
                 {% for err in form.due_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
@@ -101,6 +106,7 @@
     const productSel = document.getElementById('product_id');
     const nameInput = document.getElementById('product_name');
     const nameHint = document.getElementById('productNameHint');
+    const unitInput = document.getElementById('orderUnit');
     const routeSel = document.getElementById('route_id');
     const customerSel = document.getElementById('customer_id');
     const customerInput = document.getElementById('customer_name');
@@ -109,6 +115,7 @@
     const routeMap = {{ route_product_map|default({})|tojson }};
     // 后端传入的 id→精确名称映射，避免从下拉文本正则抠名字（名称含空格/括号会解析错）
     const productNames = {{ form.product_name_map|default({})|tojson }};
+    const productUnits = {{ form.product_unit_map|default({})|tojson }};
     const customerNames = {{ form.customer_name_map|default({})|tojson }};
 
     function applyProduct() {
@@ -125,6 +132,7 @@
                 if (nameHint) nameHint.innerHTML = '<i class="bi bi-info-circle"></i> 产品尚未建档时才需手工填写；建档后请选择产品档案以免同物多名';
             }
         }
+        if (unitInput) unitInput.value = (pid && productUnits[pid]) || '';
         if (routeSel) {
             Array.from(routeSel.options).forEach(function (opt) {
                 const rid = Number(opt.value);
