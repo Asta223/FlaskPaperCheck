@@ -4,6 +4,7 @@ from conftest import get_csrf, login
 
 from app import db
 from app.models.material import Material
+from app.models.partner import Customer
 from app.models.production import Product
 from app.models.sales import DeliveryNote, DeliveryNoteItem, SalesOrder, SalesOrderItem
 from app.models.warehouse import Inventory, Warehouse
@@ -81,6 +82,51 @@ def test_order_form_shows_unit_and_keeps_snapshot(app_ctx, client):
         assert '<th style="width:10%">单位</th>' in html
         assert 'name="unit_name_%d"' % p.id in html
         assert 'value="箱"' in html, '历史单位快照应保留，不应回填产品当前单位「盒」'
+
+
+def test_order_form_autofills_customer_name_from_archive(app_ctx, client):
+    """新建/编辑销售订单选择客户档案时，注入名称映射并由 JS 自动带出名称。"""
+    with app_ctx.app_context():
+        c = Customer(code='CUS-AUTO', name='圣诞礼品贸易公司')
+        db.session.add(c)
+        db.session.commit()
+        login(client, 'admin', 'admin123')
+
+        html = client.get('/sales/orders/new').get_data(as_text=True)
+        # id→精确名称映射从服务端注入（tojson 后中文为 \uXXXX）
+        assert 'var customerNames = {' in html
+        assert 'customer_name_map' in html or 'var customerNames' in html
+        import json
+        names = json.loads('{' + html.split('var customerNames = {', 1)[1].split('};', 1)[0] + '}')
+        assert str(c.id) in names
+        assert names[str(c.id)] == '圣诞礼品贸易公司'
+        # JS 在 change 与初始化时把名称写入输入框并置灰
+        assert 'custName.value = customerNames[cid]' in html
+        assert "custSel.addEventListener('change', syncCustomer)" in html
+        assert 'id="customerNameHint"' in html
+
+
+def test_order_create_uses_customer_archive_name(app_ctx, client):
+    """提交时即使客户名称框被绕过篡改，也以客户档案名称为准。"""
+    with app_ctx.app_context():
+        c = Customer(code='CUS-SNAP', name='档案正式名称')
+        db.session.add(c)
+        db.session.flush()
+        p = Product(code='SPCUS001', name='联动产品', unit='个')
+        db.session.add(p)
+        db.session.flush()
+        login(client, 'admin', 'admin123')
+        token = get_csrf(client, '/sales/orders/new')
+        resp = client.post('/sales/orders/new', data={
+            'csrf_token': token, 'customer_id': str(c.id), 'customer_name': '被篡改的名称',
+            'order_date': '2026-11-25', 'delivery_date': '2026-12-01',
+            'product_ids': str(p.id), 'qty_%d' % p.id: '1',
+            'unit_name_%d' % p.id: '个', 'price_%d' % p.id: '10', 'remark': '',
+        }, follow_redirects=True)
+        assert resp.status_code == 200
+        order = SalesOrder.query.order_by(SalesOrder.id.desc()).first()
+        assert order.customer_id == c.id
+        assert order.customer_name == '档案正式名称'
 
 
 def test_delivery_form_defaults_unit_from_material(app_ctx, client):

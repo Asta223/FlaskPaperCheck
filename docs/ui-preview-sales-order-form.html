@@ -1569,7 +1569,7 @@ a:hover { color: var(--factory-brand-dark); }
     <div class="col-md-6">
         <label class="form-label">客户档案</label>
         <select class="form-select" id="customer_id" name="customer_id"><option selected value="0">-- 无 --</option><option value="1">CUS001 圣诞礼品贸易公司</option><option value="2">CUS002 华东百货批发</option></select>
-        <div class="form-text">选择客户后自动带出名称；留空表示手工填写客户名称。</div>
+        <div class="form-text" id="customerNameHint">选择客户后自动带出名称；留空表示手工填写客户名称。</div>
     </div>
     <div class="col-md-6">
         <label class="form-label">客户名称</label>
@@ -1860,10 +1860,25 @@ a:hover { color: var(--factory-brand-dark); }
         syncUnit(tr);
     });
     body.querySelectorAll('.item-row').forEach(function (row) { bind(row); });
-    // 客户联动：选择客户档案置灰客户名称
+    // 客户联动：选择客户档案时自动带出名称并置灰，清空客户时允许手工填写
     var custSel = document.querySelector('[name="customer_id"]');
     var custName = document.querySelector('[name="customer_name"]');
-    function syncCustomer() { custName.readOnly = !!parseInt(custSel.value || '0', 10); }
+    var custHint = document.getElementById('customerNameHint');
+    var customerNames = {"1": "\u5723\u8bde\u793c\u54c1\u8d38\u6613\u516c\u53f8", "2": "\u534e\u4e1c\u767e\u8d27\u6279\u53d1"};
+    function syncCustomer() {
+        if (!custSel || !custName) return;
+        var cid = parseInt(custSel.value || '0', 10);
+        if (cid && customerNames[cid]) {
+            custName.value = customerNames[cid];
+            custName.readOnly = true;
+            custName.classList.add('bg-light');
+            if (custHint) custHint.innerHTML = '<i class="bi bi-check-circle"></i> 名称由客户档案自动带出，无需填写；如需自定义请先清除客户选择';
+        } else {
+            custName.readOnly = false;
+            custName.classList.remove('bg-light');
+            if (custHint) custHint.innerHTML = '选择客户后自动带出名称；留空表示手工填写客户名称。';
+        }
+    }
     if (custSel && custName) { custSel.addEventListener('change', syncCustomer); syncCustomer(); }
 })();
 </script>

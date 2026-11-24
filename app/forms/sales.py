@@ -8,10 +8,13 @@ ZERO_CHOICE = (0, '-- 无 --')
 
 def fill_customer_choices(form) -> None:
     from app.models.partner import Customer
+    customers = Customer.query.filter_by(is_active=True).order_by(Customer.code, Customer.id).all()
     form.customer_id.choices = [ZERO_CHOICE] + [
-        (c.id, '%s %s' % (c.code, c.name))
-        for c in Customer.query.filter_by(is_active=True).order_by(Customer.code).all()
+        (c.id, '%s %s' % (c.code, c.name)) for c in customers
     ]
+    # id→精确名称映射，供页面 JS 在选择客户档案时自动带出名称
+    # （不从下拉文本正则抠名字，避免客户名含空格/括号时解析错）。
+    form.customer_name_map = {c.id: c.name for c in customers}
 
 
 def fill_order_choices(form) -> None:
