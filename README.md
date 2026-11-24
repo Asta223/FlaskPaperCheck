@@ -343,7 +343,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 483 项，约 2 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 485 项，约 2 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -392,6 +392,6 @@ start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
 scripts/seed.py      # 种子数据（幂等）
 migrations/          # 单一线性 Alembic 迁移链，head=7a8b9c0d1e2f
-tests/               # pytest 套件（当前 483 项，含看板相关验证 25 项）
+tests/               # pytest 套件（当前 485 项，含看板相关验证 25 项）
 docs/                # PRD / 架构设计 / 类图与时序图
 ```

@@ -69,6 +69,15 @@ def test_receipt_form_defaults_unit_from_material(client):
     assert '默认按物料基本单位收货' in html
 
 
+def test_order_form_new_row_renames_immediately(client):
+    """新增明细行后立即按选中物料重编 name，避免占位名 0 提交报数量错误。"""
+    login(client, 'admin', 'admin123')
+    html = client.get('/purchase/orders/new').get_data(as_text=True)
+    handler = html.split("getElementById('addRow').addEventListener('click', function () {", 1)[1].split('});', 1)[0]
+    assert 'body.appendChild(tr)' in handler
+    assert 'renumber();' in handler, '新增行后必须立即 renumber，否则默认物料不触发 change 时 name 停留在 qty_0'
+
+
 def test_receipt_confirm_increases_stock(app_ctx, client):
     with app_ctx.app_context():
         m = Material(code='PM002', name='收货物料', unit='个', is_active=True)

@@ -101,6 +101,10 @@
             '<td><input type="number" name="price_0" class="form-control form-control-sm" step="0.01" min="0" value="0"></td>' +
             '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>';
         body.appendChild(tr); bind(tr); syncUnit(tr);
+        // 立即按当前选中的物料重编 name（默认选项可能无需 change 事件），
+        // 否则提交时 material_ids 是真实 id 而 qty/price/unit_name 仍是 0 占位名，
+        // 服务端按 qty_<id> 取不到值会误报「数量必须大于 0」。
+        renumber();
     });
     body.querySelectorAll('.item-row').forEach(bind);
     var sel = document.querySelector('[name="supplier_id"]');

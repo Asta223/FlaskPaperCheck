@@ -129,6 +129,17 @@ def test_order_create_uses_customer_archive_name(app_ctx, client):
         assert order.customer_name == '档案正式名称'
 
 
+def test_order_form_new_row_renames_immediately(app_ctx, client):
+    """新增明细行后立即按选中产品重编 name，避免占位名 0 提交报数量错误。"""
+    login(client, 'admin', 'admin123')
+    html = client.get('/sales/orders/new').get_data(as_text=True)
+    # 截取 addRow 的 click 处理函数体
+    handler = html.split("getElementById('addRow').addEventListener('click', function () {", 1)[1].split('});', 1)[0]
+    assert 'body.appendChild(tr)' in handler
+    assert 'renumber();' in handler, '新增行后必须立即 renumber，否则默认产品不触发 change 时 name 停留在 qty_0'
+    assert 'name="qty_0"' in handler, '占位名仍应存在，由 renumber 替换'
+
+
 def test_delivery_form_defaults_unit_from_material(app_ctx, client):
     """发货单按物料/产品基本单位自动选中单位，不再停留「无」。"""
     with app_ctx.app_context():
