@@ -1566,6 +1566,7 @@ a:hover { color: var(--factory-brand-dark); }
 <h4 class="mb-3">新建采购订单</h4>
 <form method="post" class="row g-3" id="orderForm">
 
+    <input type="hidden" name="items_format" value="row">
     <div class="col-md-6">
         <label class="form-label">供应商档案</label>
         <select class="form-select" id="supplier_id" name="supplier_id"><option selected value="0">-- 无 --</option><option value="1">SUP001 宏远五金厂</option><option value="2">SUP002 恒信包装材料</option></select>
@@ -1819,39 +1820,54 @@ a:hover { color: var(--factory-brand-dark); }
         }).join('');
     }
     function syncUnit(row) {
-        var sel = row.querySelector('select[name="material_ids"]');
+        var sel = row.querySelector('select[name^="material_id_"]');
         var opt = sel.options[sel.selectedIndex];
         var value = opt ? (opt.getAttribute('data-unit') || '') : '';
         var unitSel = row.querySelector('select[name^="unit_name_"]');
         if (unitSel) unitSel.innerHTML = unitOptionsHtml(value);
     }
+    // 每行凭唯一的 row_index 保存，不再用物料 id 当 name 后缀：
+    // 同一物料可有多行（不同单位/单价），旧口径会让同行字段互相覆盖、第二行丢失。
+    function nextRowIndex() {
+        var max = -1;
+        body.querySelectorAll('.item-row').forEach(function (row) {
+            var i = Number(row.dataset.rowIndex || -1);
+            if (i > max) max = i;
+        });
+        return max + 1;
+    }
     function renumber() {
         body.querySelectorAll('.item-row').forEach(function (row) {
-            var mid = row.querySelector('select[name="material_ids"]').value;
-            row.querySelector('input[name^="qty_"]').name = 'qty_' + mid;
-            row.querySelector('select[name^="unit_name_"]').name = 'unit_name_' + mid;
-            row.querySelector('input[name^="price_"]').name = 'price_' + mid;
+            var hidden = row.querySelector('input[name="row_index"]');
+            if (!hidden) {
+                hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'row_index';
+                row.appendChild(hidden);
+            }
+            hidden.value = row.dataset.rowIndex;
         });
     }
     function bind(row) {
         row.querySelector('.btn-remove').addEventListener('click', function () { row.remove(); renumber(); });
-        row.querySelector('select').addEventListener('change', function () { renumber(); syncUnit(row); });
+        row.querySelector('select').addEventListener('change', function () { syncUnit(row); renumber(); });
     }
     document.getElementById('addRow').addEventListener('click', function () {
+        var i = nextRowIndex();
         var tr = document.createElement('tr');
         tr.className = 'item-row';
-        tr.innerHTML = '<td><select name="material_ids" class="form-select form-select-sm">' + optionHtml() + '</select></td>' +
-            '<td><input type="number" name="qty_0" class="form-control form-control-sm" min="1" value="1"></td>' +
-            '<td><select name="unit_name_0" class="form-select form-select-sm"></select></td>' +
-            '<td><input type="number" name="price_0" class="form-control form-control-sm" step="0.01" min="0" value="0"></td>' +
+        tr.dataset.rowIndex = String(i);
+        tr.innerHTML = '<td><input type="hidden" name="row_index" value="' + i + '"><select name="material_id_' + i + '" class="form-select form-select-sm">' + optionHtml() + '</select></td>' +
+            '<td><input type="number" name="qty_' + i + '" class="form-control form-control-sm" min="1" value="1"></td>' +
+            '<td><select name="unit_name_' + i + '" class="form-select form-select-sm"></select></td>' +
+            '<td><input type="number" name="price_' + i + '" class="form-control form-control-sm" step="0.01" min="0" value="0"></td>' +
             '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>';
         body.appendChild(tr); bind(tr); syncUnit(tr);
-        // 立即按当前选中的物料重编 name（默认选项可能无需 change 事件），
-        // 否则提交时 material_ids 是真实 id 而 qty/price/unit_name 仍是 0 占位名，
-        // 服务端按 qty_<id> 取不到值会误报「数量必须大于 0」。
+        // 默认选项不会触发 change，新增行必须立即确认 row_index 已写入，
+        // 否则提交时该行无索引，服务端会整行漏掉。
         renumber();
     });
-    body.querySelectorAll('.item-row').forEach(bind);
+    body.querySelectorAll('.item-row').forEach(function (row) { bind(row); });
     var sel = document.querySelector('[name="supplier_id"]');
     var name = document.querySelector('[name="supplier_name"]');
     function sync() { name.readOnly = !!parseInt(sel.value || '0', 10); }

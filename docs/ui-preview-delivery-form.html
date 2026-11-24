@@ -1814,7 +1814,7 @@ a:hover { color: var(--factory-brand-dark); }
 <script>
 (function () {
     // 服务端注入：可选订单的未发明细（含 BOM 默认出库物料）、物料/产品/单位档案选项
-    var orderData = {"4": {"customer_name": "\u5723\u8bde\u793c\u54c1\u8d38\u6613\u516c\u53f8", "items": [{"item_id": 1, "material_id": 1, "ordered_qty": 1, "product_id": 1, "product_name": "\u5723\u8bde\u6811", "remaining_qty": 1, "shipped_qty": 0, "unit_name": "\u4e2a", "usage": 0.2}], "order_no": "SO202611250001"}};
+    var orderData = {"4": {"customer_name": "\u5723\u8bde\u793c\u54c1\u8d38\u6613\u516c\u53f8", "items": [{"item_id": 4, "material_id": 1, "ordered_qty": 1, "product_id": 1, "product_name": "\u5723\u8bde\u6811", "remaining_qty": 1, "shipped_qty": 0, "unit_name": "\u4e2a", "usage": 0.2}], "order_no": "SO202611250001"}};
     var materialOptions = [{"id": 1, "label": "M0001 \u5185\u516d\u89d2\u87ba\u4e1d", "unit": "\u76d2"}, {"id": 2, "label": "M0002 \u8f74\u627f", "unit": "\u4e2a"}, {"id": 3, "label": "M0003 \u7eb8\u7bb1", "unit": "\u4e2a"}, {"id": 10, "label": "M0004 \u7535\u963b", "unit": "\u4e2a"}, {"id": 11, "label": "M0005 \u7535\u5bb9", "unit": "\u4e2a"}, {"id": 12, "label": "M0006 PCB\u677f", "unit": "\u5757"}, {"id": 13, "label": "M0007 \u87ba\u4e1d\u5200", "unit": "\u628a"}, {"id": 14, "label": "M0008 \u80f6\u5e26", "unit": "\u5377"}, {"id": 15, "label": "M0009 \u6ce1\u6cab\u57ab", "unit": "\u7247"}];
     var productOptions = [{"id": 1, "label": "PRD001 \u5723\u8bde\u6811", "unit": "\u4e2a"}];
     var unitOptions = [{"id": 2, "name": "\u76d2"}, {"id": 3, "name": "\u7bb1"}, {"id": 4, "name": "\u5343\u514b"}, {"id": 5, "name": "\u7c73"}, {"id": 1, "name": "\u4e2a"}];

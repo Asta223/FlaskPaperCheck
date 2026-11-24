@@ -28,28 +28,56 @@ bp = Blueprint('sales', __name__, url_prefix='/sales')
 
 
 def _save_order_items(order) -> str:
-    """按平行数组物理替换订单明细；返回错误提示（空=成功）。"""
-    seen = set()
+    """按明细行物理替换订单明细；返回错误提示（空=成功）。
+
+    新格式按「行索引」标识每一行（row_index + product_id_<i> 等），
+    同一产品可以有多行（不同单位/单价）；旧格式 product_ids + qty_<产品id>
+    仍兼容历史脚本/测试，但不能表达重复产品。
+    """
     picked = []
-    for pid in request.form.getlist('product_ids', type=int):
-        if not pid or pid in seen:
-            continue
-        seen.add(pid)
-        product = db.session.get(Product, pid)
-        if product is None or not product.is_active:
-            return '所选产品不存在或已停用'
-        qty = request.form.get('qty_%d' % pid, type=int)
-        price = request.form.get('price_%d' % pid, type=float)
-        valid_unit, unit_name = validate_unit_name(
-            request.form.get('unit_name_%d' % pid), product.unit or '')
-        if not valid_unit:
-            return '产品「%s」的单位必须取自单位档案' % product.name
-        if not qty or qty <= 0:
-            return '产品「%s」的订购数量必须大于 0' % product.name
-        if price is None or price < 0:
-            return '产品「%s」的单价必须大于等于 0' % product.name
-        amount = round(qty * price, 2)
-        picked.append((pid, product.name, unit_name, qty, price, amount))
+    if request.form.get('items_format') == 'row':
+        for raw_idx in request.form.getlist('row_index'):
+            idx = str(raw_idx)
+            if not idx.isdigit():
+                continue
+            pid = request.form.get('product_id_%s' % idx, type=int)
+            if not pid:
+                return '第 %d 行请选择产品' % (len(picked) + 1)
+            product = db.session.get(Product, pid)
+            if product is None or not product.is_active:
+                return '所选产品不存在或已停用'
+            qty = request.form.get('qty_%s' % idx, type=int)
+            price = request.form.get('price_%s' % idx, type=float)
+            valid_unit, unit_name = validate_unit_name(
+                request.form.get('unit_name_%s' % idx), product.unit or '')
+            if not valid_unit:
+                return '产品「%s」的单位必须取自单位档案' % product.name
+            if not qty or qty <= 0:
+                return '产品「%s」的订购数量必须大于 0' % product.name
+            if price is None or price < 0:
+                return '产品「%s」的单价必须大于等于 0' % product.name
+            picked.append((pid, product.name, unit_name, qty, price, round(qty * price, 2)))
+    else:
+        seen = set()
+        for pid in request.form.getlist('product_ids', type=int):
+            if not pid or pid in seen:
+                continue
+            seen.add(pid)
+            product = db.session.get(Product, pid)
+            if product is None or not product.is_active:
+                return '所选产品不存在或已停用'
+            qty = request.form.get('qty_%d' % pid, type=int)
+            price = request.form.get('price_%d' % pid, type=float)
+            valid_unit, unit_name = validate_unit_name(
+                request.form.get('unit_name_%d' % pid), product.unit or '')
+            if not valid_unit:
+                return '产品「%s」的单位必须取自单位档案' % product.name
+            if not qty or qty <= 0:
+                return '产品「%s」的订购数量必须大于 0' % product.name
+            if price is None or price < 0:
+                return '产品「%s」的单价必须大于等于 0' % product.name
+            amount = round(qty * price, 2)
+            picked.append((pid, product.name, unit_name, qty, price, amount))
     SalesOrderItem.query.filter_by(order_id=order.id).delete(synchronize_session=False)
     db.session.add_all([
         SalesOrderItem(order_id=order.id, product_id=pid, product_name=name,

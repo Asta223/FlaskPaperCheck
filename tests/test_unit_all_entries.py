@@ -20,7 +20,7 @@ def test_purchase_order_unit_is_archive_dropdown(client):
     login(client, 'admin', 'admin123')
     html = client.get('/purchase/orders/new').get_data(as_text=True)
     assert 'var unitChoices = [' in html
-    assert 'name="unit_name_0"' in html, '新增行应生成单位下拉'
+    assert 'name="unit_name_\' + i + \'"' in html, '新增行应生成按行索引命名的单位下拉'
     choices_js = html.split('var unitChoices = [', 1)[1].split('];', 1)[0]
     assert choices_js.count('value:') >= len(UNIT_NAMES), '单位选项应来自单位档案'
     assert '\\u4e2a' in choices_js, '应包含单位档案里的「个」'
@@ -67,7 +67,7 @@ def test_sales_order_unit_is_archive_dropdown(client):
     login(client, 'admin', 'admin123')
     html = client.get('/sales/orders/new').get_data(as_text=True)
     assert 'var unitChoices = [' in html
-    assert 'name="unit_name_0"' in html, '新增行应生成单位下拉'
+    assert 'name="unit_name_\' + i + \'"' in html, '新增行应生成按行索引命名的单位下拉'
     choices_js = html.split('var unitChoices = [', 1)[1].split('];', 1)[0]
     assert choices_js.count('value:') >= len(UNIT_NAMES), '单位选项应来自单位档案'
     assert '\\u4e2a' in choices_js, '应包含单位档案里的「个」'

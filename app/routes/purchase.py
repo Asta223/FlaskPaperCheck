@@ -29,26 +29,54 @@ bp = Blueprint('purchase', __name__, url_prefix='/purchase')
 
 
 def _save_order_items(order) -> str:
-    seen = set()
+    """按明细行物理替换订单明细；同一物料可多行（不同单位/单价）。
+
+    新格式按「行索引」标识（row_index + material_id_<i> 等）；旧格式
+    material_ids + qty_<物料id> 仍兼容历史脚本/测试，但不能表达重复物料。
+    """
     picked = []
-    for mid in request.form.getlist('material_ids', type=int):
-        if not mid or mid in seen:
-            continue
-        seen.add(mid)
-        material = db.session.get(Material, mid)
-        if material is None or not material.is_active:
-            return '所选物料不存在或已停用'
-        qty = request.form.get('qty_%d' % mid, type=int)
-        price = request.form.get('price_%d' % mid, type=float)
-        valid_unit, unit_name = validate_unit_name(
-            request.form.get('unit_name_%d' % mid), material.unit or '')
-        if not valid_unit:
-            return '物料「%s」的单位必须取自单位档案' % material.name
-        if not qty or qty <= 0:
-            return '物料「%s」的订购数量必须大于 0' % material.name
-        if price is None or price < 0:
-            return '物料「%s」的单价必须大于等于 0' % material.name
-        picked.append((mid, material.name, unit_name, qty, price, round(qty * price, 2)))
+    if request.form.get('items_format') == 'row':
+        for raw_idx in request.form.getlist('row_index'):
+            idx = str(raw_idx)
+            if not idx.isdigit():
+                continue
+            mid = request.form.get('material_id_%s' % idx, type=int)
+            if not mid:
+                return '第 %d 行请选择物料' % (len(picked) + 1)
+            material = db.session.get(Material, mid)
+            if material is None or not material.is_active:
+                return '所选物料不存在或已停用'
+            qty = request.form.get('qty_%s' % idx, type=int)
+            price = request.form.get('price_%s' % idx, type=float)
+            valid_unit, unit_name = validate_unit_name(
+                request.form.get('unit_name_%s' % idx), material.unit or '')
+            if not valid_unit:
+                return '物料「%s」的单位必须取自单位档案' % material.name
+            if not qty or qty <= 0:
+                return '物料「%s」的订购数量必须大于 0' % material.name
+            if price is None or price < 0:
+                return '物料「%s」的单价必须大于等于 0' % material.name
+            picked.append((mid, material.name, unit_name, qty, price, round(qty * price, 2)))
+    else:
+        seen = set()
+        for mid in request.form.getlist('material_ids', type=int):
+            if not mid or mid in seen:
+                continue
+            seen.add(mid)
+            material = db.session.get(Material, mid)
+            if material is None or not material.is_active:
+                return '所选物料不存在或已停用'
+            qty = request.form.get('qty_%d' % mid, type=int)
+            price = request.form.get('price_%d' % mid, type=float)
+            valid_unit, unit_name = validate_unit_name(
+                request.form.get('unit_name_%d' % mid), material.unit or '')
+            if not valid_unit:
+                return '物料「%s」的单位必须取自单位档案' % material.name
+            if not qty or qty <= 0:
+                return '物料「%s」的订购数量必须大于 0' % material.name
+            if price is None or price < 0:
+                return '物料「%s」的单价必须大于等于 0' % material.name
+            picked.append((mid, material.name, unit_name, qty, price, round(qty * price, 2)))
     PurchaseOrderItem.query.filter_by(order_id=order.id).delete(synchronize_session=False)
     db.session.add_all([
         PurchaseOrderItem(order_id=order.id, material_id=mid, material_name=name,

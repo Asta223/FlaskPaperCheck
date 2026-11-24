@@ -4,6 +4,7 @@
 <h4 class="mb-3">{% if order %}编辑销售订单 {{ order.order_no }}{% else %}新建销售订单{% endif %}</h4>
 <form method="post" class="row g-3" id="orderForm">
     {{ form.hidden_tag() }}
+    <input type="hidden" name="items_format" value="row">
     <div class="col-md-6">
         <label class="form-label">客户档案</label>
         {{ form.customer_id(class="form-select") }}
@@ -28,16 +29,16 @@
             <thead class="table-light"><tr><th style="width:40%">产品</th><th style="width:15%">数量</th><th style="width:10%">单位</th><th style="width:25%">单价（元）</th><th class="no-print"></th></tr></thead>
             <tbody id="itemsBody">
             {% for it in (items or []) %}
-                <tr class="item-row">
-                    <td><select name="product_ids" class="form-select form-select-sm">
+                <tr class="item-row" data-row-index="{{ loop.index0 }}">
+                    <td><input type="hidden" name="row_index" value="{{ loop.index0 }}"><select name="product_id_{{ loop.index0 }}" class="form-select form-select-sm">
                         {% for p in products %}<option value="{{ p.id }}" data-unit="{{ p.unit }}" {% if it.product_id == p.id %}selected{% endif %}>{{ p.code }} {{ p.name }}</option>{% endfor %}
                     </select></td>
-                    <td><input type="number" name="qty_{{ it.product_id }}" class="form-control form-control-sm" min="1" value="{{ it.quantity }}"></td>
-                    <td><select name="unit_name_{{ it.product_id }}" class="form-select form-select-sm" title="取自单位档案，保存后作为订单快照">
+                    <td><input type="number" name="qty_{{ loop.index0 }}" class="form-control form-control-sm" min="1" value="{{ it.quantity }}"></td>
+                    <td><select name="unit_name_{{ loop.index0 }}" class="form-select form-select-sm" title="取自单位档案，保存后作为订单快照">
                         {% set current_unit = it.unit_name or (it.product.unit if it.product else '') or '' %}
                         {% for value, label in unit_name_choices(current_unit)[0] %}<option value="{{ value }}" {% if value == current_unit %}selected{% endif %}>{{ label }}</option>{% endfor %}
                     </select></td>
-                    <td><input type="number" name="price_{{ it.product_id }}" class="form-control form-control-sm" step="0.01" min="0" value="{{ '%.2f' % (it.unit_price or 0) }}"></td>
+                    <td><input type="number" name="price_{{ loop.index0 }}" class="form-control form-control-sm" step="0.01" min="0" value="{{ '%.2f' % (it.unit_price or 0) }}"></td>
                     <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>
                 </tr>
             {% endfor %}
@@ -83,19 +84,32 @@
         }).join('');
     }
     function syncUnit(row) {
-        var sel = row.querySelector('select[name="product_ids"]');
+        var sel = row.querySelector('select[name^="product_id_"]');
         var opt = sel.options[sel.selectedIndex];
         var value = opt ? (opt.getAttribute('data-unit') || '') : '';
         var unitSel = row.querySelector('select[name^="unit_name_"]');
         if (unitSel) unitSel.innerHTML = unitOptionsHtml(value);
     }
+    // 每行凭唯一的 row_index 保存，不再用产品 id 当 name 后缀：
+    // 同一产品可有多行（不同单位/单价），旧口径会让同行字段互相覆盖、第二行丢失。
+    function nextRowIndex() {
+        var max = -1;
+        body.querySelectorAll('.item-row').forEach(function (row) {
+            var i = Number(row.dataset.rowIndex || -1);
+            if (i > max) max = i;
+        });
+        return max + 1;
+    }
     function renumber() {
         body.querySelectorAll('.item-row').forEach(function (row) {
-            var sel = row.querySelector('select[name="product_ids"]');
-            var pid = sel.value;
-            row.querySelector('input[name^="qty_"]').name = 'qty_' + pid;
-            row.querySelector('select[name^="unit_name_"]').name = 'unit_name_' + pid;
-            row.querySelector('input[name^="price_"]').name = 'price_' + pid;
+            var hidden = row.querySelector('input[name="row_index"]');
+            if (!hidden) {
+                hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'row_index';
+                row.appendChild(hidden);
+            }
+            hidden.value = row.dataset.rowIndex;
         });
     }
     function bind(row) {
@@ -103,19 +117,20 @@
         row.querySelector('select').addEventListener('change', function () { syncUnit(row); renumber(); });
     }
     document.getElementById('addRow').addEventListener('click', function () {
+        var i = nextRowIndex();
         var tr = document.createElement('tr');
         tr.className = 'item-row';
-        tr.innerHTML = '<td><select name="product_ids" class="form-select form-select-sm">' + optionHtml() + '</select></td>' +
-            '<td><input type="number" name="qty_0" class="form-control form-control-sm" min="1" value="1"></td>' +
-            '<td><select name="unit_name_0" class="form-select form-select-sm"></select></td>' +
-            '<td><input type="number" name="price_0" class="form-control form-control-sm" step="0.01" min="0" value="0"></td>' +
+        tr.dataset.rowIndex = String(i);
+        tr.innerHTML = '<td><input type="hidden" name="row_index" value="' + i + '"><select name="product_id_' + i + '" class="form-select form-select-sm">' + optionHtml() + '</select></td>' +
+            '<td><input type="number" name="qty_' + i + '" class="form-control form-control-sm" min="1" value="1"></td>' +
+            '<td><select name="unit_name_' + i + '" class="form-select form-select-sm"></select></td>' +
+            '<td><input type="number" name="price_' + i + '" class="form-control form-control-sm" step="0.01" min="0" value="0"></td>' +
             '<td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>';
         body.appendChild(tr);
         bind(tr);
         syncUnit(tr);
-        // 立即按当前选中的产品重编 name（默认选项可能无需 change 事件），
-        // 否则提交时 product_ids 是真实 id 而 qty/price/unit_name 仍是 0 占位名，
-        // 服务端按 qty_<id> 取不到值会误报「数量必须大于 0」。
+        // 默认选项不会触发 change，新增行必须立即确认 row_index 已写入，
+        // 否则提交时该行无索引，服务端会整行漏掉。
         renumber();
     });
     body.querySelectorAll('.item-row').forEach(function (row) { bind(row); });
