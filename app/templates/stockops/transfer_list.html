@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state, status_badge %}
+{% from '_macros.html' import empty_state, status_badge, remark_cell %}
 {% block title %}调拨单 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -14,7 +14,7 @@
 <table class="table table-hover align-middle mb-0">
     <thead class="table-light"><tr>
         <th>调拨单号</th><th>物料</th><th>调出 → 调入</th><th class="num">数量</th>
-        <th>调拨日期</th><th>状态</th><th class="no-print">操作</th>
+        <th>调拨日期</th><th>状态</th><th>备注</th><th class="no-print">操作</th>
     </tr></thead>
     <tbody>
     {% for t in transfers %}
@@ -25,6 +25,7 @@
             <td class="num">{{ t.quantity }}</td>
             <td class="nowrap">{{ t.transfer_date }}</td>
             <td>{{ status_badge(t.status, labels, {'draft': 'secondary', 'confirmed': 'success'}) }}</td>
+            {{ remark_cell(t.remark) }}
             <td class="no-print nowrap">
                 {% if t.status == 'draft' %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('stockops.transfer_edit', transfer_id=t.id) }}">编辑</a>{% endif %}
                 <form method="post" action="{{ url_for('stockops.transfer_delete', transfer_id=t.id) }}" class="d-inline" onsubmit="return confirm('确定删除该调拨单？已确认的会冲销库存，可在回收站恢复。');">
@@ -34,7 +35,7 @@
             </td>
         </tr>
     {% else %}
-        <tr><td colspan="7">{{ empty_state('暂无调拨单', hint='在仓库之间转移物料，确认后两仓库存同时更新', action_url=url_for('stockops.transfer_new'), action_label='新建调拨单') }}</td></tr>
+        <tr><td colspan="8">{{ empty_state('暂无调拨单', hint='在仓库之间转移物料，确认后两仓库存同时更新', action_url=url_for('stockops.transfer_new'), action_label='新建调拨单') }}</td></tr>
     {% endfor %}
     </tbody>
 </table>

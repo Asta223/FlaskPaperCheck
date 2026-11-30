@@ -50,6 +50,11 @@
     </div>
 {% endmacro %}
 
+{% macro remark_cell(remark, limit=24) -%}
+    {#- 备注列统一渲染：长文本截断显示（24 字 + 省略号），title 保留全文供悬浮查看 -#}
+    <td class="text-muted small" title="{{ remark or '' }}">{{ ((remark or '') | truncate(limit, True, '…', leeway=0)) if remark else '-' }}</td>
+{%- endmacro %}
+
 {% macro status_badge(code, labels, color_map, prefix='') %}
     {# 状态徽章宏：labels/code→中文、color_map/code→bootstrap 色，统一状态语义 #}
     {% set label = labels.get(code, code) %}

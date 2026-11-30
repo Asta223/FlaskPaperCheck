@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state, render_pagination %}
+{% from '_macros.html' import empty_state, render_pagination, remark_cell %}
 {% block title %}销售订单 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -16,7 +16,7 @@
 <table class="table table-hover align-middle mb-0">
     <thead class="table-light"><tr>
         <th>订单号</th><th>客户</th><th>下单日期</th><th>交货日期</th>
-        <th class="num">订单金额</th><th>状态</th><th class="nowrap no-print">操作</th>
+        <th class="num">订单金额</th><th>状态</th><th>备注</th><th class="nowrap no-print">操作</th>
     </tr></thead>
     <tbody>
     {% for o in orders %}
@@ -27,6 +27,7 @@
             <td class="nowrap">{{ o.delivery_date | fmt_date }}</td>
             <td class="num">¥{{ '%.2f' % (o.total_amount or 0) }}</td>
             <td><span class="badge bg-{{ {'pending':'secondary','partial':'warning','shipped':'success','cancelled':'dark'}.get(o.status,'secondary') }}">{{ labels.get(o.status, o.status) }}</span></td>
+            {{ remark_cell(o.remark) }}
             <td class="nowrap no-print">
                 <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('sales.order_edit', order_id=o.id) }}">编辑</a>
                 <form method="post" action="{{ url_for('sales.order_delete', order_id=o.id) }}" class="d-inline" onsubmit="return confirm('确定删除订单 {{ o.order_no }}？可在回收站恢复。');">
@@ -36,7 +37,7 @@
             </td>
         </tr>
     {% else %}
-        <tr><td colspan="7">{{ empty_state('暂无销售订单', hint='点击右上角“新建订单”录入第一张订单') }}</td></tr>
+        <tr><td colspan="8">{{ empty_state('暂无销售订单', hint='点击右上角“新建订单”录入第一张订单') }}</td></tr>
     {% endfor %}
     </tbody>
 </table>

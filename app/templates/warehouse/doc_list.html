@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import render_pagination, page_header, empty_state %}
+{% from '_macros.html' import render_pagination, page_header, empty_state, remark_cell %}
 {% block title %}出入库单据 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('出入库单据') %}
@@ -45,7 +45,7 @@
                         <td>{{ doc.handler.display_name() if doc.handler else '-' }}</td>
                         <td>{{ doc.related_order.order_no if doc.related_order else '-' }}</td>
                         <td>{{ doc.supplier.name if doc.supplier else '-' }}</td>
-                        <td class="text-muted">{{ doc.remark or '-' }}</td>
+                        {{ remark_cell(doc.remark) }}
                         <td>{{ doc.created_at | fmt_dt }}</td>
                         <td class="text-end">
                             {% if 'warehouse.manage' in current_user|perm_codes %}
