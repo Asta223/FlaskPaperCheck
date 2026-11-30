@@ -283,6 +283,7 @@
         }
         setInterval(refreshUnreadBadge, 13000);
         refreshUnreadBadge();
+
     </script>
 {% else %}
     <!-- 未登录：简洁顶栏 -->
@@ -299,6 +300,33 @@
     </div>
 {% endif %}
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
-{% block scripts %}{% endblock %}
+{% block scripts %}
+{# 档案页弹窗录入：列表页只显示查询/列表，点击新增(?new=xxx)或编辑(?edit_id=x)
+   后由 URL 参数驱动自动打开对应居中 Modal。此 block 位于 bootstrap.bundle 之后，
+   保证 window.bootstrap 已就绪。表单仍在 DOM 中（CSRF 可抓取），仅视觉上收进弹窗，
+   服务端路由零改动，校验失败 redirect 后弹窗自然关闭并显示 flash。
+   注意：不清 URL 参数——部分页面（如薪资档案）自己的脚本还要读取 ?edit_id 预填表单。 #}
+<script>
+(function () {
+    if (!window.bootstrap) return;
+    var params = new URLSearchParams(window.location.search);
+    var newKey = params.get('new');
+    var editId = params.get('edit_id');
+    var convEditId = params.get('conv_edit_id');
+    var target = null;
+    document.querySelectorAll('.modal[data-form-modal]').forEach(function (m) {
+        if (target) return;
+        var key = m.getAttribute('data-form-modal');
+        var editParam = m.getAttribute('data-edit-param');
+        if (newKey && key === newKey) target = m;
+        else if (editParam && editId && editParam === 'edit_id') target = m;
+        else if (editParam && convEditId && editParam === 'conv_edit_id') target = m;
+    });
+    if (target) {
+        bootstrap.Modal.getOrCreateInstance(target).show();
+    }
+})();
+</script>
+{% endblock %}
 </body>
 </html>

@@ -1,49 +1,157 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import empty_state, render_field_errors %}
 {% block title %}薪资档案 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0">薪资档案</h4>
-    <div><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payroll.record_list') }}">月度薪资</a></div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary js-profile-new"
+           href="{{ url_for('payroll.profile_list', new='profile') }}"
+           data-new-url="{{ url_for('payroll.profile_new') }}">
+            <i class="bi bi-plus-lg"></i> 新增薪资档案
+        </a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payroll.record_list') }}">月度薪资</a>
+    </div>
 </div>
-<div class="row g-3"><div class="col-md-5">
-<form method="post" action="{{ url_for('payroll.profile_new') }}" class="card card-body">
-    <h6 class="mb-3">新增薪资档案</h6>
-    {{ form.hidden_tag() }}
-    {% from '_macros.html' import render_field_errors %}
-    <div class="mb-3"><label class="form-label">员工</label>{{ form.user_id(class="form-select") }}{{ render_field_errors(form.user_id) }}</div>
-    <div class="mb-3"><label class="form-label">月基本工资（元）</label>{{ form.monthly_base(class="form-control", step="0.01") }}{{ render_field_errors(form.monthly_base) }}</div>
-    <div class="mb-3"><label class="form-label">小时工资率（元/小时）</label>{{ form.hourly_rate(class="form-control", step="0.01") }}{{ render_field_errors(form.hourly_rate) }}</div>
-    <div class="mb-3"><label class="form-label">备注</label>{{ form.remark(class="form-control") }}</div>
-    <button type="submit" class="btn btn-primary">保存档案</button>
-</form>
-</div><div class="col-md-7">
-<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
-    <thead class="table-light"><tr><th>员工</th><th class="num">月基本工资</th><th class="num">小时费率</th><th class="no-print">操作</th></tr></thead>
-    <tbody>
-    {% for p in profiles %}
-        <tr>
-            <td>{{ p.user.display_name() }}</td>
-            <td class="num">¥{{ '%.2f' % (p.monthly_base or 0) }}</td>
-            <td class="num">¥{{ '%.2f' % (p.hourly_rate or 0) }}</td>
-            <td class="no-print">
-                <form method="post" action="{{ url_for('payroll.profile_edit', profile_id=p.id) }}" class="row g-1">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="user_id" value="{{ p.user_id }}">
-                    <div class="col"><input type="number" name="monthly_base" class="form-control form-control-sm" step="0.01" value="{{ '%.2f' % (p.monthly_base or 0) }}"></div>
-                    <div class="col"><input type="number" name="hourly_rate" class="form-control form-control-sm" step="0.01" value="{{ '%.2f' % (p.hourly_rate or 0) }}"></div>
-                    <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary">保存</button></div>
-                </form>
-                <form method="post" action="{{ url_for('payroll.profile_delete', profile_id=p.id) }}" class="d-inline" onsubmit="return confirm('确定删除该薪资档案？');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
-                </form>
-            </td>
-        </tr>
-    {% else %}
-        <tr><td colspan="4">{{ empty_state('暂无薪资档案', hint='左侧填写后保存第一条档案') }}</td></tr>
-    {% endfor %}
-    </tbody>
-</table></div>
-</div></div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr><th>员工</th><th class="num">月基本工资</th><th class="num">小时费率</th><th class="no-print">操作</th></tr>
+            </thead>
+            <tbody>
+            {% for p in profiles %}
+                <tr>
+                    <td>{{ p.user.display_name() }}</td>
+                    <td class="num">¥{{ '%.2f' % (p.monthly_base or 0) }}</td>
+                    <td class="num">¥{{ '%.2f' % (p.hourly_rate or 0) }}</td>
+                    <td class="no-print">
+                        <a class="btn btn-sm btn-outline-primary js-profile-edit"
+                           href="{{ url_for('payroll.profile_list', edit_id=p.id) }}"
+                           role="button"
+                           data-profile-id="{{ p.id }}"
+                           data-user-id="{{ p.user_id }}"
+                           data-monthly-base="{{ '%.2f' % (p.monthly_base or 0) }}"
+                           data-hourly-rate="{{ '%.2f' % (p.hourly_rate or 0) }}"
+                           data-remark="{{ p.remark or '' }}"
+                           data-edit-action="{{ url_for('payroll.profile_edit', profile_id=p.id) }}">编辑</a>
+                        <form method="post" action="{{ url_for('payroll.profile_delete', profile_id=p.id) }}"
+                              class="d-inline" onsubmit="return confirm('确定删除该薪资档案？');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">{{ empty_state('暂无薪资档案', hint='点击上方「新增薪资档案」保存第一条档案') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 薪资档案表单弹窗：表单仍在 DOM 内，CSRF 可抓取；服务端路由零改动 -->
+<div class="modal fade" id="profileModal" tabindex="-1" aria-labelledby="profileModalLabel" aria-hidden="true"
+     data-form-modal="profile" data-edit-param="edit_id">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="profileModalLabel">
+                    <i class="bi bi-plus-lg"></i> {{ '编辑薪资档案' if profile else '新增薪资档案' }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <form method="post" id="profileForm"
+                  action="{{ url_for('payroll.profile_edit', profile_id=profile.id) if profile else url_for('payroll.profile_new') }}">
+                <div class="modal-body">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        <label class="form-label">员工</label>
+                        {{ form.user_id(class="form-select") }}
+                        {{ render_field_errors(form.user_id) }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">月基本工资（元）</label>
+                        {{ form.monthly_base(class="form-control", step="0.01") }}
+                        {{ render_field_errors(form.monthly_base) }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">小时工资率（元/小时）</label>
+                        {{ form.hourly_rate(class="form-control", step="0.01") }}
+                        {{ render_field_errors(form.hourly_rate) }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        {{ form.remark(class="form-control") }}
+                        {{ render_field_errors(form.remark) }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    // 薪资档案列表没有 ?edit_id 路由：编辑由行按钮点击驱动（URL 参数仅作标记与无 JS 降级）。
+    // 点击时用行上的 data-* 填充同一个弹窗表单、切换 action，再直接 show modal。
+    var form = document.getElementById('profileForm');
+    var modal = document.getElementById('profileModal');
+    var title = document.getElementById('profileModalLabel');
+    if (!form || !modal) return;
+
+    function setValue(name, value) {
+        var field = form.elements[name];
+        if (field) { field.value = value; }
+    }
+
+    function showModal() {
+        if (window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+    }
+
+    function fillFrom(rowBtn) {
+        form.action = rowBtn.getAttribute('data-edit-action');
+        setValue('user_id', rowBtn.getAttribute('data-user-id') || '0');
+        setValue('monthly_base', rowBtn.getAttribute('data-monthly-base') || '');
+        setValue('hourly_rate', rowBtn.getAttribute('data-hourly-rate') || '');
+        setValue('remark', rowBtn.getAttribute('data-remark') || '');
+        if (title) { title.innerHTML = '<i class="bi bi-plus-lg"></i> 编辑薪资档案'; }
+    }
+
+    // 编辑：点击行按钮 → 填表 + 切换 action + 弹窗
+    document.querySelectorAll('.js-profile-edit').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            fillFrom(btn);
+            showModal();
+        });
+    });
+
+    // 新增：点击顶部按钮 → 复位为新增态 + 弹窗
+    var newBtn = document.querySelector('.js-profile-new');
+    if (newBtn) {
+        newBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            form.action = newBtn.getAttribute('data-new-url');
+            form.reset();
+            if (title) { title.innerHTML = '<i class="bi bi-plus-lg"></i> 新增薪资档案'; }
+            showModal();
+        });
+    }
+
+    // 无 JS 降级 / 直接带 ?edit_id 打开时，仍按行数据预填（服务端零改动）
+    var editId = new URLSearchParams(window.location.search).get('edit_id');
+    if (editId) {
+        var linked = document.querySelector('.js-profile-edit[data-profile-id="' + editId + '"]');
+        if (linked) { fillFrom(linked); }
+    }
+})();
+</script>
 {% endblock %}

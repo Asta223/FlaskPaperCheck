@@ -2,9 +2,15 @@
 {% from '_macros.html' import empty_state %}
 {% block title %}仓库档案 - 工厂管理系统{% endblock %}
 {% block content %}
-<h4 class="mb-3">仓库档案</h4>
+{% set can_manage = 'warehouse.manage' in current_user|perm_codes %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">仓库档案</h4>
+    {% if can_manage %}
+        <a class="btn btn-primary" href="{{ url_for('warehouse.warehouse_list', new='warehouse') }}"><i class="bi bi-plus-lg"></i> 新增仓库</a>
+    {% endif %}
+</div>
 <div class="row">
-    <div class="col-md-8">
+    <div class="col-12">
         <div class="card shadow-sm">
             <div class="card-body">
                 <form class="row g-2 mb-3" method="GET">
@@ -60,28 +66,42 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white">{% if warehouse %}编辑仓库{% else %}新增仓库{% endif %}</div>
-            <div class="card-body">
-                <form method="POST"
-                      action="{{ url_for('warehouse.warehouse_edit', warehouse_id=warehouse.id) if warehouse else url_for('warehouse.warehouse_new') }}">
-                    {{ form.hidden_tag() }}
-                    <div class="mb-3">
-                        {{ form.name.label(class="form-label") }}
-                        {{ form.name(class="form-control") }}
-                        {% for err in form.name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.location.label(class="form-label") }}
-                        {{ form.location(class="form-control") }}
-                        {% for err in form.location.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
-                    </div>
-                    {{ form.submit(class="btn btn-primary") }}
-                    {% if warehouse %}<a class="btn btn-outline-secondary" href="{{ url_for('warehouse.warehouse_list') }}">取消编辑</a>{% endif %}
-                </form>
+</div>
+
+{% if can_manage %}
+<!-- 仓库表单弹窗 -->
+<div class="modal fade" id="warehouseModal" tabindex="-1" aria-labelledby="warehouseModalLabel" aria-hidden="true"
+     data-form-modal="warehouse" data-edit-param="edit_id">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="warehouseModalLabel">{{ '编辑仓库' if warehouse else '新增仓库' }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
             </div>
+            <form method="POST"
+                  action="{{ url_for('warehouse.warehouse_edit', warehouse_id=warehouse.id) if warehouse else url_for('warehouse.warehouse_new') }}">
+                <div class="modal-body">
+                    {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            {{ form.name.label(class="form-label") }}
+                            {{ form.name(class="form-control") }}
+                            {% for err in form.name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.location.label(class="form-label") }}
+                            {{ form.location(class="form-control") }}
+                            {% for err in form.location.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
         </div>
     </div>
 </div>
+{% endif %}
 {% endblock %}
