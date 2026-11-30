@@ -18,6 +18,21 @@ def test_unit_page_and_seed_data(client):
     assert '已维护换算关系' in html
 
 
+def test_conversion_form_shows_material_base_unit(client):
+    """换算表单随物料下拉带出基本单位并实时预览公式，无需跳物料档案翻查。"""
+    login(client, 'admin', 'admin123')
+    html = _html(client)
+    assert 'id="baseUnitHint"' in html
+    assert 'id="formulaPreview"' in html
+    assert '物料基本单位' in html and '取自物料档案' in html
+    assert 'var materialBase = {' in html, '应注入物料→基本单位映射供前端联动'
+    screw = Material.query.filter_by(code='M0001').first()
+    pcs = Unit.query.filter_by(code='PCS').first()
+    # 映射以 tojson 输出，键为物料 id（整数），值含基本单位名（中文转 \\uXXXX）
+    assert '\\"%d\\":' % screw.id in html or '"%d":' % screw.id in html
+    assert '\\"%d\\":' % pcs.id in html or '"%d":' % pcs.id in html
+
+
 def test_unit_crud_unique_toggle_and_soft_delete(client):
     login(client, 'admin', 'admin123')
     token = get_csrf(client, '/warehouse/units')

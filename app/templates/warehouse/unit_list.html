@@ -92,6 +92,7 @@
                         <div class="col-md-5">
                             {{ conv_form.material_id.label(class="form-label") }}
                             {{ conv_form.material_id(class="form-select") }}
+                            <div class="form-text mt-1" id="baseUnitHint" aria-live="polite"></div>
                         </div>
                         <div class="col-md-3">
                             {{ conv_form.unit_id.label(class="form-label") }}
@@ -103,6 +104,9 @@
                             {% for err in conv_form.factor.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                         </div>
                         <div class="col-12">
+                            <div class="alert alert-light border small mb-0" id="formulaPreview" aria-live="polite"></div>
+                        </div>
+                        <div class="col-12">
                             {{ conv_form.remark.label(class="form-label") }}
                             {{ conv_form.remark(class="form-control", placeholder="如 1盒=100个") }}
                         </div>
@@ -111,7 +115,7 @@
                             {% if conv %}<a class="btn btn-outline-secondary" href="{{ url_for('warehouse.unit_list') }}">取消编辑</a>{% endif %}
                         </div>
                     </form>
-                    <div class="form-text mt-2">物料基本单位取物料档案中的“单位”字段，需先在上方单位档案中建同名单位。</div>
+                    <div class="form-text mt-2">选择物料后会自动带出其基本单位（取自物料档案）并实时显示换算含义；换算单位需与基本单位量纲相同且不能是同一单位。</div>
                 {% else %}
                     <p class="text-muted mb-0">你没有单位档案维护权限，只能查看列表。</p>
                 {% endif %}
@@ -149,4 +153,46 @@
         </div>
     </div>
 </div>
+{% if 'material.unit.manage' in current_user|perm_codes %}
+<script>
+(function () {
+    var materialBase = {{ material_base_units|tojson }};
+    var unitNames = {{ conversion_unit_names|tojson }};
+    var materialSel = document.getElementById('{{ conv_form.material_id.id }}');
+    var unitSel = document.getElementById('{{ conv_form.unit_id.id }}');
+    var factorInput = document.getElementById('{{ conv_form.factor.id }}');
+    var baseHint = document.getElementById('baseUnitHint');
+    var preview = document.getElementById('formulaPreview');
+    if (!materialSel || !unitSel || !factorInput || !baseHint || !preview) return;
+
+    function refresh() {
+        var mid = materialSel.value;
+        var base = materialBase[mid] || '';
+        baseHint.innerHTML = base
+            ? '物料基本单位：<span class="badge bg-light text-dark border">' + base + '</span>（取自物料档案）'
+            : '<span class="text-warning">该物料未维护基本单位，请先到物料档案补单位</span>';
+        var unitName = unitNames[unitSel.value] || '';
+        var factor = (factorInput.value || '').trim();
+        if (base && unitName && factor) {
+            if (unitName === base) {
+                preview.className = 'alert alert-warning py-2 px-3 small mb-0';
+                preview.textContent = '换算单位与物料基本单位相同（' + base + '），无需换算；请改选其他单位。';
+            } else {
+                preview.className = 'alert alert-light border py-2 px-3 small mb-0';
+                preview.textContent = '换算含义：1 ' + unitName + ' = ' + factor + ' ' + base
+                    + '　（库存按 ' + base + ' 记账）';
+            }
+        } else {
+            preview.className = 'alert alert-light border py-2 px-3 small mb-0';
+            preview.textContent = '选择物料与换算单位、填写系数后显示换算含义；库存始终按物料基本单位记账。';
+        }
+    }
+
+    materialSel.addEventListener('change', refresh);
+    unitSel.addEventListener('change', refresh);
+    factorInput.addEventListener('input', refresh);
+    refresh();
+})();
+</script>
+{% endif %}
 {% endblock %}

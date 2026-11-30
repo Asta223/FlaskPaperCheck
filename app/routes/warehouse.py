@@ -151,12 +151,18 @@ def unit_list():
     form = UnitForm(obj=unit)
     conv_form = UnitConversionForm(obj=conv)
     fill_unit_conversion_choices(conv_form)
+    # 换算表单联动用：选物料即显示其基本单位（物料档案的“单位”字段），
+    # 并在前端实时预览「1 换算单位 = 系数 基本单位」，不必跳回物料档案翻查。
+    active_materials = Material.query.filter_by(is_active=True).order_by(Material.code).all()
+    active_units = Unit.query.filter_by(is_active=True).order_by(Unit.code).all()
     return render_template(
         'warehouse/unit_list.html', form=form, unit=unit,
         units=Unit.query.order_by(Unit.code, Unit.id).all(),
         conv_form=conv_form, conv=conv,
         conversions=UnitConversion.query.order_by(UnitConversion.id.desc()).all(),
-        dimension_labels=Unit.DIMENSION_LABELS)
+        dimension_labels=Unit.DIMENSION_LABELS,
+        material_base_units={m.id: (m.unit or '') for m in active_materials},
+        conversion_unit_names={u.id: u.name for u in active_units})
 
 
 @bp.route('/units/new', methods=['POST'])
