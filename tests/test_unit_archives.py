@@ -88,6 +88,55 @@ def test_conversion_create_duplicate_dimension_guard_and_delete(client):
     assert db.session.get(UnitConversion, conv.id).is_deleted is True
 
 
+def test_conversion_recreated_after_soft_delete_reuses_row(client):
+    """软删后重新新增同物料/单位换算：应恢复原行而不是撞唯一键报 500。"""
+    login(client, 'admin', 'admin123')
+    token = get_csrf(client, '/warehouse/units')
+    bearing = Material.query.filter_by(code='M0002').first()
+    box = Unit.query.filter_by(code='BOX').first()
+
+    client.post('/warehouse/unit-conversions/new', data={
+        'csrf_token': token, 'material_id': bearing.id, 'unit_id': box.id,
+        'factor': 50, 'remark': '旧换算',
+    })
+    conv = UnitConversion.query.filter_by(material_id=bearing.id, unit_id=box.id).first()
+    assert conv is not None
+
+    client.post('/warehouse/unit-conversions/%d/delete' % conv.id,
+                data={'csrf_token': token})
+    db.session.expire_all()
+    assert db.session.get(UnitConversion, conv.id).is_deleted is True
+
+    # 原实现会因唯一键 uq_unit_conversion_mat_unit 仍被软删行占用而抛 IntegrityError → 500
+    resp = client.post('/warehouse/unit-conversions/new', data={
+        'csrf_token': token, 'material_id': bearing.id, 'unit_id': box.id,
+        'factor': 60, 'remark': '重建换算',
+    }, follow_redirects=True)
+    assert resp.status_code == 200
+    rows = UnitConversion.query.execution_options(include_deleted=True).filter_by(
+        material_id=bearing.id, unit_id=box.id).all()
+    assert len(rows) == 1, '应复用软删行，不能新增第二行'
+    assert rows[0].is_deleted is False
+    assert rows[0].factor == 60 and rows[0].remark == '重建换算'
+    assert '恢复并保存换算' in resp.get_data(as_text=True)
+
+
+def test_conversion_rejects_same_as_base_unit(client):
+    """换算单位与物料基本单位相同时给出明确提示，不再保存无意义换算。"""
+    login(client, 'admin', 'admin123')
+    token = get_csrf(client, '/warehouse/units')
+    bearing = Material.query.filter_by(code='M0002').first()
+    pcs = Unit.query.filter_by(code='PCS').first()
+    assert bearing.unit == pcs.name
+
+    resp = client.post('/warehouse/unit-conversions/new', data={
+        'csrf_token': token, 'material_id': bearing.id, 'unit_id': pcs.id, 'factor': 100,
+    }, follow_redirects=True)
+    assert resp.status_code == 200
+    assert '换算单位不能与基本单位相同' in resp.get_data(as_text=True)
+    assert UnitConversion.query.filter_by(material_id=bearing.id, unit_id=pcs.id).count() == 0
+
+
 def test_unit_delete_blocked_when_referenced(client):
     login(client, 'admin', 'admin123')
     token = get_csrf(client, '/warehouse/units')

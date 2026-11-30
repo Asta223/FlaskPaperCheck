@@ -2,6 +2,7 @@
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.forms.partner import SupplierForm
@@ -281,10 +282,19 @@ def _save_unit_conversion(form, exclude_id=None):
         flash('单位「%s」与物料基本单位「%s」量纲不同，不能换算' % (
             unit.name, base.name), 'danger')
         return redirect(url_for('warehouse.unit_list'))
-    if _duplicate_conversion(material.id, unit.id, exclude_id=exclude_id):
+    if base.id == unit.id:
+        flash('物料「%s」的基本单位已是「%s」，换算单位不能与基本单位相同；'
+              '若要表达「1%s = N 个小单位」，请选小单位并填小于 1 的系数'
+              '（如 1盒=100个 应填 1个 = 0.01盒）' % (
+                  material.name, base.name, base.name), 'danger')
+        return redirect(url_for('warehouse.unit_list'))
+    duplicate = _duplicate_conversion(material.id, unit.id, exclude_id=exclude_id)
+    if duplicate:
         flash('该物料的「%s」换算关系已存在' % unit.name, 'danger')
         return redirect(url_for('warehouse.unit_list'))
 
+    conv = None
+    action, label = 'create', '新增'
     if exclude_id:
         conv = db.session.get(UnitConversion, exclude_id)
         conv.material_id = material.id
@@ -293,14 +303,31 @@ def _save_unit_conversion(form, exclude_id=None):
         conv.remark = form.remark.data or ''
         action, label = 'update', '保存'
     else:
-        conv = UnitConversion(material_id=material.id, unit_id=unit.id,
-                              factor=form.factor.data, remark=form.remark.data or '')
-        db.session.add(conv)
-        action, label = 'create', '新增'
-    log_operation(module='material', action=action, target_type='unit_conversion',
-                  target_id=conv.id, summary='%s换算：1%s = %s%s（%s）' % (
-                      label, unit.name, form.factor.data, base.name, material.name))
-    db.session.commit()
+        # 软删记录仍占用数据库唯一键（material_id, unit_id）：删除后重新新增会
+        # 触发 IntegrityError → 500。这里主动找回同组合的软删记录，恢复并更新，
+        # 既避免冲突，也避免回收站堆积无效的历史换算。
+        deleted = UnitConversion.query.execution_options(include_deleted=True).filter_by(
+            material_id=material.id, unit_id=unit.id, is_deleted=True).first()
+        if deleted:
+            conv = deleted
+            conv.is_deleted = False
+            conv.factor = form.factor.data
+            conv.remark = form.remark.data or ''
+            action, label = 'restore', '恢复并保存'
+        else:
+            conv = UnitConversion(material_id=material.id, unit_id=unit.id,
+                                  factor=form.factor.data, remark=form.remark.data or '')
+            db.session.add(conv)
+    try:
+        db.session.flush()
+        log_operation(module='material', action=action, target_type='unit_conversion',
+                      target_id=conv.id, summary='%s换算：1%s = %s%s（%s）' % (
+                          label, unit.name, form.factor.data, base.name, material.name))
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash('保存失败：该物料与单位的换算关系已存在，请刷新页面后重试', 'danger')
+        return redirect(url_for('warehouse.unit_list'))
     flash('已%s换算：1%s = %s%s' % (label, unit.name, form.factor.data, base.name), 'success')
     return redirect(url_for('warehouse.unit_list'))
 
