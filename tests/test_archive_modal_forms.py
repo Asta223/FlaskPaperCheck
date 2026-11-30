@@ -9,8 +9,11 @@
 import pytest
 from conftest import login
 
+from app.models import Department
+
 # (URL, 新增 key, 弹窗 data-form-modal 值, 是否应有编辑参数)
 PAGES = [
+    ('/hr/departments', 'department', 'department', True),
     ('/warehouse/units', 'unit', 'unit', True),
     ('/warehouse/warehouses', 'warehouse', 'warehouse', True),
     ('/warehouse/suppliers', 'supplier', 'supplier', True),
@@ -43,6 +46,21 @@ def test_archive_page_has_modal_form(client, url, new_key, modal_key, has_edit):
     elif url == '/payroll/profiles':
         # 薪资档案无 ?edit_id 路由，编辑由行按钮 JS 填充弹窗
         assert '编辑' in html, '%s 缺少编辑入口' % url
+
+
+def test_department_form_lives_inside_modal(client):
+    """部门管理页编辑表单不再平铺在右栏，而是收在居中弹窗内。"""
+    login(client, 'admin', 'admin123')
+    dept = Department.query.first()
+    html = client.get('/hr/departments?edit_id=%d' % dept.id).get_data(as_text=True)
+    modal_at = html.index('id="departmentModal"')
+    form_at = html.index('/hr/departments/%d/edit' % dept.id)
+    assert modal_at < form_at, '部门编辑表单应位于弹窗标记之后'
+    assert 'modal-dialog-centered' in html
+    assert 'new=department' in html
+    assert 'parent_id=' in html
+    # 右栏只剩只读详情，不再出现平铺的编辑表单卡片标题
+    assert '编辑部门' in html and html.index('编辑部门') > modal_at
 
 
 @pytest.mark.parametrize('url,new_key,modal_key,has_edit', PAGES)

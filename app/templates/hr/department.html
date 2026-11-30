@@ -8,7 +8,7 @@
         <div class="card shadow-sm">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-diagram-2"></i> 部门树</span>
-                <a class="btn btn-sm btn-primary" href="{{ url_for('hr.departments', parent_id=0) }}"><i class="bi bi-plus-lg"></i> 新增根部门</a>
+                <a class="btn btn-sm btn-primary" href="{{ url_for('hr.departments', new='department') }}"><i class="bi bi-plus-lg"></i> 新增根部门</a>
             </div>
             <div class="card-body py-2">
                 {% macro render_tree(nodes) %}
@@ -25,7 +25,7 @@
                                     <span class="tree-actions">
                                         <a class="btn btn-sm btn-outline-secondary py-0 px-1" href="{{ url_for('hr.departments', dept_id=node.dept.id) }}">详情</a>
                                         <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', edit_id=node.dept.id) }}">编辑</a>
-                                        <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', parent_id=node.dept.id) }}">+子部门</a>
+                                        <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', new='department', parent_id=node.dept.id) }}">+子部门</a>
                                         <form class="d-inline" method="POST" action="{{ url_for('hr.department_delete', dept_id=node.dept.id) }}"
                                               onsubmit="return confirm('删除部门「{{ node.dept.name }}」？可在回收站恢复，且仅当无子部门/在职员工时允许。');">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -42,17 +42,48 @@
             </div>
         </div>
     </div>
-    <!-- 右：表单/详情 -->
+    <!-- 右：只读详情（新增/编辑表单收进下方弹窗） -->
     <div class="col-md-7">
-        <div class="card shadow-sm mb-3">
-            <div class="card-header bg-white">
-                {% if dept %}编辑部门{% else %}新增部门{% endif %}
+        {% if selected %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-white"><i class="bi bi-info-circle"></i> {{ selected.name }} · 详情</div>
+                <div class="card-body">
+                    <p class="mb-1"><span class="text-muted">负责人：</span>{{ selected.leader.display_name() if selected.leader else '-' }}</p>
+                    <p class="mb-1"><span class="text-muted">在职员工（{{ selected.employees | selectattr('is_active') | list | length }}）：</span></p>
+                    <ul class="mb-0">
+                        {% for e in selected.employees if e.is_active %}
+                            <li>{{ e.display_name() }}（{{ e.employee_no }}） · {{ e.position or '-' }}</li>
+                        {% else %}
+                            <li class="text-muted">暂无在职员工</li>
+                        {% endfor %}
+                    </ul>
+                </div>
             </div>
-            <div class="card-body">
-                <form method="POST" class="row g-3"
-                      action="{{ url_for('hr.department_edit', dept_id=dept.id) if dept else url_for('hr.department_new') }}">
+        {% else %}
+            <div class="card shadow-sm">
+                <div class="card-body text-center text-muted py-5">
+                    <i class="bi bi-diagram-2 d-block mb-2 fs-3"></i>
+                    点击左侧部门查看详情；新增或编辑请在部门树中操作
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 部门表单弹窗：?new=department（可带 parent_id）或 ?edit_id=x 打开 -->
+<div class="modal fade" id="departmentModal" tabindex="-1" aria-labelledby="departmentModalLabel" aria-hidden="true"
+     data-form-modal="department" data-edit-param="edit_id">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="departmentModalLabel">{{ '编辑部门' if dept else '新增部门' }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <form method="POST" class="row g-3"
+                  action="{{ url_for('hr.department_edit', dept_id=dept.id) if dept else url_for('hr.department_new') }}">
+                <div class="modal-body">
                     {{ form.hidden_tag() }}
-                    <div class="col-md-6">
+                    <div class="col-md-12">
                         {{ form.name.label(class="form-label") }}
                         {{ form.name(class="form-control") }}
                         {% for err in form.name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
@@ -70,30 +101,13 @@
                         {{ form.sort_order(class="form-control", type="number") }}
                         {% for err in form.sort_order.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                     </div>
-                    <div class="col-12">
-                        {{ form.submit(class="btn btn-primary") }}
-                        {% if dept %}<a class="btn btn-outline-secondary" href="{{ url_for('hr.departments') }}">取消编辑</a>{% endif %}
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        {% if selected %}
-            <div class="card shadow-sm">
-                <div class="card-header bg-white"><i class="bi bi-info-circle"></i> {{ selected.name }} · 详情</div>
-                <div class="card-body">
-                    <p class="mb-1"><span class="text-muted">负责人：</span>{{ selected.leader.display_name() if selected.leader else '-' }}</p>
-                    <p class="mb-1"><span class="text-muted">在职员工（{{ selected.employees | selectattr('is_active') | list | length }}）：</span></p>
-                    <ul class="mb-0">
-                        {% for e in selected.employees if e.is_active %}
-                            <li>{{ e.display_name() }}（{{ e.employee_no }}） · {{ e.position or '-' }}</li>
-                        {% else %}
-                            <li class="text-muted">暂无在职员工</li>
-                        {% endfor %}
-                    </ul>
                 </div>
-            </div>
-        {% endif %}
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}
