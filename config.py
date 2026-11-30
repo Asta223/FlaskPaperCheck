@@ -139,6 +139,10 @@ class Config:
         '.dwg', '.dxf',
     }
 
+    # 用户头像：独立目录 + 2MB 上限（与文件管理的 50MB 附件区分）
+    AVATAR_FOLDER = os.environ.get('AVATAR_FOLDER') or os.path.join(basedir, 'data', 'avatars')
+    AVATAR_MAX_BYTES = 2 * 1024 * 1024
+
     # P1-02 考勤判定阈值（默认假设 A2）：标准班次 09:00–18:00，宽限 15 分钟
     # 签到晚于 09:15 记迟到；签退早于 17:45 记早退；工作日周一~周五
     SHIFT_START = '09:00'

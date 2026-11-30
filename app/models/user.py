@@ -25,6 +25,8 @@ class User(UserMixin, SoftDeleteMixin, db.Model):
     name = db.Column(db.String(64), nullable=False, comment='真实姓名')
     email = db.Column(db.String(120), nullable=True, comment='邮箱，可空')
     phone = db.Column(db.String(20), nullable=True, comment='手机号，可空')
+    avatar = db.Column(db.String(128), nullable=True,
+                       comment='头像磁盘文件名（uuid+扩展名，存 data/avatars；空则用默认头像）')
     password_hash = db.Column(db.String(256), nullable=False, comment='密码哈希')
     position = db.Column(db.String(64), nullable=True, comment='岗位')
     department_id = db.Column(db.Integer, db.ForeignKey('departments.id'), nullable=True,

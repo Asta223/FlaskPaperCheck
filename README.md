@@ -5,7 +5,7 @@
 P0 为 9 大业务模块；P1 增量已交付：请假申请与审批、迟到早退判定、部门数据权限隔离、工单领料关联、库存变动流水与预警站内推送、文件部门级可见/检索/预览、聊天历史分页与精确未读、全局操作日志、CSV 导出。详见 `docs/PRD-P1.md` 与 `docs/ARCHITECTURE-P1.md`。
 P2 增量已交付：工序档案独立维护（工单只能下拉引用）、工序消耗工时记录与修正、领料库存余量显示与强校验；仓库档案完整增删改查（可逆停用/软删除/搜索），物料档案记录仓位货位并在出入库带出提示；所有用户可新增的数据均支持软删除（页面隐藏、数据库保留，管理员可在「系统管理→回收站」恢复；出入库单删除反向冲销库存、恢复时重新入账）；文件管理支持图片/PDF 内联预览及 TXT/CSV/Word(docx)/Excel(xlsx/xls) 内容级在线预览（旧版 doc/ppt 提示下载或另存新版）；待开始工单锁定工序执行（只有进行中工单可流转工序/修工时），进行中/已完成工单可记录成品数量、良品/不良数量、良率、不良率与不良原因；不良原因独立主数据维护并支持软删除/回收站恢复；生产侧不引入审批流，人事请假审批保持。详见 `docs/PRD-P2.md`。
 
-后续增量：L1 轻量排产（交期倒排与超期/开工预警）、工艺路线、产品档案与 BOM、客户/供应商独立档案、单位档案与换算（拆箱领用）、菜单搜索、操作日志中文化及前端查询文案统一。详见 `docs/PRD-L1-Scheduling.md`、`docs/ARCHITECTURE-L1-Scheduling.md` 与提交记录。
+后续增量：L1 轻量排产（交期倒排与超期/开工预警）、工艺路线、产品档案与 BOM、客户/供应商独立档案、单位档案与换算（拆箱领用）、菜单搜索、操作日志中文化及前端查询文案统一、用户头像（个人资料上传 + 聊天全场景展示）。详见 `docs/PRD-L1-Scheduling.md`、`docs/ARCHITECTURE-L1-Scheduling.md` 与提交记录。
 
 **P3 增量（已交付完成）**：补齐经营闭环六模块——销售订单/发货单、采购订单/收货单、简单成本核算、薪资核算、独立质检单（IQC/IPQC/OQC）、库存盘点与调拨；同期落地 UI 设计系统（设计 token、表格规范、空状态统一、移动端抽屉导航、看板增强、工作台重组、表单防重复提交、长表格治理、品牌识别、聊天体验、打印样式）。详见 `docs/PRD-P3.md` 与 `docs/ARCHITECTURE-P3.md`。
 
@@ -31,6 +31,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - 表单：错误字段红框（`render_field_errors`）+ 全局提交防重复（按钮置灰并显示“提交中…”）。
 - **档案页弹窗录入**：单位、仓库、供应商、物料分类、客户、产品、工序、工艺路线、不良原因、薪资档案等维护页改为「列表页 + 居中 Modal 弹窗」——进入页面只看到查询区与列表，点「新增」或「编辑」才弹出录入表单，避免表单与列表平铺显得杂乱。机制：`base.html` 的 `{% block scripts %}`（位于 bootstrap 之后）通用脚本按 URL 参数 `?new=<key>` / `?edit_id=x` / `?conv_edit_id=x` 自动打开带 `data-form-modal` 的弹窗；表单仍在 DOM 中（CSRF 可抓取、服务端零路由改动），校验失败 redirect 后弹窗自然关闭并显示 flash。薪资档案无 `edit_id` 路由，由行按钮 JS 填表并切换 action；物料分类「+子分类」走 `?new=category&parent_id=x` 整页重载预选父级。新增档案页请沿用同一约定。
 - **树形结构美化**：部门树、文件分类树、物料分类树统一使用 `app.css` 的 `.factory-tree` 通用样式——节点行卡片化、层级缩进虚线引导、文件夹/部门/标签图标、选中态左侧品牌色竖条 + 浅底高亮、行内操作按钮组悬停显现（触屏常显）；沿用 `--factory-*` 设计 token，模板不写死颜色。新增树形页面请复用该样式类。
+- **用户头像**：个人资料页（`个人资料` 菜单 → 右上角用户）支持上传头像，图片限 PNG/JPG/JPEG/GIF/WebP、最大 2MB；上传后写操作日志，再次上传自动删除旧文件。头像文件单独存 `data/avatars/`（与文件管理的 `data/uploads/` 隔离），数据库 `users.avatar` 只存 `uuid + 扩展名`；读取走 `/auth/avatar/<filename>`，仅登录用户可访问且文件名严格白名单，阻断路径穿越与非图片文件。未上传或历史脏数据由 `app/utils/avatar.py` 统一回退到本地静态默认头像 `app/static/avatar-default.svg`（无外部 CDN）。**聊天页展示头像**：最近会话列表、同事列表、会话标题与每条消息气泡均显示发送人头像；消息轮询 API 的 `sender_avatar` 字段由服务端给出，动态加载消息同样带头像。迁移 `9c0d1e2f3a4b` 只加一个可空列；`AVATAR_FOLDER` 可由 `.env` 覆盖，默认 `data/avatars`。
 - **数量字段单位口径统一（所有单位都取自单位档案）**：所有涉及计量单位的录入点都从【单位档案】启用单位中选择，不再有自由文本单位。产品档案与物料档案为单位名称下拉（新增默认「个」）；**销售订单、采购订单明细的单位列也改为下拉**，默认带出产品/物料档案单位、可改选档案其他单位，保存为名称快照，服务端拒绝档案外单位；**生产工单数量旁改为只读下拉**，选择产品后自动带出；发货单、收货单、调拨单、出入库单、领料单按物料基本单位自动选中，可选已维护的换算单位；盘点明细显示物料基本单位。历史自由文本单位（如「卷」「打」）在相关编辑页作为「历史单位」兼容项保留，可随时改回档案单位。单位选项由 `app/forms/unit.py` 的 `unit_name_choices()` 统一提供并注入模板上下文，新增单位录入点必须复用该函数。库存记账口径不变，始终折算为基本单位。**物料换算关系**：口径为「1 换算单位 = 系数 × 物料基本单位」，换算单位不能与物料基本单位相同（如基本单位已是「盒」，再建「1盒=N盒」属无意义换算，页面给出反向换算提示）；删除换算为软删，之后对同物料/单位重新新增时**自动恢复并更新原软删行**，不会因数据库唯一键 `uq_unit_conversion_mat_unit` 仍被占用而报 500；极端并发冲突兜底为友好提示而非错误页。**换算录入联动**：新增/编辑换算时选中物料即自动带出该物料的基本单位（取物料档案的「单位」字段，以徽章显示），并随换算单位/系数实时预览「1 换算单位 = 系数 基本单位」，选中与基本单位相同的单位即时给出无效提示，无需跳回物料档案翻查。
 - **工单优先级分色**：生产看板、工单列表的优先级徽章按 `high` / `normal` / `low` 分别使用红 / 蓝 / 绿字体色与同色系浅底边框，工单详情页优先级文本同步分色；颜色统一定义在 `app.css` 的 `--priority-*` token，模板不写死颜色。
 - 其他：顶栏品牌位（`block brand`）、看板/工作台信息层级增强、打印友好样式（`@media print` 隐藏导航与按钮、跨页表头重复、A4 页边距）。
@@ -67,7 +68,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 
 - **合规结论**：全部依赖为 MIT / BSD / Apache / CC0 / ZPL 等宽松协议，**明确允许商用闭源与接单交付**，无 GPL/AGPL/LGPL 传染性协议、无 GLM/大模型组件。完整审计清单见 `docs/COMPLIANCE.md`。
 - **前端**：Bootstrap 5.3.0 + Bootstrap Icons（MIT / SIL OFL），本地放在 `app/static/vendor/`，无 CDN 外链、无数据外传。
-- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍 539 passed。
+- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 550 passed。
 - **维护约定**：新增依赖只允许宽松协议，禁止 GPL/AGPL/SSPL 及大模型 SDK；改动依赖或前端 vendor 时必须同步更新 `docs/COMPLIANCE.md` 与本段。
 
 ## 部署与运行（Windows / Linux / macOS）
@@ -278,7 +279,7 @@ DATABASE_URL=mysql+pymysql://root:123@127.0.0.1:3306/FactoryManagementSystem?cha
 
 ### 4. 数据库迁移
 
-迁移脚本已全部入库，仓库中是**一条线性迁移链**，当前 head 为 `8b9c0d1e2f3`。日常部署只需 `upgrade`，**不要重复执行 `flask db migrate` 生成新脚本**。
+迁移脚本已全部入库，仓库中是**一条线性迁移链**，当前 head 为 `9c0d1e2f3a4b`。日常部署只需 `upgrade`，**不要重复执行 `flask db migrate` 生成新脚本**。
 
 已激活虚拟环境时：
 
@@ -323,7 +324,8 @@ venv\Scripts\python.exe -m flask db history
   → 5f6a7b8c9d0e1  库存盘点与调拨
   → 6a7b8c9d0e1f  采购订单明细单位快照
   → 7a8b9c0d1e2f  销售订单明细单位快照
-  → 8b9c0d1e2f3  发货明细产品口径发货数（head）
+  → 8b9c0d1e2f3  发货明细产品口径发货数
+  → 9c0d1e2f3a4b  用户头像字段（head）
 ```
 
 回滚（仅排障时使用，先备份数据库）：
@@ -355,7 +357,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 539 项，约 2 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 550 项，约 2.5 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -391,8 +393,9 @@ app/
   forms/             # Flask-WTF 表单
   routes/            # 蓝图（auth/main/hr/rbac/attendance/production/material/warehouse/files/chat/system/data_import/sales/purchase/cost/payroll/quality/stockops）
   services/          # 业务事务（库存/考勤/聊天/日志/通知/导出/CSV-Excel 导入）
-  utils/             # 权限与菜单注册表/时间工具/数据权限范围
+  utils/             # 权限与菜单注册表/时间工具/数据权限范围/头像 URL 口径
   templates/         # Jinja2 模板（全部继承 base.html）
+data/avatars/       # 用户头像文件（uuid+扩展名，默认目录，可由 AVATAR_FOLDER 覆盖）
 部署命令.txt        # 手工部署命令清单（Windows + Linux 两套，按顺序复制执行）
 deploy_env.bat      # Windows 双击部署：venv/依赖/.env/建库/迁移/种子，不启动服务
 run_system.bat      # Windows 双击运行：启动 Waitress 并打开默认浏览器
@@ -403,7 +406,7 @@ start.sh            # Linux/macOS 一键：先部署再运行
 start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
 scripts/seed.py      # 种子数据（幂等）
-migrations/          # 单一线性 Alembic 迁移链，head=8b9c0d1e2f3
-tests/               # pytest 套件（当前 539 项，含看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项）
+migrations/          # 单一线性 Alembic 迁移链，head=9c0d1e2f3a4b
+tests/               # pytest 套件（当前 550 项，含看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 11 项）
 docs/                # PRD / 架构设计 / 类图与时序图
 ```

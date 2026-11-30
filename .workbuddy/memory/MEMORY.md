@@ -71,8 +71,14 @@
 - UI P0/P1/P2 全量落地：`app/static/app.css` design token、24 模板空状态宏、offcanvas 双容器共用菜单、防重复提交、Ctrl+K、打印样式、看板条形图、工作台重组、长表格治理、聊天体验。坑：base.html JS 注释文字会被测试扫描，不能出现「校验失败」等敏感文案；模板注释不能出现「搜索/筛选」（统一叫「查询」）。
 - 坑：system.py recycle_restore 内不要重复 `from app.models.material import Material` 局部导入，否则同函数后续引用报 local variable referenced before assignment。
 
+## 用户头像（2026-12-01）
+- `users.avatar` 存 uuid+扩展名；文件在 `data/avatars/`（gitignored，`AVATAR_FOLDER` 可覆盖），读取走 `/auth/avatar/<filename>` 登录 + 文件名白名单；默认头像 `app/static/avatar-default.svg`。
+- 统一 URL 口径 `app/utils/avatar.py::avatar_url/default_avatar_url`，无 request context 时返回站内相对路径（Flask 2.2 无 SERVER_NAME 时 `url_for` 会抛 RuntimeError）。
+- 个人资料页用 `form_type` 区分改密/上传两张表单；聊天会话、同事列表、标题、消息气泡（含轮询/分页 JS）全展示头像；`ChatMessage.to_dict()` 带 `sender_avatar`。
+- 迁移 `9c0d1e2f3a4b` 已应用 MySQL；全量 550 passed。
+
 ## 验证命令
-- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 539 passed；迁移 head `8b9c0d1e2f3`）
+- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 550 passed；迁移 head `9c0d1e2f3a4b`）
 - 冒烟：`venv/Scripts/python.exe scripts/smoke_test.py`（39 项，**须先删库重建再跑**，非幂等）
 
 ## 约定

@@ -23,11 +23,13 @@ class ChatMessage(SoftDeleteMixin, db.Model):
     receiver = db.relationship('User', foreign_keys=[receiver_id], backref='received_messages')
 
     def to_dict(self) -> dict:
-        """序列化为 JSON API 载荷。"""
+        """序列化为 JSON API 载荷（头像走统一 URL 口径，前端轮询无需拼路径）。"""
+        from app.utils.avatar import avatar_url
         return {
             'id': self.id,
             'sender_id': self.sender_id,
             'sender_name': self.sender.display_name() if self.sender else '未知用户',
+            'sender_avatar': avatar_url(self.sender),
             'receiver_id': self.receiver_id,
             'content': self.content,
             'created_at': self.created_at.strftime('%Y-%m-%d %H:%M') if self.created_at else '',

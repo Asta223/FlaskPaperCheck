@@ -506,6 +506,22 @@ a:hover { color: var(--factory-brand-dark); }
 .factory-tree .tree-actions form { display: inline; }
 .factory-tree .tree-actions .btn { font-size: 12px; padding: 2px 6px; }
 
+/* ---------- 用户头像 ---------- */
+.factory-avatar-lg {
+    width: 80px; height: 80px; object-fit: cover;
+    border: 2px solid var(--factory-border, #dee2e6); background: #f5f7fa;
+}
+.chat-avatar {
+    width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+    flex: 0 0 auto; background: var(--factory-brand-soft, #e7edf5);
+    border: 1px solid var(--factory-border, #dee2e6);
+}
+.chat-avatar--sm { width: 28px; height: 28px; }
+.chat-avatar--lg { width: 42px; height: 42px; }
+.msg-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
+.msg-row.me { flex-direction: row-reverse; }
+.msg-row .bubble { margin-bottom: 0; }
+
 /* ---------- 打印友好 ---------- */
 @media print {
     .navbar, .sidebar, .sidebar-backdrop, .no-print, .pagination,

@@ -32,14 +32,14 @@ venv\Scripts\python.exe scripts\ensure_database.py
 venv\Scripts\python.exe -m flask db upgrade
 venv\Scripts\python.exe -m flask db current
 
-    当前 head 应为：e0f1a2b3c4d5
+    当前 head 应为：9c0d1e2f3a4b
 
 【6】写入种子数据（幂等，可重复执行；包含权限点、角色、管理员账号）
 venv\Scripts\python.exe scripts\seed.py
 
     说明：CSV/Excel 导入所需的 system.import 权限点也由本步骤写入并绑定内置角色，
           已上线的环境重新执行本步即可获得该权限，无需手工改库或新增迁移。
-          导入功能不新增数据库表/字段，迁移 head 仍为 e0f1a2b3c4d5。
+          导入功能自身不新增数据库表/字段；当前迁移链 head 为 9c0d1e2f3a4b。
 
 
 ------------------------------------------------------------

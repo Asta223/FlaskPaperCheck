@@ -82,8 +82,10 @@ def create_app(config_class=Config):
         if current_user.is_authenticated:
             menu = get_current_menu(current_user)
         from app.forms.unit import unit_name_choices
+        from app.utils.avatar import avatar_url, default_avatar_url
         return {'current_menu': menu, 'static_version': app.config['STATIC_VERSION'],
-                'unit_name_choices': unit_name_choices}
+                'unit_name_choices': unit_name_choices,
+                'avatar_url': avatar_url, 'default_avatar_url': default_avatar_url}
 
     # 模板过滤器：时间/日期格式化（YYYY-MM-DD HH:mm / YYYY-MM-DD）
     from app.utils.time_utils import fmt_date, fmt_dt

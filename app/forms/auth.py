@@ -1,6 +1,7 @@
-"""认证表单：登录、修改密码。"""
+"""认证表单：登录、修改密码、上传头像。"""
 from flask_wtf import FlaskForm
-from wtforms import PasswordField, StringField, SubmitField
+from flask_wtf.file import FileField
+from wtforms import HiddenField, PasswordField, StringField, SubmitField
 from wtforms.validators import DataRequired, EqualTo, Length
 
 
@@ -17,7 +18,8 @@ class LoginForm(FlaskForm):
 
 
 class PasswordChangeForm(FlaskForm):
-    """修改密码表单。"""
+    """修改密码表单。form_type 用于同页区分提交的是哪张表单。"""
+    form_type = HiddenField(default='password')
     old_password = PasswordField('原密码', validators=[
         DataRequired(message='请输入原密码'),
     ])
@@ -30,3 +32,12 @@ class PasswordChangeForm(FlaskForm):
         EqualTo('new_password', message='两次输入的密码不一致'),
     ])
     submit = SubmitField('保存')
+
+
+class AvatarForm(FlaskForm):
+    """个人资料页上传头像（格式/大小在路由层统一校验并给出中文提示）。"""
+    form_type = HiddenField(default='avatar')
+    avatar = FileField('选择头像图片', validators=[
+        DataRequired(message='请选择要上传的头像图片'),
+    ])
+    submit = SubmitField('上传头像')
