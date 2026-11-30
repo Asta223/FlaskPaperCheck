@@ -72,7 +72,7 @@
 - 坑：system.py recycle_restore 内不要重复 `from app.models.material import Material` 局部导入，否则同函数后续引用报 local variable referenced before assignment。
 
 ## 验证命令
-- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 514 passed；迁移 head `8b9c0d1e2f3`）
+- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 515 passed；迁移 head `8b9c0d1e2f3`）
 - 冒烟：`venv/Scripts/python.exe scripts/smoke_test.py`（39 项，**须先删库重建再跑**，非幂等）
 
 ## 约定
