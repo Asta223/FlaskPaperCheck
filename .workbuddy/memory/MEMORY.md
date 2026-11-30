@@ -75,10 +75,10 @@
 - `users.avatar` 存 uuid+扩展名；文件在 `data/avatars/`（gitignored，`AVATAR_FOLDER` 可覆盖），读取走 `/auth/avatar/<filename>` 登录 + 文件名白名单；默认头像 `app/static/avatar-default.svg`。
 - 统一 URL 口径 `app/utils/avatar.py::avatar_url/default_avatar_url`，无 request context 时返回站内相对路径（Flask 2.2 无 SERVER_NAME 时 `url_for` 会抛 RuntimeError）。
 - 个人资料页用 `form_type` 区分改密/上传两张表单；聊天会话、同事列表、标题、消息气泡（含轮询/分页 JS）全展示头像；`ChatMessage.to_dict()` 带 `sender_avatar`。
-- 迁移 `9c0d1e2f3a4b` 已应用 MySQL；全量 550 passed。
+- 迁移 `9c0d1e2f3a4b` 已应用 MySQL；全量 551 passed。
 
 ## 验证命令
-- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 550 passed；迁移 head `9c0d1e2f3a4b`）
+- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 551 passed；迁移 head `9c0d1e2f3a4b`）
 - 冒烟：`venv/Scripts/python.exe scripts/smoke_test.py`（39 项，**须先删库重建再跑**，非幂等）
 
 ## 约定

@@ -3,10 +3,10 @@
 from conftest import login
 
 from app import db
-from app.models import MaterialCategory
+from app.models import Department, MaterialCategory
 
 
-TREE_PAGES = ['/hr/departments', '/files/', '/material/categories']
+TREE_PAGES = ['/hr/departments', '/hr/employees', '/files/', '/material/categories']
 
 
 def test_tree_pages_use_factory_tree(client):
@@ -24,6 +24,27 @@ def test_tree_has_actions_on_populated_pages(client):
     for url in ['/hr/departments', '/material/categories']:
         html = client.get(url).get_data(as_text=True)
         assert 'tree-actions' in html, '%s 缺少操作按钮组' % url
+
+
+def test_employee_list_department_tree_uses_factory_tree(client):
+    """人员管理页左侧部门筛选树也要卡片化、带层级与选中态。"""
+    login(client, 'admin', 'admin123')
+    parent = Department.query.filter_by(name='生产部').first()
+    child = Department(name='TREE_STYLE_WORKSHOP', parent_id=parent.id)
+    db.session.add(child)
+    db.session.commit()
+
+    html = client.get('/hr/employees').get_data(as_text=True)
+    assert 'factory-tree' in html
+    assert '全部员工' in html
+    assert 'tree-node-icon' in html
+    assert 'tree-meta' in html
+    assert 'tree-children' in html, '子部门应渲染在 tree-children 层级容器中'
+    assert 'TREE_STYLE_WORKSHOP' in html
+
+    active_html = client.get('/hr/employees?dept_id=%d' % child.id).get_data(as_text=True)
+    assert 'tree-row--active' in active_html
+    assert 'TREE_STYLE_WORKSHOP' in active_html
 
 
 def test_tree_nesting_and_active_state(client):

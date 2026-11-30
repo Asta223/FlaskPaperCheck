@@ -21,22 +21,30 @@
         <div class="card shadow-sm">
             <div class="card-header bg-white"><i class="bi bi-diagram-2"></i> 部门</div>
             <div class="card-body py-2">
-                <a class="d-block py-1 {% if not dept_id %}fw-bold text-primary{% endif %}"
-                   href="{{ url_for('hr.employee_list', keyword=keyword) }}">全部员工</a>
                 {% macro render_tree(nodes) %}
-                    <ul class="list-unstyled ms-2 mb-0">
-                        {% for node in nodes %}
-                            <li>
-                                <a class="d-block py-1 {% if dept_id == node.dept.id %}fw-bold text-primary{% endif %}"
-                                   href="{{ url_for('hr.employee_list', dept_id=node.dept.id, keyword=keyword) }}">
-                                    {{ node.dept.name }} <span class="text-muted small">({{ node.dept.employees | length }})</span>
-                                </a>
-                                {% if node.children %}{{ render_tree(node.children) }}{% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
+                    {% for node in nodes %}
+                        <li class="tree-item">
+                            <div class="tree-row {% if dept_id == node.dept.id %}tree-row--active{% endif %}">
+                                <span class="tree-node-icon {% if not node.children %}tree-node-icon--leaf{% endif %}">
+                                    <i class="bi bi-{% if node.children %}diagram-3{% else %}person-badge{% endif %}"></i>
+                                </span>
+                                <a class="tree-label"
+                                   href="{{ url_for('hr.employee_list', dept_id=node.dept.id, keyword=keyword) }}">{{ node.dept.name }}</a>
+                                <span class="tree-meta">({{ node.dept.employees | length }})</span>
+                            </div>
+                            {% if node.children %}<ul class="tree-children">{{ render_tree(node.children) }}</ul>{% endif %}
+                        </li>
+                    {% endfor %}
                 {% endmacro %}
-                {{ render_tree(tree) }}
+                <ul class="factory-tree">
+                    <li class="tree-item">
+                        <div class="tree-row {% if not dept_id %}tree-row--active{% endif %}">
+                            <span class="tree-node-icon"><i class="bi bi-people"></i></span>
+                            <a class="tree-label" href="{{ url_for('hr.employee_list', keyword=keyword) }}">全部员工</a>
+                        </div>
+                    </li>
+                    {{ render_tree(tree) }}
+                </ul>
             </div>
         </div>
     </div>
