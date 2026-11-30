@@ -14,20 +14,29 @@
             <div class="card-header bg-white"><i class="bi bi-diagram-2"></i> 分类树</div>
             <div class="card-body py-2">
                 {% macro render_cat(cats, parent_id=None) %}
-                    <ul class="list-unstyled ms-2 mb-0">
+                    <ul class="factory-tree">
                         {% for c in cats if c.parent_id == parent_id %}
-                            <li class="py-1">
-                                {{ c.name }} <span class="text-muted small">({{ c.materials | length }} 物料)</span>
-                                <span class="ms-1">
-                                    <a class="small" href="{{ url_for('material.category_list', edit_id=c.id) }}">编辑</a>
-                                    <a class="small" href="{{ url_for('material.category_list', new='category', parent_id=c.id) }}">+子分类</a>
-                                    <form class="d-inline" method="POST" action="{{ url_for('material.category_delete', cat_id=c.id) }}"
-                                          onsubmit="return confirm('删除分类「{{ c.name }}」？可在回收站恢复，且仅当无子分类/物料引用时允许。');">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-link btn-sm text-danger p-0 small" type="submit">删除</button>
-                                    </form>
-                                </span>
-                                {{ render_cat(cats, c.id) }}
+                            {% set children = cats | selectattr('parent_id', 'equalto', c.id) | list %}
+                            <li class="tree-item">
+                                <div class="tree-row {% if cat and cat.id == c.id %}tree-row--active{% endif %}">
+                                    <span class="tree-node-icon {% if not children %}tree-node-icon--leaf{% endif %}">
+                                        <i class="bi bi-{% if children %}folder2{% else %}tag{% endif %}"></i>
+                                    </span>
+                                    <a class="tree-label" href="{{ url_for('material.category_list', edit_id=c.id) }}">{{ c.name }}</a>
+                                    <span class="tree-meta">{{ c.materials | length }} 物料</span>
+                                    {% if can_manage %}
+                                        <span class="tree-actions">
+                                            <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('material.category_list', edit_id=c.id) }}">编辑</a>
+                                            <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('material.category_list', new='category', parent_id=c.id) }}">+子分类</a>
+                                            <form class="d-inline" method="POST" action="{{ url_for('material.category_delete', cat_id=c.id) }}"
+                                                  onsubmit="return confirm('删除分类「{{ c.name }}」？可在回收站恢复，且仅当无子分类/物料引用时允许。');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button class="btn btn-sm btn-outline-danger py-0 px-1" type="submit">删除</button>
+                                            </form>
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                {% if children %}<ul class="tree-children">{{ render_cat(cats, c.id) }}</ul>{% endif %}
                             </li>
                         {% endfor %}
                     </ul>

@@ -466,6 +466,46 @@ a:hover { color: var(--factory-brand-dark); }
     .board-pie-legend { width: 100%; }
 }
 
+/* ---------- 通用分类树 / 部门树 ----------
+   用法：<ul class="factory-tree">…<li class="tree-item">…<ul class="tree-children">…</li></ul>
+   层级引导线、节点 hover、选中态左竖条、操作按钮组 hover 显现；文案与链接不变。 */
+.factory-tree, .factory-tree .tree-children { list-style: none; margin: 0; padding: 0; }
+.factory-tree .tree-children { margin-left: 18px; border-left: 1px dashed var(--factory-border); padding-left: 10px; }
+.factory-tree .tree-item { position: relative; }
+.factory-tree .tree-row {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px;
+    min-height: 34px; padding: 4px 8px; margin: 1px 0;
+    border-radius: 8px; transition: background .15s, box-shadow .15s;
+}
+.factory-tree .tree-row:hover { background: #f7f9fd; }
+.factory-tree .tree-row--active {
+    background: var(--factory-active-bg);
+    box-shadow: inset 3px 0 0 var(--factory-brand);
+}
+.factory-tree .tree-node-icon {
+    flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex;
+    align-items: center; justify-content: center; border-radius: 6px;
+    background: var(--factory-brand-soft); color: var(--factory-brand); font-size: 12px;
+}
+.factory-tree .tree-node-icon--leaf { background: #f1f3f8; color: var(--factory-muted); }
+.factory-tree .tree-label { font-weight: 600; color: var(--factory-text); text-decoration: none; }
+.factory-tree .tree-label:hover { color: var(--factory-brand); }
+.factory-tree .tree-row--active .tree-label { color: var(--factory-brand); }
+.factory-tree .tree-meta { color: var(--factory-muted); font-size: 12px; }
+.factory-tree .tree-actions {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 2px;
+    opacity: .35; transition: opacity .15s;
+}
+.factory-tree .tree-row:hover .tree-actions,
+.factory-tree .tree-row--active .tree-actions,
+.factory-tree .tree-actions:focus-within { opacity: 1; }
+@media (hover: none) {
+    .factory-tree .tree-actions { opacity: 1; } /* 触屏无 hover，操作常显 */
+}
+.factory-tree .tree-actions a,
+.factory-tree .tree-actions form { display: inline; }
+.factory-tree .tree-actions .btn { font-size: 12px; padding: 2px 6px; }
+
 /* ---------- 打印友好 ---------- */
 @media print {
     .navbar, .sidebar, .sidebar-backdrop, .no-print, .pagination,

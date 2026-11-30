@@ -12,25 +12,28 @@
             </div>
             <div class="card-body py-2">
                 {% macro render_tree(nodes) %}
-                    <ul class="list-unstyled ms-2 mb-0">
+                    <ul class="factory-tree">
                         {% for node in nodes %}
-                            <li class="py-1">
-                                <span class="{% if selected and selected.id == node.dept.id %}fw-bold text-primary{% endif %}">
-                                    {{ node.dept.name }}
+                            <li class="tree-item">
+                                <div class="tree-row {% if selected and selected.id == node.dept.id %}tree-row--active{% endif %}">
+                                    <span class="tree-node-icon {% if not node.children %}tree-node-icon--leaf{% endif %}">
+                                        <i class="bi bi-{% if node.children %}diagram-3{% else %}person-badge{% endif %}"></i>
+                                    </span>
+                                    <a class="tree-label" href="{{ url_for('hr.departments', dept_id=node.dept.id) }}">{{ node.dept.name }}</a>
                                     {% if not node.dept.is_active %}<span class="badge bg-secondary">已停用</span>{% endif %}
-                                </span>
-                                {% if node.dept.leader %}<span class="text-muted small">（负责人：{{ node.dept.leader.display_name() }}）</span>{% endif %}
-                                <span class="ms-1">
-                                    <a class="small" href="{{ url_for('hr.departments', dept_id=node.dept.id) }}">详情</a>
-                                    <a class="small" href="{{ url_for('hr.departments', edit_id=node.dept.id) }}">编辑</a>
-                                    <a class="small" href="{{ url_for('hr.departments', parent_id=node.dept.id) }}">+子部门</a>
-                                    <form class="d-inline" method="POST" action="{{ url_for('hr.department_delete', dept_id=node.dept.id) }}"
-                                          onsubmit="return confirm('删除部门「{{ node.dept.name }}」？可在回收站恢复，且仅当无子部门/在职员工时允许。');">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-link btn-sm text-danger p-0 small" type="submit">删除</button>
-                                    </form>
-                                </span>
-                                {% if node.children %}{{ render_tree(node.children) }}{% endif %}
+                                    {% if node.dept.leader %}<span class="tree-meta">负责人：{{ node.dept.leader.display_name() }}</span>{% endif %}
+                                    <span class="tree-actions">
+                                        <a class="btn btn-sm btn-outline-secondary py-0 px-1" href="{{ url_for('hr.departments', dept_id=node.dept.id) }}">详情</a>
+                                        <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', edit_id=node.dept.id) }}">编辑</a>
+                                        <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', parent_id=node.dept.id) }}">+子部门</a>
+                                        <form class="d-inline" method="POST" action="{{ url_for('hr.department_delete', dept_id=node.dept.id) }}"
+                                              onsubmit="return confirm('删除部门「{{ node.dept.name }}」？可在回收站恢复，且仅当无子部门/在职员工时允许。');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button class="btn btn-sm btn-outline-danger py-0 px-1" type="submit">删除</button>
+                                        </form>
+                                    </span>
+                                </div>
+                                {% if node.children %}<ul class="tree-children">{{ render_tree(node.children) }}</ul>{% endif %}
                             </li>
                         {% endfor %}
                     </ul>

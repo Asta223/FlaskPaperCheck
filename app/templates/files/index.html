@@ -18,24 +18,35 @@
         <div class="card shadow-sm">
             <div class="card-header bg-white"><i class="bi bi-folder2"></i> 分类</div>
             <div class="card-body py-2">
-                <a class="d-block py-1 {% if not cat_id %}fw-bold text-primary{% endif %}"
-                   href="{{ url_for('files.index') }}">全部文件</a>
+                <ul class="factory-tree">
+                    <li class="tree-item">
+                        <div class="tree-row {% if not cat_id %}tree-row--active{% endif %}">
+                            <span class="tree-node-icon"><i class="bi bi-collection"></i></span>
+                            <a class="tree-label" href="{{ url_for('files.index') }}">全部文件</a>
+                        </div>
+                    </li>
+                </ul>
                 {% macro render_cat(cats, parent_id=None) %}
-                    <ul class="list-unstyled ms-2 mb-0">
+                    <ul class="factory-tree">
                         {% for c in cats if c.parent_id == parent_id %}
-                            <li class="py-1">
-                                <a class="{% if cat_id == c.id %}fw-bold text-primary{% endif %}"
-                                   href="{{ url_for('files.index', cat_id=c.id) }}">{{ c.name }}</a>
-                                {% if can_manage %}
-                                    <span class="ms-1">
-                                        <form class="d-inline" method="POST" action="{{ url_for('files.category_delete', cat_id=c.id) }}"
-                                              onsubmit="return confirm('删除分类「{{ c.name }}」？可在回收站恢复，且仅当无子分类/文件引用时允许。');">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button class="btn btn-link btn-sm text-danger p-0 small" type="submit">删除</button>
-                                        </form>
-                                    </span>
-                                {% endif %}
-                                {{ render_cat(cats, c.id) }}
+                            <li class="tree-item">
+                                <div class="tree-row {% if cat_id == c.id %}tree-row--active{% endif %}">
+                                    <span class="tree-node-icon"><i class="bi bi-folder2"></i></span>
+                                    <a class="tree-label" href="{{ url_for('files.index', cat_id=c.id) }}">{{ c.name }}</a>
+                                    {% set child_count = cats | selectattr('parent_id', 'equalto', c.id) | list | length %}
+                                    {% if child_count %}<span class="tree-meta">{{ child_count }} 个子分类</span>{% endif %}
+                                    {% if can_manage %}
+                                        <span class="tree-actions">
+                                            <form class="d-inline" method="POST" action="{{ url_for('files.category_delete', cat_id=c.id) }}"
+                                                  onsubmit="return confirm('删除分类「{{ c.name }}」？可在回收站恢复，且仅当无子分类/文件引用时允许。');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button class="btn btn-sm btn-outline-danger py-0 px-1" type="submit">删除</button>
+                                            </form>
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                {% set children = cats | selectattr('parent_id', 'equalto', c.id) | list %}
+                                {% if children %}<ul class="tree-children">{{ render_cat(cats, c.id) }}</ul>{% endif %}
                             </li>
                         {% endfor %}
                     </ul>
