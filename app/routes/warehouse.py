@@ -455,16 +455,23 @@ def api_units():
 @login_required
 @permission_required('warehouse.manage')
 def doc_list():
-    """单据流水：类型筛选 + 分页。"""
+    """单据流水：类型 + 关键词（单号/物料/备注）筛选 + 分页。"""
     doc_type = request.args.get('doc_type', '', type=str)
+    keyword = (request.args.get('keyword') or '').strip()
     page = request.args.get('page', 1, type=int)
     query = StockDocument.query
     if doc_type in ('in', 'out'):
         query = query.filter(StockDocument.doc_type == doc_type)
+    if keyword:
+        like = '%%%s%%' % keyword
+        query = query.join(Material).filter(or_(StockDocument.doc_no.like(like),
+                                               Material.name.like(like),
+                                               Material.code.like(like),
+                                               StockDocument.remark.like(like)))
     pagination = query.order_by(StockDocument.id.desc()).paginate(page=page, per_page=20,
                                                                   error_out=False)
     return render_template('warehouse/doc_list.html', pagination=pagination, doc_type=doc_type,
-                           type_labels=StockDocument.DOC_TYPE_LABELS)
+                           keyword=keyword, type_labels=StockDocument.DOC_TYPE_LABELS)
 
 
 @bp.route('/docs/new', methods=['GET', 'POST'])

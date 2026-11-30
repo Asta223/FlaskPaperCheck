@@ -7,7 +7,7 @@
     <a class="btn btn-primary btn-sm" href="{{ url_for('purchase.order_new') }}"><i class="bi bi-plus-lg"></i> 新建订单</a>
 </div>
 <form class="row g-2 mb-3" method="get">
-    <div class="col-md-4"><input type="text" class="form-control form-control-sm" name="keyword" value="{{ keyword }}" placeholder="订单号 / 供应商名称"></div>
+    <div class="col-md-4"><input type="text" class="form-control form-control-sm" name="keyword" value="{{ keyword }}" placeholder="订单号 / 供应商名称 / 备注"></div>
     <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> 查询</button></div>
 </form>
 <div class="table-responsive">

@@ -99,7 +99,8 @@ def order_list():
     query = SalesOrder.query
     if keyword:
         query = query.filter(or_(SalesOrder.order_no.like('%%%s%%' % keyword),
-                                 SalesOrder.customer_name.like('%%%s%%' % keyword)))
+                                 SalesOrder.customer_name.like('%%%s%%' % keyword),
+                                 SalesOrder.remark.like('%%%s%%' % keyword)))
     orders = query.order_by(SalesOrder.id.desc()).limit(200).all()
     return render_template('sales/order_list.html', orders=orders, keyword=keyword,
                            labels=SalesOrder.STATUS_LABELS)
@@ -319,7 +320,8 @@ def delivery_list():
     query = DeliveryNote.query
     if keyword:
         query = query.filter(or_(DeliveryNote.delivery_no.like('%%%s%%' % keyword),
-                                 DeliveryNote.customer_name.like('%%%s%%' % keyword)))
+                                 DeliveryNote.customer_name.like('%%%s%%' % keyword),
+                                 DeliveryNote.remark.like('%%%s%%' % keyword)))
     deliveries = query.order_by(DeliveryNote.id.desc()).limit(200).all()
     return render_template('sales/delivery_list.html', deliveries=deliveries, keyword=keyword,
                            labels=DeliveryNote.STATUS_LABELS)

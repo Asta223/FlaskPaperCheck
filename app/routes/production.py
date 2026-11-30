@@ -273,9 +273,10 @@ def base_order_query():
 @login_required
 @permission_required('production.view')
 def order_list():
-    """工单列表：状态/负责人筛选 + 分页。"""
+    """工单列表：状态/负责人/关键词（单号/产品/备注）筛选 + 分页。"""
     status = request.args.get('status', '', type=str)
     leader_id = request.args.get('leader_id', type=int)
+    keyword = (request.args.get('keyword') or '').strip()
     page = request.args.get('page', 1, type=int)
 
     query = base_order_query()
@@ -283,11 +284,16 @@ def order_list():
         query = query.filter(WorkOrder.status == status)
     if leader_id:
         query = query.filter(WorkOrder.leader_id == leader_id)
+    if keyword:
+        like = '%%%s%%' % keyword
+        query = query.filter(or_(WorkOrder.order_no.like(like),
+                                 WorkOrder.product_name.like(like),
+                                 WorkOrder.remark.like(like)))
     pagination = query.order_by(WorkOrder.id.desc()).paginate(page=page, per_page=20,
                                                               error_out=False)
     plan_status_map = {o.id: plan_status(o) for o in pagination.items}
     return render_template('production/order_list.html', pagination=pagination, status=status,
-                           leader_id=leader_id, status_labels=WorkOrder.STATUS_LABELS,
+                           leader_id=leader_id, keyword=keyword, status_labels=WorkOrder.STATUS_LABELS,
                            priority_labels=PRIORITY_LABELS, plan_status_map=plan_status_map)
 
 

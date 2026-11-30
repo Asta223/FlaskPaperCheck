@@ -98,7 +98,8 @@ def order_list():
     query = PurchaseOrder.query
     if keyword:
         query = query.filter(or_(PurchaseOrder.order_no.like('%%%s%%' % keyword),
-                                 PurchaseOrder.supplier_name.like('%%%s%%' % keyword)))
+                                 PurchaseOrder.supplier_name.like('%%%s%%' % keyword),
+                                 PurchaseOrder.remark.like('%%%s%%' % keyword)))
     orders = query.order_by(PurchaseOrder.id.desc()).limit(200).all()
     return render_template('purchase/order_list.html', orders=orders, keyword=keyword,
                            labels=PurchaseOrder.STATUS_LABELS)
@@ -199,7 +200,8 @@ def receipt_list():
     query = PurchaseReceipt.query
     if keyword:
         query = query.filter(or_(PurchaseReceipt.receipt_no.like('%%%s%%' % keyword),
-                                 PurchaseReceipt.supplier_name.like('%%%s%%' % keyword)))
+                                 PurchaseReceipt.supplier_name.like('%%%s%%' % keyword),
+                                 PurchaseReceipt.remark.like('%%%s%%' % keyword)))
     receipts = query.order_by(PurchaseReceipt.id.desc()).limit(200).all()
     return render_template('purchase/receipt_list.html', receipts=receipts, keyword=keyword,
                            labels=PurchaseReceipt.STATUS_LABELS)

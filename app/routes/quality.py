@@ -110,7 +110,8 @@ def inspection_list():
         query = query.filter(or_(InspectionOrder.inspection_no.like(like),
                                  InspectionOrder.source_name.like(like),
                                  InspectionOrder.material_name.like(like),
-                                 InspectionOrder.product_name.like(like)))
+                                 InspectionOrder.product_name.like(like),
+                                 InspectionOrder.remark.like(like)))
     orders = query.order_by(InspectionOrder.id.desc()).limit(300).all()
     return render_template('quality/inspection_list.html', orders=orders,
                            type_code=type_code, result=result, keyword=keyword,

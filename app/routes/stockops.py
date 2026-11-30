@@ -181,7 +181,8 @@ def transfer_list():
     query = StockTransfer.query
     if keyword:
         query = query.filter(or_(StockTransfer.transfer_no.like('%%%s%%' % keyword),
-                                 StockTransfer.material_name.like('%%%s%%' % keyword)))
+                                 StockTransfer.material_name.like('%%%s%%' % keyword),
+                                 StockTransfer.remark.like('%%%s%%' % keyword)))
     transfers = query.order_by(StockTransfer.id.desc()).limit(200).all()
     return render_template('stockops/transfer_list.html', transfers=transfers, keyword=keyword,
                            labels=StockTransfer.STATUS_LABELS)
