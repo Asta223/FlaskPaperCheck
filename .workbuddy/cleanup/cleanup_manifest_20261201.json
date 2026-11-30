@@ -1,0 +1,40 @@
+{
+  "orphan_uploads": 2378,
+  "keep_uploads": [
+    "250f320b8ec04f1a9ca08dbe92ed12d3.txt",
+    "30de75eb7ad642f1ad4ad7b6245a1d07.jpg",
+    "42eb49154c644458b3483028868e4394.jpg",
+    "9983215d2803452d817940978751684e.png",
+    "ecaed56ea8354e0d8e142fba4b03e8de.docx"
+  ],
+  "orphan_sample": [
+    "data\\uploads\\000ef470abdd47c5bf5bb163eadeff78.xlsx",
+    "data\\uploads\\0020f78d4ecb4665a467506291b0c52c.csv",
+    "data\\uploads\\003c6c4dadbe43e98cef16c8a26b20be.xlsx",
+    "data\\uploads\\00591a9070a54b5db675357c68a66ab0.txt",
+    "data\\uploads\\005d891a187942638c0960b0eba5a2f7.txt",
+    "data\\uploads\\00c76c9cee9144f4a693663911186fa8.txt",
+    "data\\uploads\\00cc9bf1223d4ea2b235ff1ed6580bcb.png",
+    "data\\uploads\\00ee0382636f405d8741b490d02882a0.txt",
+    "data\\uploads\\00fd30559a5846e7bb1edf4170eb3d52.txt",
+    "data\\uploads\\0110c71be98d4249806ab92fbea8def0.pdf"
+  ],
+  "backup_files": [
+    "backups\\before_delivery_order_quantity_20261125.sql",
+    "backups\\before_p3_20261124.err",
+    "backups\\before_p3_20261124.sql",
+    "backups\\before_purchase_unit_20261125.sql",
+    "backups\\before_sales_unit_20261125.sql",
+    "backups\\conversation_reads_before_chat_hidden_20261122.sql",
+    "backups\\factory_before_partner_archives_20261123.sql",
+    "backups\\factory_before_product_bom_20261122.sql",
+    "backups\\factory_before_unit_conversion_20261123.sql",
+    "backups\\factory_manager_before_rename_20261118.sql"
+  ],
+  "root_files": [
+    "setup.sql",
+    "factory_mgmt.db",
+    "factory_mgmt.db.bak_sqlite_20261118_0200"
+  ],
+  "old_dir": "E:/flaskProject/FlaskPaperCheck"
+}
