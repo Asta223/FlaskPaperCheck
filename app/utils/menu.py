@@ -15,7 +15,7 @@ def _endpoint_available(endpoint: str) -> bool:
 # 排序口径（业务流转顺序，2026-11-24 调整）：
 #   工作台 → 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）
 #   → 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）
-#   → 组织人事 → 考勤 → 薪资 → 文件资料 → 站内聊天 → 系统管理。
+#   → 组织人事 → 考勤 → 薪资 → 文件资料 → 系统管理 → 站内聊天（聊天置底）。
 # 每组内部同样按「基础档案 → 业务单据 → 查询统计」排列，新增菜单请按此口径插入。
 MENU_REGISTRY = [
     {
@@ -121,12 +121,6 @@ MENU_REGISTRY = [
         ],
     },
     {
-        'name': '站内聊天',
-        'icon': 'bi-chat-dots',
-        'endpoint': 'chat.index',
-        'permission': None,
-    },
-    {
         'name': '系统管理',
         'icon': 'bi-gear',
         'children': [
@@ -135,6 +129,12 @@ MENU_REGISTRY = [
             {'name': '操作日志', 'endpoint': 'system.operation_logs', 'permission': 'system.log.view'},
             {'name': '回收站', 'endpoint': 'system.recycle', 'permission': 'system.recycle'},
         ],
+    },
+    {
+        'name': '站内聊天',
+        'icon': 'bi-chat-dots',
+        'endpoint': 'chat.index',
+        'permission': None,
     },
 ]
 

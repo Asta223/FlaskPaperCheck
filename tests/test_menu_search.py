@@ -38,6 +38,13 @@ def test_rbac_menu_items_moved_to_system_group():
     assert '角色权限' in system_names and '权限点总览' in system_names
 
 
+def test_chat_menu_is_last():
+    """站内聊天置于菜单最底部，系统管理之前不应再出现聊天。"""
+    names = [item['name'] for item in MENU_REGISTRY]
+    assert names[-1] == '站内聊天'
+    assert '系统管理' in names[:-1]
+
+
 def test_menu_search_not_rendered_for_anonymous(client):
     resp = client.get('/auth/login')
     assert resp.status_code == 200
