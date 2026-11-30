@@ -10,6 +10,7 @@ from app.forms.stockops import (
 from app.models.material import Material
 from app.models.stockops import Stocktaking, StockTransfer
 from app.models.warehouse import Warehouse
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.inventory_service import InsufficientStockError
 from app.services.log_service import log_operation
 from app.services.soft_delete_service import mark_deleted
@@ -153,21 +154,28 @@ def taking_confirm(taking_id):
     return redirect(url_for('stockops.taking_detail', taking_id=taking.id))
 
 
-@bp.route('/takings/<int:taking_id>/delete', methods=['POST'])
-@login_required
-@permission_required('warehouse.stocktake')
-def taking_delete(taking_id):
+@register_bulk_delete('taking', permission='warehouse.stocktake', label='盘点单')
+def _delete_taking(taking_id):
+    """盘点单软删除统一 handler：确认单先冲销差异，失败返回原文案。"""
     taking = db.get_or_404(Stocktaking, taking_id)
     if taking.status == 'confirmed':
         try:
             reverse_taking(taking, current_user.id)
         except Exception as exc:
             db.session.rollback()
-            flash('冲销盘点差异失败：%s' % exc, 'danger')
-            return redirect(url_for('stockops.taking_list'))
+            return False, '冲销盘点差异失败：%s' % exc
+    taking_no = taking.taking_no
     mark_deleted(taking, module='warehouse', target_type='stocktaking',
-                 operator_id=current_user.id, summary='删除盘点单 %s' % taking.taking_no)
-    flash('盘点单 %s 已删除（可在回收站恢复）' % taking.taking_no, 'success')
+                 operator_id=current_user.id, summary='删除盘点单 %s' % taking_no)
+    return True, '盘点单 %s 已删除（可在回收站恢复）' % taking_no
+
+
+@bp.route('/takings/<int:taking_id>/delete', methods=['POST'])
+@login_required
+@permission_required('warehouse.stocktake')
+def taking_delete(taking_id):
+    ok, message = _delete_taking(taking_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('stockops.taking_list'))
 
 
@@ -299,19 +307,26 @@ def transfer_confirm(transfer_id):
     return redirect(url_for('stockops.transfer_detail', transfer_id=transfer.id))
 
 
-@bp.route('/transfers/<int:transfer_id>/delete', methods=['POST'])
-@login_required
-@permission_required('warehouse.stocktake')
-def transfer_delete(transfer_id):
+@register_bulk_delete('transfer', permission='warehouse.stocktake', label='调拨单')
+def _delete_transfer(transfer_id):
+    """调拨单软删除统一 handler：确认单先冲销两仓库存，失败返回原文案。"""
     transfer = db.get_or_404(StockTransfer, transfer_id)
     if transfer.status == 'confirmed':
         try:
             reverse_transfer(transfer, current_user.id)
         except Exception as exc:
             db.session.rollback()
-            flash('冲销调拨失败：%s' % exc, 'danger')
-            return redirect(url_for('stockops.transfer_list'))
+            return False, '冲销调拨失败：%s' % exc
+    transfer_no = transfer.transfer_no
     mark_deleted(transfer, module='warehouse', target_type='stock_transfer',
-                 operator_id=current_user.id, summary='删除调拨单 %s' % transfer.transfer_no)
-    flash('调拨单 %s 已删除（可在回收站恢复）' % transfer.transfer_no, 'success')
+                 operator_id=current_user.id, summary='删除调拨单 %s' % transfer_no)
+    return True, '调拨单 %s 已删除（可在回收站恢复）' % transfer_no
+
+
+@bp.route('/transfers/<int:transfer_id>/delete', methods=['POST'])
+@login_required
+@permission_required('warehouse.stocktake')
+def transfer_delete(transfer_id):
+    ok, message = _delete_transfer(transfer_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('stockops.transfer_list'))

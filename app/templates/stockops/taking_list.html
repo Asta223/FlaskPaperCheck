@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import empty_state, status_badge, remark_cell %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}盘点单 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -10,14 +11,17 @@
     <div class="col-md-4"><input class="form-control form-control-sm" name="keyword" value="{{ keyword }}" placeholder="盘点单号 / 备注"></div>
     <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> 查询</button></div>
 </form>
+{{ bulk_form_start('taking', label='批量删除盘点单') }}
 <div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
     <thead class="table-light"><tr>
+        <th>{{ bulk_check_all() }}</th>
         <th>盘点单号</th><th>仓库</th><th>盘点日期</th><th class="num">差异合计</th><th>状态</th><th>备注</th><th class="no-print">操作</th>
     </tr></thead>
     <tbody>
     {% for t in takings %}
         <tr>
+            <td>{{ bulk_checkbox(t.id, t.taking_no) }}</td>
             <td class="nowrap"><a href="{{ url_for('stockops.taking_detail', taking_id=t.id) }}">{{ t.taking_no }}</a></td>
             <td>{{ t.warehouse.name if t.warehouse else '-' }}</td>
             <td class="nowrap">{{ t.taking_date }}</td>
@@ -26,16 +30,17 @@
             {{ remark_cell(t.remark) }}
             <td class="no-print nowrap">
                 {% if t.status == 'draft' %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('stockops.taking_edit', taking_id=t.id) }}">编辑</a>{% endif %}
-                <form method="post" action="{{ url_for('stockops.taking_delete', taking_id=t.id) }}" class="d-inline" onsubmit="return confirm('确定删除该盘点单？已确认的会冲销库存，可在回收站恢复。');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
-                </form>
+                {{ bulk_row_delete('taking',
+                   url_for('stockops.taking_delete', taking_id=t.id),
+                   '确定删除该盘点单？已确认的会冲销库存，可在回收站恢复。',
+                   label='删除') }}
             </td>
         </tr>
     {% else %}
-        <tr><td colspan="7">{{ empty_state('暂无盘点单', hint='按仓库盘点实盘数量，确认后自动调整库存', action_url=url_for('stockops.taking_new'), action_label='新建盘点单') }}</td></tr>
+        <tr><td colspan="8">{{ empty_state('暂无盘点单', hint='按仓库盘点实盘数量，确认后自动调整库存', action_url=url_for('stockops.taking_new'), action_label='新建盘点单') }}</td></tr>
     {% endfor %}
     </tbody>
 </table>
 </div>
+{{ bulk_form_end() }}
 {% endblock %}

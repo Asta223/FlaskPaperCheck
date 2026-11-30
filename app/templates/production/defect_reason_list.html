@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}不良原因 - 工厂管理系统{% endblock %}
 {% block content %}
 {% set can_manage = 'production.defect_reason.manage' in current_user|perm_codes %}
@@ -17,13 +18,15 @@
 <div class="card shadow-sm">
     <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护原因（{{ reasons|length }}）</div>
     <div class="card-body p-0">
+        {{ bulk_form_start('defect_reason', label='批量删除不良原因') }}
         <table class="table table-hover mb-0 align-middle">
             <thead class="table-light">
-                <tr><th>编码</th><th>原因名称</th><th>分类</th><th>状态</th><th>备注</th><th class="text-end">操作</th></tr>
+                <tr><th>{{ bulk_check_all() }}</th><th>编码</th><th>原因名称</th><th>分类</th><th>状态</th><th>备注</th><th class="text-end">操作</th></tr>
             </thead>
             <tbody>
             {% for r in reasons %}
                 <tr class="{% if not r.is_active %}text-muted{% endif %}">
+                    <td>{{ bulk_checkbox(r.id, r.name) }}</td>
                     <td>{{ r.code }}</td>
                     <td class="fw-bold">{{ r.name }}</td>
                     <td>{{ r.category or '-' }}</td>
@@ -36,28 +39,23 @@
                         {% if can_manage %}
                             <a class="btn btn-sm btn-outline-primary"
                                href="{{ url_for('production.defect_reason_list', edit_id=r.id) }}">编辑</a>
-                            <form class="d-inline" method="POST"
-                                  action="{{ url_for('production.defect_reason_toggle', reason_id=r.id) }}">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="btn btn-sm btn-outline-warning" type="submit">
-                                    {{ '启用' if not r.is_active else '停用' }}</button>
-                            </form>
-                            <form class="d-inline" method="POST"
-                                  action="{{ url_for('production.defect_reason_delete', reason_id=r.id) }}"
-                                  onsubmit="return confirm('删除不良原因「{{ r.name }}」？可在回收站恢复，且仅当无质量记录引用时允许。');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
-                                    <i class="bi bi-trash3"></i>
-                                </button>
-                            </form>
+                            <button class="btn btn-sm btn-outline-warning" type="submit"
+                                    form="bulkForm-defect_reason"
+                                    formaction="{{ url_for('production.defect_reason_toggle', reason_id=r.id) }}">
+                                {{ '启用' if not r.is_active else '停用' }}</button>
+                            {{ bulk_row_delete('defect_reason',
+                               url_for('production.defect_reason_delete', reason_id=r.id),
+                               '删除不良原因「%s」？可在回收站恢复，且仅当无质量记录引用时允许。' % r.name,
+                               label='删除', extra_class='py-0 px-1') }}
                         {% endif %}
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="6">{{ empty_state('暂无不良原因，请点击上方「新增不良原因」') }}</td></tr>
+                <tr><td colspan="7">{{ empty_state('暂无不良原因，请点击上方「新增不良原因」') }}</td></tr>
             {% endfor %}
             </tbody>
         </table>
+        {{ bulk_form_end() }}
     </div>
 </div>
 

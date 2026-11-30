@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}物料分类 - 工厂管理系统{% endblock %}
 {% block content %}
 {% set can_manage = 'material.manage' in current_user|perm_codes %}
@@ -10,8 +11,12 @@
 </div>
 <div class="row">
     <div class="col-12">
+        {{ bulk_form_start('material_category', label='批量删除分类') }}
         <div class="card shadow-sm">
-            <div class="card-header bg-white"><i class="bi bi-diagram-2"></i> 分类树</div>
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-diagram-2"></i> 分类树</span>
+                {{ bulk_check_all() }}
+            </div>
             <div class="card-body py-2">
                 {% macro render_cat(cats, parent_id=None) %}
                     <ul class="factory-tree">
@@ -19,6 +24,7 @@
                             {% set children = cats | selectattr('parent_id', 'equalto', c.id) | list %}
                             <li class="tree-item">
                                 <div class="tree-row {% if cat and cat.id == c.id %}tree-row--active{% endif %}">
+                                    {{ bulk_checkbox(c.id, c.name) }}
                                     <span class="tree-node-icon {% if not children %}tree-node-icon--leaf{% endif %}">
                                         <i class="bi bi-{% if children %}folder2{% else %}tag{% endif %}"></i>
                                     </span>
@@ -28,11 +34,10 @@
                                         <span class="tree-actions">
                                             <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('material.category_list', edit_id=c.id) }}">编辑</a>
                                             <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('material.category_list', new='category', parent_id=c.id) }}">+子分类</a>
-                                            <form class="d-inline" method="POST" action="{{ url_for('material.category_delete', cat_id=c.id) }}"
-                                                  onsubmit="return confirm('删除分类「{{ c.name }}」？可在回收站恢复，且仅当无子分类/物料引用时允许。');">
-                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                                <button class="btn btn-sm btn-outline-danger py-0 px-1" type="submit">删除</button>
-                                            </form>
+                                            {{ bulk_row_delete('material_category',
+                                               url_for('material.category_delete', cat_id=c.id),
+                                               '删除分类「%s」？可在回收站恢复，且仅当无子分类/物料引用时允许。' % c.name,
+                                               extra_class='py-0 px-1') }}
                                         </span>
                                     {% endif %}
                                 </div>
@@ -44,6 +49,7 @@
                 {{ render_cat(cats) }}
             </div>
         </div>
+        {{ bulk_form_end() }}
     </div>
 </div>
 

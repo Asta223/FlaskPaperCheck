@@ -32,6 +32,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - **档案页弹窗录入**：部门、单位、仓库、供应商、物料分类、客户、产品、工序、工艺路线、不良原因、薪资档案等维护页改为「列表页 + 居中 Modal 弹窗」——进入页面只看到查询区与列表，点「新增」或「编辑」才弹出录入表单，避免表单与列表平铺显得杂乱。机制：`base.html` 的 `{% block scripts %}`（位于 bootstrap 之后）通用脚本按 URL 参数 `?new=<key>` / `?edit_id=x` / `?conv_edit_id=x` 自动打开带 `data-form-modal` 的弹窗；表单仍在 DOM 中（CSRF 可抓取、服务端零路由改动），校验失败 redirect 后弹窗自然关闭并显示 flash。部门管理页右侧只保留只读详情，`新增根部门`/`+子部门` 走 `?new=department&parent_id=x`，编辑走 `?edit_id=x`；薪资档案无 `edit_id` 路由，由行按钮 JS 填表并切换 action；物料分类「+子分类」走 `?new=category&parent_id=x` 整页重载预选父级。新增档案页请沿用同一约定。
 - **树形结构美化**：部门树（含人员管理页左侧的部门筛选树）、文件分类树、物料分类树统一使用 `app.css` 的 `.factory-tree` 通用样式——节点行卡片化、层级缩进虚线引导、文件夹/部门/标签图标、选中态左侧品牌色竖条 + 浅底高亮；维护型树另有行内操作按钮组悬停显现（触屏常显），人员管理筛选树显示人数并高亮当前部门。沿用 `--factory-*` 设计 token，模板不写死颜色。新增树形页面请复用该样式类。
 - **用户头像**：个人资料页（`个人资料` 菜单 → 右上角用户）支持上传头像，图片限 PNG/JPG/JPEG/GIF/WebP、最大 2MB；上传后写操作日志，再次上传自动删除旧文件。头像文件单独存 `data/avatars/`（与文件管理的 `data/uploads/` 隔离），数据库 `users.avatar` 只存 `uuid + 扩展名`；读取走 `/auth/avatar/<filename>`，仅登录用户可访问且文件名严格白名单，阻断路径穿越与非图片文件。未上传或历史脏数据由 `app/utils/avatar.py` 统一回退到本地静态默认头像 `app/static/avatar-default.svg`（无外部 CDN）。**聊天页展示头像**：最近会话列表、同事列表、会话标题与每条消息气泡均显示发送人头像；消息轮询 API 的 `sender_avatar` 字段由服务端给出，动态加载消息同样带头像。迁移 `9c0d1e2f3a4b` 只加一个可空列；`AVATAR_FOLDER` 可由 `.env` 覆盖，默认 `data/avatars`。
+- **全量批量删除**：所有原本提供行级删除的页面（人员/部门/考勤/请假/角色/薪资档案与薪资单/生产档案/工单与工序/销售/采购/盘点调拨/仓库与出入库/物料与分类/质检/文件与分类/聊天会话与消息/回收站）都增加勾选框、全选框与「批量删除」按钮。统一入口 `/system/bulk-delete` 由 `app/services/bulk_delete_service.py` 管理 33 类注册 handler：**单条与批量共用同一 handler**，因此引用守卫、库存冲销、订单回写、日志与软删除语义完全一致；批量逐条执行、**部分成功并汇总**（成功 N 条/失败 M 条，失败原因逐条 danger 提示），不会因一条失败中断整批。回收站「彻底删除」为物理删除，批量值用 `type_key:id` 复合格式并二次确认；聊天会话批量移除仅隐藏本端入口，消息批量撤回仅发送人本人有效。模板统一使用 `_bulk_delete.html` 宏与 base.html 的全选/勾选 JS，行内单条按钮通过 `form`/`formaction` 关联外层批量表单，避免嵌套 form。
 - **数量字段单位口径统一（所有单位都取自单位档案）**：所有涉及计量单位的录入点都从【单位档案】启用单位中选择，不再有自由文本单位。产品档案与物料档案为单位名称下拉（新增默认「个」）；**销售订单、采购订单明细的单位列也改为下拉**，默认带出产品/物料档案单位、可改选档案其他单位，保存为名称快照，服务端拒绝档案外单位；**生产工单数量旁改为只读下拉**，选择产品后自动带出；发货单、收货单、调拨单、出入库单、领料单按物料基本单位自动选中，可选已维护的换算单位；盘点明细显示物料基本单位。历史自由文本单位（如「卷」「打」）在相关编辑页作为「历史单位」兼容项保留，可随时改回档案单位。单位选项由 `app/forms/unit.py` 的 `unit_name_choices()` 统一提供并注入模板上下文，新增单位录入点必须复用该函数。库存记账口径不变，始终折算为基本单位。**物料换算关系**：口径为「1 换算单位 = 系数 × 物料基本单位」，换算单位不能与物料基本单位相同（如基本单位已是「盒」，再建「1盒=N盒」属无意义换算，页面给出反向换算提示）；删除换算为软删，之后对同物料/单位重新新增时**自动恢复并更新原软删行**，不会因数据库唯一键 `uq_unit_conversion_mat_unit` 仍被占用而报 500；极端并发冲突兜底为友好提示而非错误页。**换算录入联动**：新增/编辑换算时选中物料即自动带出该物料的基本单位（取物料档案的「单位」字段，以徽章显示），并随换算单位/系数实时预览「1 换算单位 = 系数 基本单位」，选中与基本单位相同的单位即时给出无效提示，无需跳回物料档案翻查。
 - **工单优先级分色**：生产看板、工单列表的优先级徽章按 `high` / `normal` / `low` 分别使用红 / 蓝 / 绿字体色与同色系浅底边框，工单详情页优先级文本同步分色；颜色统一定义在 `app.css` 的 `--priority-*` token，模板不写死颜色。
 - 其他：顶栏品牌位（`block brand`）、看板/工作台信息层级增强、打印友好样式（`@media print` 隐藏导航与按钮、跨页表头重复、A4 页边距）。
@@ -68,7 +69,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 
 - **合规结论**：全部依赖为 MIT / BSD / Apache / CC0 / ZPL 等宽松协议，**明确允许商用闭源与接单交付**，无 GPL/AGPL/LGPL 传染性协议、无 GLM/大模型组件。完整审计清单见 `docs/COMPLIANCE.md`。
 - **前端**：Bootstrap 5.3.0 + Bootstrap Icons（MIT / SIL OFL），本地放在 `app/static/vendor/`，无 CDN 外链、无数据外传。
-- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 554 passed。
+- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 563 passed。
 - **维护约定**：新增依赖只允许宽松协议，禁止 GPL/AGPL/SSPL 及大模型 SDK；改动依赖或前端 vendor 时必须同步更新 `docs/COMPLIANCE.md` 与本段。
 
 ## 部署与运行（Windows / Linux / macOS）
@@ -357,7 +358,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 554 项，约 2.5 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 563 项，约 2 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -392,7 +393,7 @@ app/
   models/            # SQLAlchemy 模型（含 user/rbac/org/attendance/production/material/warehouse/partner/unit/file/chat/system 等）
   forms/             # Flask-WTF 表单
   routes/            # 蓝图（auth/main/hr/rbac/attendance/production/material/warehouse/files/chat/system/data_import/sales/purchase/cost/payroll/quality/stockops）
-  services/          # 业务事务（库存/考勤/聊天/日志/通知/导出/CSV-Excel 导入）
+  services/          # 业务事务（库存/考勤/聊天/日志/通知/导出/CSV-Excel 导入/批量删除注册服务）
   utils/             # 权限与菜单注册表/时间工具/数据权限范围/头像 URL 口径
   templates/         # Jinja2 模板（全部继承 base.html）
 data/avatars/       # 用户头像文件（uuid+扩展名，默认目录，可由 AVATAR_FOLDER 覆盖）
@@ -407,6 +408,6 @@ start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
 scripts/seed.py      # 种子数据（幂等）
 migrations/          # 单一线性 Alembic 迁移链，head=9c0d1e2f3a4b
-tests/               # pytest 套件（当前 554 项，含看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 11 项、树形样式验证 4 项、弹窗录入验证 23 项）
+tests/               # pytest 套件（当前 563 项，含看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 11 项、树形样式验证 4 项、弹窗录入验证 23 项、批量删除验证 9 项）
 docs/                # PRD / 架构设计 / 类图与时序图
 ```

@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}回收站 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -29,10 +30,12 @@
     </div>
 </form>
 
+{{ bulk_form_start('recycle', confirm_text='彻底删除不可恢复，确认继续？') }}
 <div class="table-responsive">
     <table class="table table-sm table-hover align-middle bg-white">
         <thead class="table-light">
         <tr>
+            <th>{{ bulk_check_all() }}</th>
             <th>类型</th>
             <th>记录</th>
             <th class="text-end">操作</th>
@@ -41,32 +44,28 @@
         <tbody>
         {% for row in rows %}
         <tr>
+            <td>{{ bulk_checkbox(row.type ~ ':' ~ row.id, row.desc) }}</td>
             <td class="text-nowrap">{{ row.label }}</td>
             <td>{{ row.desc }} <span class="text-muted">#{{ row.id }}</span></td>
             <td class="text-end">
-                <form method="post" class="d-inline"
-                      action="{{ url_for('system.recycle_restore', type_key=row.type, obj_id=row.id) }}"
-                      onsubmit="return confirm('确认恢复这条记录？');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-success">
-                        <i class="bi bi-arrow-counterclockwise"></i> 恢复
-                    </button>
-                </form>
-                <form method="post" class="d-inline"
-                      action="{{ url_for('system.recycle_purge', type_key=row.type, obj_id=row.id) }}"
-                      onsubmit="return confirm('彻底删除「{{ row.desc }}」？此操作将从数据库物理移除，不可恢复！');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger"
-                            title="物理删除，不可恢复">
-                        <i class="bi bi-x-octagon"></i> 彻底删除
-                    </button>
-                </form>
+                {# 恢复仍走原路由：用 form 属性关联外层批量表单，避免嵌套 form #}
+                <button type="submit" form="bulkForm-recycle"
+                        formaction="{{ url_for('system.recycle_restore', type_key=row.type, obj_id=row.id) }}"
+                        class="btn btn-sm btn-outline-success"
+                        onclick="return confirm('确认恢复这条记录？');">
+                    <i class="bi bi-arrow-counterclockwise"></i> 恢复
+                </button>
+                {{ bulk_row_delete('recycle',
+                   url_for('system.recycle_purge', type_key=row.type, obj_id=row.id),
+                   '彻底删除「%s」？此操作将从数据库物理移除，不可恢复！' % row.desc,
+                   label='彻底删除') }}
             </td>
         </tr>
         {% else %}
-        <tr><td colspan="3">{{ empty_state('回收站为空') }}</td></tr>
+        <tr><td colspan="4">{{ empty_state('回收站为空') }}</td></tr>
         {% endfor %}
         </tbody>
     </table>
 </div>
+{{ bulk_form_end() }}
 {% endblock %}

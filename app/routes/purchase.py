@@ -15,6 +15,7 @@ from app.models.purchase import (
     PurchaseOrder, PurchaseOrderItem, PurchaseReceipt, PurchaseReceiptItem,
 )
 from app.models.unit import Unit
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.purchase_service import (
     PurchaseServiceError, confirm_receipt, create_order_no, create_receipt_no,
@@ -176,17 +177,24 @@ def order_edit(order_id):
     return redirect(url_for('purchase.order_list'))
 
 
+@register_bulk_delete('purchase_order', permission='purchase.manage', label='采购订单')
+def _delete_purchase_order(order_id):
+    """采购订单软删除统一 handler：单条路由与批量删除共用。"""
+    order = db.get_or_404(PurchaseOrder, order_id)
+    if any(r.status == 'confirmed' for r in order.receipts):
+        return False, '该订单已有确认收货单，请先处理收货单再删除订单'
+    order_no = order.order_no
+    mark_deleted(order, module='purchase', target_type='purchase_order',
+                 operator_id=current_user.id, summary='删除采购订单 %s' % order_no)
+    return True, '采购订单 %s 已删除（可在回收站恢复）' % order_no
+
+
 @bp.route('/orders/<int:order_id>/delete', methods=['POST'])
 @login_required
 @permission_required('purchase.manage')
 def order_delete(order_id):
-    order = db.get_or_404(PurchaseOrder, order_id)
-    if any(r.status == 'confirmed' for r in order.receipts):
-        flash('该订单已有确认收货单，请先处理收货单再删除订单', 'danger')
-        return redirect(url_for('purchase.order_list'))
-    mark_deleted(order, module='purchase', target_type='purchase_order',
-                 operator_id=current_user.id, summary='删除采购订单 %s' % order.order_no)
-    flash('采购订单 %s 已删除（可在回收站恢复）' % order.order_no, 'success')
+    ok, message = _delete_purchase_order(order_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('purchase.order_list'))
 
 
@@ -288,18 +296,25 @@ def receipt_confirm(receipt_id):
     return redirect(url_for('purchase.receipt_detail', receipt_id=receipt_id))
 
 
-@bp.route('/receipts/<int:receipt_id>/delete', methods=['POST'])
-@login_required
-@permission_required('purchase.manage')
-def receipt_delete(receipt_id):
+@register_bulk_delete('purchase_receipt', permission='purchase.manage', label='收货单')
+def _delete_purchase_receipt(receipt_id):
+    """收货单软删除统一 handler：确认单先冲销库存，失败返回原文案。"""
     receipt = db.get_or_404(PurchaseReceipt, receipt_id)
     if receipt.status == 'confirmed':
         try:
             reverse_receipt(receipt, current_user.id)
         except Exception as exc:
-            flash('冲销库存失败：%s' % exc, 'danger')
-            return redirect(url_for('purchase.receipt_list'))
+            return False, '冲销库存失败：%s' % exc
+    receipt_no = receipt.receipt_no
     mark_deleted(receipt, module='purchase', target_type='purchase_receipt',
-                 operator_id=current_user.id, summary='删除收货单 %s' % receipt.receipt_no)
-    flash('收货单 %s 已删除（可在回收站恢复）' % receipt.receipt_no, 'success')
+                 operator_id=current_user.id, summary='删除收货单 %s' % receipt_no)
+    return True, '收货单 %s 已删除（可在回收站恢复）' % receipt_no
+
+
+@bp.route('/receipts/<int:receipt_id>/delete', methods=['POST'])
+@login_required
+@permission_required('purchase.manage')
+def receipt_delete(receipt_id):
+    ok, message = _delete_purchase_receipt(receipt_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('purchase.receipt_list'))

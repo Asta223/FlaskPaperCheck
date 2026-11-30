@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}产品档案 - 工厂管理系统{% endblock %}
 {% block content %}
 {% set can_manage = 'production.product.manage' in current_user|perm_codes %}
@@ -17,13 +18,15 @@
 <div class="card shadow-sm">
     <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护产品（{{ products|length }}）</div>
     <div class="card-body p-0">
+        {{ bulk_form_start('product', label='批量删除产品') }}
         <table class="table table-hover mb-0 align-middle">
             <thead class="table-light">
-            <tr><th>编号</th><th>产品名称</th><th>规格</th><th>单位</th><th>BOM 用料</th><th>状态</th><th class="text-end">操作</th></tr>
+            <tr><th>{{ bulk_check_all() }}</th><th>编号</th><th>产品名称</th><th>规格</th><th>单位</th><th>BOM 用料</th><th>状态</th><th class="text-end">操作</th></tr>
             </thead>
             <tbody>
             {% for p in products %}
                 <tr class="{% if not p.is_active %}text-muted{% endif %}">
+                    <td>{{ bulk_checkbox(p.id, p.name) }}</td>
                     <td>{{ p.code }}</td>
                     <td class="fw-bold">{{ p.name }}</td>
                     <td>{{ p.spec or '-' }}</td>
@@ -46,29 +49,24 @@
                         {% if can_manage %}
                             <a class="btn btn-sm btn-outline-primary"
                                href="{{ url_for('production.product_list', edit_id=p.id) }}">编辑</a>
-                            <form class="d-inline" method="POST"
-                                  action="{{ url_for('production.product_toggle', product_id=p.id) }}">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="btn btn-sm btn-outline-warning" type="submit">
-                                    {{ '启用' if not p.is_active else '停用' }}
-                                </button>
-                            </form>
-                            <form class="d-inline" method="POST"
-                                  action="{{ url_for('production.product_delete', product_id=p.id) }}"
-                                  onsubmit="return confirm('删除产品「{{ p.name }}」？BOM 会一并隐藏，可在回收站恢复。');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
-                                    <i class="bi bi-trash3"></i>
-                                </button>
-                            </form>
+                            <button class="btn btn-sm btn-outline-warning" type="submit"
+                                    form="bulkForm-product"
+                                    formaction="{{ url_for('production.product_toggle', product_id=p.id) }}">
+                                {{ '启用' if not p.is_active else '停用' }}
+                            </button>
+                            {{ bulk_row_delete('product',
+                               url_for('production.product_delete', product_id=p.id),
+                               '删除产品「%s」？BOM 会一并隐藏，可在回收站恢复。' % p.name,
+                               label='删除', extra_class='py-0 px-1') }}
                         {% endif %}
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="7">{{ empty_state('暂无产品，请点击上方「新增产品」') }}</td></tr>
+                <tr><td colspan="8">{{ empty_state('暂无产品，请点击上方「新增产品」') }}</td></tr>
             {% endfor %}
             </tbody>
         </table>
+        {{ bulk_form_end() }}
     </div>
 </div>
 

@@ -1,4 +1,4 @@
-"""系统通用路由（第 11 蓝图）：操作日志（P1-15）、回收站（软删除恢复）。"""
+"""系统通用路由（第 11 蓝图）：操作日志、回收站、批量删除统一入口。"""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import select
@@ -24,6 +24,7 @@ from app.models.system import OperationLog
 from app.models.unit import Unit, UnitConversion
 from app.models.user import User
 from app.models.warehouse import StockDocument, Warehouse
+from app.services.bulk_delete_service import register_bulk_delete, run_bulk_delete
 from app.services.inventory_service import InsufficientStockError, restore_stock_document
 from app.services.soft_delete_service import purge_record, restore_record
 from app.utils.delete_guard import USER_PURGE_TABLES, find_references, format_references
@@ -317,6 +318,55 @@ def recycle_restore(type_key, obj_id):
     return redirect(url_for('system.recycle', type=type_key))
 
 
+def _purge_recycle_obj(model, obj, type_key, label, module, target_type):
+    """彻底删除守卫 + 执行，返回 (ok, message, flash_category)；单条与批量共用。"""
+    if not obj.is_deleted:
+        return False, '只能彻底删除回收站中已删除的记录', 'warning'
+    if model is User and obj.id == current_user.id:
+        return False, '不能彻底删除当前登录账号', 'danger'
+
+    # 活引用一律拒绝（含出入库单据等无 is_deleted 的审计/业务表）
+    if model is User:
+        extra_ignore = USER_PURGE_TABLES
+    elif model is ProcessRoute:
+        extra_ignore = ('process_route_items',)
+    elif model is Product:
+        extra_ignore = ('bom_items',)
+    else:
+        extra_ignore = ()
+    refs = find_references(obj, extra_ignore=extra_ignore)
+    if refs:
+        return False, '无法彻底删除：%s「%s」仍被 %s 引用，请先处理关联数据' % (
+            label, _describe(obj, type_key), format_references(refs)), 'danger'
+
+    desc = _describe(obj, type_key)
+    purge_record(obj, module=module, target_type=target_type,
+                 summary='管理员从回收站彻底删除%s：%s（不可恢复）' % (label, desc))
+    return True, '%s「%s」已彻底删除，无法恢复' % (label, desc), 'warning'
+
+
+@register_bulk_delete('recycle', permission='system.recycle', label='彻底删除')
+def _purge_recycle_record(obj_ref):
+    """回收站彻底删除统一 handler：批量勾选值为复合字符串 "type_key:obj_id"。"""
+    parts = str(obj_ref).split(':', 1)
+    if len(parts) != 2:
+        return False, '非法记录编号：%s' % obj_ref
+    type_key, raw_id = parts
+    try:
+        obj_id = int(raw_id)
+    except (TypeError, ValueError):
+        return False, '非法记录编号：%s' % obj_ref
+    cfg = RECYCLE_REGISTRY.get(type_key)
+    if cfg is None:
+        return False, '未知记录类型：%s' % type_key
+    model, label, module, target_type, _unique = cfg
+    obj = _include_deleted_get(model, obj_id)
+    if obj is None:
+        return False, '记录不存在：%s' % obj_ref
+    ok, message, _category = _purge_recycle_obj(model, obj, type_key, label, module, target_type)
+    return ok, message
+
+
 @bp.route('/recycle/<type_key>/<int:obj_id>/purge', methods=['POST'])
 @login_required
 @permission_required('system.recycle')
@@ -333,30 +383,32 @@ def recycle_purge(type_key, obj_id):
     obj = _include_deleted_get(model, obj_id)
     if obj is None:
         abort(404)
-    if not obj.is_deleted:
-        flash('只能彻底删除回收站中已删除的记录', 'warning')
-        return redirect(url_for('system.recycle', type=type_key))
-    if model is User and obj.id == current_user.id:
-        flash('不能彻底删除当前登录账号', 'danger')
-        return redirect(url_for('system.recycle', type=type_key))
-
-    # 活引用一律拒绝（含出入库单据等无 is_deleted 的审计/业务表）
-    if model is User:
-        extra_ignore = USER_PURGE_TABLES
-    elif model is ProcessRoute:
-        extra_ignore = ('process_route_items',)
-    elif model is Product:
-        extra_ignore = ('bom_items',)
-    else:
-        extra_ignore = ()
-    refs = find_references(obj, extra_ignore=extra_ignore)
-    if refs:
-        flash('无法彻底删除：%s「%s」仍被 %s 引用，请先处理关联数据' % (
-            label, _describe(obj, type_key), format_references(refs)), 'danger')
-        return redirect(url_for('system.recycle', type=type_key))
-
-    desc = _describe(obj, type_key)
-    purge_record(obj, module=module, target_type=target_type,
-                 summary='管理员从回收站彻底删除%s：%s（不可恢复）' % (label, desc))
-    flash('%s「%s」已彻底删除，无法恢复' % (label, desc), 'warning')
+    ok, message, category = _purge_recycle_obj(model, obj, type_key, label, module, target_type)
+    flash(message, category)
     return redirect(url_for('system.recycle', type=type_key))
+
+
+@bp.route('/bulk-delete', methods=['POST'])
+@login_required
+def bulk_delete():
+    """批量删除统一入口：逐条执行已注册 handler，部分成功并汇总失败原因。"""
+    target_type = request.form.get('target_type', '')
+    ids = request.form.getlist('ids')
+    back = request.form.get('return_to', '')
+    # 开放重定向防护：只接受本站绝对路径
+    if not back.startswith('/') or back.startswith('//') or back.startswith('/\\'):
+        back = url_for('main.index')
+
+    if not ids:
+        flash('请先选择要删除的记录', 'warning')
+        return redirect(back)
+
+    result = run_bulk_delete(target_type, ids)
+    if result is None:
+        abort(400)
+    flash('批量删除完成：成功 %d 条，失败 %d 条' % (result.succeeded, result.failed),
+          'success' if result.failed == 0 else 'warning')
+    for ok, message in result.messages:
+        if not ok:
+            flash(message, 'danger')
+    return redirect(back)

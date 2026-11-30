@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}工单详情 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -278,9 +279,11 @@
     {% endif %}
 {% endif %}
 
+{{ bulk_form_start('step', label='批量删除工序',
+                   return_to=url_for('production.order_detail', order_id=order.id, tab='steps')) }}
 <div class="card shadow-sm">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-list-check"></i> 工序步骤（时间线）</span>
+        <span>{{ bulk_check_all() }} <i class="bi bi-list-check"></i> 工序步骤（时间线）</span>
         <span class="badge bg-info text-dark">总消耗工时 {{ '%.2f'|format(total_hours or 0) }} h</span>
     </div>
     <div class="card-body">
@@ -295,6 +298,7 @@
             <ul class="list-group list-group-flush">
                 {% for step in order.steps %}
                     <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div class="me-2">{{ bulk_checkbox(step.id, step.name) }}</div>
                         <div>
                             <span class="fw-bold">{{ step.seq }}. {{ step.name }}</span>
                             {% if step.status == 'pending' %}<span class="badge bg-secondary ms-2">{{ step.STATUS_LABELS[step.status] }}</span>
@@ -314,11 +318,13 @@
                             <div>
                                 {% set step_next = step.next_status() %}
                                 {% if can_run_steps and step_next %}
-                                    <form class="d-inline" method="POST" action="{{ url_for('production.step_status', step_id=step.id, tab='steps') }}">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <input type="hidden" name="status" value="{{ step_next }}">
-                                        <button class="btn btn-sm btn-outline-primary" type="submit">→ {{ step.STATUS_LABELS[step_next] }}</button>
-                                    </form>
+                                    {# 按钮自带 name/status，关联外层批量表单，避免嵌套 form #}
+                                    <button class="btn btn-sm btn-outline-primary" type="submit"
+                                            form="bulkForm-step"
+                                            formaction="{{ url_for('production.step_status', step_id=step.id, tab='steps') }}"
+                                            name="status" value="{{ step_next }}">
+                                        → {{ step.STATUS_LABELS[step_next] }}
+                                    </button>
                                 {% endif %}
                                 {% if can_run_steps and step.status == 'completed' %}
                                     <button class="btn btn-sm btn-outline-info" type="button"
@@ -326,11 +332,9 @@
                                             title="修正实际消耗工时">修工时</button>
                                 {% endif %}
                                 {% if step.status == 'pending' and order.status != 'in_progress' %}
-                                    <form class="d-inline" method="POST" action="{{ url_for('production.step_delete', step_id=step.id, tab='steps') }}"
-                                          onsubmit="return confirm('删除该工序？可在回收站恢复。');">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">删除</button>
-                                    </form>
+                                    {{ bulk_row_delete('step',
+                                       url_for('production.step_delete', step_id=step.id, tab='steps'),
+                                       '删除该工序？可在回收站恢复。', label='删除') }}
                                 {% elif step.status == 'pending' and order.status == 'in_progress' %}
                                     <button class="btn btn-sm btn-outline-danger disabled" type="button"
                                             title="工单进行中，工序不允许删除">删除</button>
@@ -345,6 +349,7 @@
         {% endif %}
     </div>
 </div>
+{{ bulk_form_end() }}
 
 </div><!-- /pane-steps -->
 

@@ -243,5 +243,6 @@ def test_warehouse_doc_list_shows_unit_and_header(client):
     hits = [row for row in _data_rows(html) if '列表单位物料' in row]
     assert hits, '单据列表未找到测试物料所在行'
     cells = _cells(hits[0])
-    assert cells[4] == '%d %s' % (QTY, UNIT), '列表数量列期望「%d %s」，实际「%s」' % (
-        QTY, UNIT, cells[4])
+    # 首列新增批量删除勾选框，数量列索引后移一位
+    assert cells[5] == '%d %s' % (QTY, UNIT), '列表数量列期望「%d %s」，实际「%s」' % (
+        QTY, UNIT, cells[5])

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import render_pagination, page_header, empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}人员管理 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('人员管理') %}
@@ -62,14 +63,16 @@
                         <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> 查询</button>
                     </div>
                 </form>
+                {{ bulk_form_start('employee') }}
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
-                        <tr><th>工号</th><th>姓名</th><th>登录名</th><th>部门</th><th>岗位</th><th>手机</th><th>入职</th><th>状态</th><th class="text-end">操作</th></tr>
+                        <tr><th>{{ bulk_check_all() }}</th><th>工号</th><th>姓名</th><th>登录名</th><th>部门</th><th>岗位</th><th>手机</th><th>入职</th><th>状态</th><th class="text-end">操作</th></tr>
                         </thead>
                         <tbody>
                         {% for user in pagination.items %}
                             <tr>
+                                <td>{{ bulk_checkbox(user.id) }}</td>
                                 <td>{{ user.employee_no }}</td>
                                 <td>{{ user.display_name() }}</td>
                                 <td><code>{{ user.username }}</code></td>
@@ -84,30 +87,26 @@
                                 <td class="text-end">
                                     {% if 'hr.manage' in current_user|perm_codes %}
                                         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('hr.employee_edit', user_id=user.id) }}">编辑</a>
-                                        <form class="d-inline" method="POST" action="{{ url_for('hr.employee_toggle', user_id=user.id) }}"
-                                              onsubmit="return confirm('确认{{ '停用（离职）' if user.is_active else '复用（恢复在职）' }}该员工？');">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button class="btn btn-sm btn-outline-{{ 'danger' if user.is_active else 'success' }}" type="submit">
-                                                {{ '停用' if user.is_active else '复用' }}
-                                            </button>
-                                        </form>
-                                        <form class="d-inline" method="POST" action="{{ url_for('hr.employee_delete', user_id=user.id) }}"
-                                              onsubmit="return confirm('删除员工「{{ user.display_name() }}」？页面将不再显示，可在回收站恢复。');">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
-                                                <i class="bi bi-trash3"></i>
-                                            </button>
-                                        </form>
+                                        <button class="btn btn-sm btn-outline-{{ 'danger' if user.is_active else 'success' }}" type="submit"
+                                                form="bulkForm-employee"
+                                                formaction="{{ url_for('hr.employee_toggle', user_id=user.id) }}"
+                                                onclick="return confirm('确认{{ '停用（离职）' if user.is_active else '复用（恢复在职）' }}该员工？');">
+                                            {{ '停用' if user.is_active else '复用' }}
+                                        </button>
+                                        {{ bulk_row_delete('employee',
+                                           url_for('hr.employee_delete', user_id=user.id),
+                                           '删除员工「%s」？页面将不再显示，可在回收站恢复。' % user.display_name()) }}
                                     {% endif %}
                                 </td>
                             </tr>
                         {% else %}
-                            <tr><td colspan="9">{{ empty_state('暂无员工') }}</td></tr>
+                            <tr><td colspan="10">{{ empty_state('暂无员工') }}</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>
                 </div>
                 {{ render_pagination(pagination, 'hr.employee_list') }}
+                {{ bulk_form_end() }}
             </div>
         </div>
     </div>

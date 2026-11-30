@@ -5,6 +5,7 @@ from flask_login import login_required
 from app import db
 from app.forms.rbac import RoleForm, fill_role_choices
 from app.models.rbac import Role
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.soft_delete_service import mark_deleted
 from app.utils.delete_guard import find_references, format_references
 from app.utils.permissions import PERMISSION_REGISTRY, permission_required
@@ -76,27 +77,32 @@ def role_edit(role_id):
                            target=role, registry=PERMISSION_REGISTRY)
 
 
-@bp.route('/roles/<int:role_id>/delete', methods=['POST'])
-@login_required
-@permission_required('rbac.manage')
-def role_delete(role_id):
-    """软删除角色：内置角色或有用户持有时拒绝，可从回收站恢复。"""
+@register_bulk_delete('role', permission='rbac.manage', label='角色')
+def _delete_role(role_id):
+    """角色软删除统一 handler：单条路由与批量删除共用。"""
     role = db.get_or_404(Role, role_id)
     if role.is_builtin:
-        flash('内置角色不能删除', 'danger')
-        return redirect(url_for('rbac.role_list'))
+        return False, '内置角色不能删除'
     refs = find_references(role)
     active_users = [u for u in role.users if not u.is_deleted]
     if active_users:
         refs['users'] = len(active_users)
     if refs:
-        flash('角色「%s」仍被 %s 引用，不能删除' % (
-            role.name, format_references(refs)), 'danger')
-        return redirect(url_for('rbac.role_list'))
+        return False, '角色「%s」仍被 %s 引用，不能删除' % (
+            role.name, format_references(refs))
     name = role.name
     mark_deleted(role, module='rbac', target_type='role',
                  summary='删除角色「%s」，可在回收站恢复' % name)
-    flash('角色「%s」已删除，可在系统管理→回收站恢复' % name, 'success')
+    return True, '角色「%s」已删除，可在系统管理→回收站恢复' % name
+
+
+@bp.route('/roles/<int:role_id>/delete', methods=['POST'])
+@login_required
+@permission_required('rbac.manage')
+def role_delete(role_id):
+    """软删除角色：内置角色或有用户持有时拒绝，可从回收站恢复。"""
+    ok, message = _delete_role(role_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('rbac.role_list'))
 
 

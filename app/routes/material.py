@@ -6,6 +6,7 @@ from app import db
 from app.forms.material import MaterialCategoryForm, MaterialForm, \
     fill_material_category_choices, fill_material_choices
 from app.models.material import Material, MaterialCategory
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.soft_delete_service import mark_deleted
 from app.utils.delete_guard import find_references, format_references
 from app.utils.permissions import permission_required
@@ -63,22 +64,26 @@ def category_edit(cat_id):
     return redirect(url_for('material.category_list'))
 
 
+@register_bulk_delete('material_category', permission='material.manage', label='物料分类')
+def _delete_category(cat_id):
+    """分类软删除统一 handler：存在未删除子分类或物料时拒绝。"""
+    cat = db.get_or_404(MaterialCategory, cat_id)
+    if any(not c.is_deleted for c in cat.children):
+        return False, '该分类下存在子分类，无法删除'
+    if any(not m.is_deleted for m in cat.materials):
+        return False, '该分类下存在物料，无法删除'
+    name = cat.name
+    mark_deleted(cat, module='material', target_type='material_category',
+                 summary='删除物料分类「%s」，可在回收站恢复' % name)
+    return True, '分类「%s」已删除，可在回收站恢复' % name
+
+
 @bp.route('/categories/<int:cat_id>/delete', methods=['POST'])
 @login_required
 @permission_required('material.manage')
 def category_delete(cat_id):
-    """软删除分类：存在未删除子分类或物料时拒绝，可从回收站恢复。"""
-    cat = db.get_or_404(MaterialCategory, cat_id)
-    if any(not c.is_deleted for c in cat.children):
-        flash('该分类下存在子分类，无法删除', 'danger')
-        return redirect(url_for('material.category_list'))
-    if any(not m.is_deleted for m in cat.materials):
-        flash('该分类下存在物料，无法删除', 'danger')
-        return redirect(url_for('material.category_list'))
-    name = cat.name
-    mark_deleted(cat, module='material', target_type='material_category',
-                 summary='删除物料分类「%s」，可在回收站恢复' % name)
-    flash('分类「%s」已删除，可在回收站恢复' % name, 'success')
+    ok, message = _delete_category(cat_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('material.category_list'))
 
 
@@ -179,19 +184,24 @@ def material_toggle(material_id):
     return redirect(url_for('material.material_list'))
 
 
+@register_bulk_delete('material', permission='material.manage', label='物料')
+def _delete_material(material_id):
+    """物料软删除统一 handler：有库存/单据/流水/预警等有效引用时拒绝。"""
+    material = db.get_or_404(Material, material_id)
+    refs = find_references(material)
+    if refs:
+        return False, '物料「%s」仍被 %s 引用，不能删除' % (
+            material.name, format_references(refs))
+    name = material.name
+    mark_deleted(material, module='material', target_type='material',
+                 summary='删除物料「%s」，可在回收站恢复' % name)
+    return True, '物料「%s」已删除，可在回收站恢复' % name
+
+
 @bp.route('/<int:material_id>/delete', methods=['POST'])
 @login_required
 @permission_required('material.manage')
 def material_delete(material_id):
-    """软删除物料：有库存/单据/流水/预警等有效引用时拒绝，可从回收站恢复。"""
-    material = db.get_or_404(Material, material_id)
-    refs = find_references(material)
-    if refs:
-        flash('物料「%s」仍被 %s 引用，不能删除' % (
-            material.name, format_references(refs)), 'danger')
-        return redirect(url_for('material.material_list'))
-    name = material.name
-    mark_deleted(material, module='material', target_type='material',
-                 summary='删除物料「%s」，可在回收站恢复' % name)
-    flash('物料「%s」已删除，可在回收站恢复' % name, 'success')
+    ok, message = _delete_material(material_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('material.material_list'))

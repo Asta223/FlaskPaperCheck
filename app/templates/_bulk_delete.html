@@ -1,0 +1,33 @@
+{% macro bulk_form_start(target_type, label='批量删除', return_to=None, confirm_text='确认删除选中的记录？删除后可在回收站恢复。') %}
+<form method="POST" action="{{ url_for('system.bulk_delete') }}" data-bulk-form
+      id="bulkForm-{{ target_type }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="target_type" value="{{ target_type }}">
+    <input type="hidden" name="return_to" value="{{ return_to or request.full_path }}">
+    <div class="d-flex justify-content-end mb-2">
+        <button type="submit" class="btn btn-outline-danger btn-sm" disabled data-bulk-submit
+                onclick="return confirm('{{ confirm_text }}');">
+            <i class="bi bi-trash3"></i> {{ label }}
+        </button>
+    </div>
+{% endmacro %}
+
+{% macro bulk_form_end() %}
+</form>
+{% endmacro %}
+
+{% macro bulk_check_all() %}
+<input type="checkbox" class="form-check-input" data-bulk-select-all aria-label="全选本页">
+{% endmacro %}
+
+{% macro bulk_checkbox(value, label='') %}
+<input type="checkbox" class="form-check-input" name="ids" value="{{ value }}"
+       data-bulk-checkbox aria-label="{{ label or '选择该记录' }}">
+{% endmacro %}
+
+{# 行内单条删除按钮：通过 form/formaction 关联外层批量表单，避免嵌套 form #}
+{% macro bulk_row_delete(form_target, url, confirm_text, label='删除', extra_class='') %}
+<button type="submit" form="bulkForm-{{ form_target }}" formaction="{{ url }}"
+        class="btn btn-sm btn-outline-danger {{ extra_class }}"
+        onclick="return confirm('{{ confirm_text }}');">{{ label }}</button>
+{% endmacro %}

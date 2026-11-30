@@ -12,6 +12,7 @@ from app.forms.hr import DepartmentForm, EmployeeForm, fill_department_choices, 
 from app.models.org import Department
 from app.models.rbac import Role
 from app.models.user import User
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.soft_delete_service import mark_deleted
 from app.utils.delete_guard import USER_PURGE_TABLES, find_references, format_references
@@ -208,24 +209,29 @@ def employee_toggle(user_id):
     return redirect(url_for('hr.employee_list'))
 
 
+@register_bulk_delete('employee', permission='hr.manage', label='员工')
+def _delete_employee(user_id):
+    """员工软删除统一 handler：单条路由与批量删除共用。"""
+    user = db.get_or_404(User, user_id)
+    if user.id == current_user.id:
+        return False, '不能删除当前登录账号'
+    refs = find_references(user, extra_ignore=USER_PURGE_TABLES)
+    if refs:
+        return False, '员工 %s 仍被 %s 引用，不能删除；可先停用或处理关联业务' % (
+            user.display_name(), format_references(refs))
+    name = user.display_name()
+    mark_deleted(user, module='hr', target_type='employee',
+                 summary='删除员工 %s（%s），可在回收站恢复' % (name, user.employee_no))
+    return True, '员工 %s 已删除，可在系统管理→回收站恢复' % name
+
+
 @bp.route('/employees/<int:user_id>/delete', methods=['POST'])
 @login_required
 @permission_required('hr.manage')
 def employee_delete(user_id):
     """软删除员工账号：页面隐藏、数据库保留，管理员可在回收站恢复。"""
-    user = db.get_or_404(User, user_id)
-    if user.id == current_user.id:
-        flash('不能删除当前登录账号', 'danger')
-        return redirect(url_for('hr.employee_list'))
-    refs = find_references(user, extra_ignore=USER_PURGE_TABLES)
-    if refs:
-        flash('员工 %s 仍被 %s 引用，不能删除；可先停用或处理关联业务' % (
-            user.display_name(), format_references(refs)), 'danger')
-        return redirect(url_for('hr.employee_list'))
-    name = user.display_name()
-    mark_deleted(user, module='hr', target_type='employee',
-                 summary='删除员工 %s（%s），可在回收站恢复' % (name, user.employee_no))
-    flash('员工 %s 已删除，可在系统管理→回收站恢复' % name, 'success')
+    ok, message = _delete_employee(user_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('hr.employee_list'))
 
 
@@ -295,24 +301,29 @@ def department_edit(dept_id):
     return redirect(url_for('hr.departments'))
 
 
+@register_bulk_delete('department', permission='dept.manage', label='部门')
+def _delete_department(dept_id):
+    """部门软删除统一 handler：单条路由与批量删除共用。"""
+    dept = db.get_or_404(Department, dept_id)
+    if any(not c.is_deleted for c in dept.children):
+        return False, '该部门下存在子部门，无法删除'
+    active_employees = [e for e in dept.employees
+                        if not e.is_deleted and e.is_active]
+    if active_employees:
+        return False, '该部门下存在在职员工，无法删除'
+    name = dept.name
+    mark_deleted(dept, module='hr', target_type='department',
+                 summary='删除部门「%s」，可在回收站恢复' % name)
+    return True, '部门「%s」已删除，可在系统管理→回收站恢复' % name
+
+
 @bp.route('/departments/<int:dept_id>/delete', methods=['POST'])
 @login_required
 @permission_required('dept.manage')
 def department_delete(dept_id):
     """软删除部门：存在在职员工或未删除子部门时拒绝，可从回收站恢复。"""
-    dept = db.get_or_404(Department, dept_id)
-    if any(not c.is_deleted for c in dept.children):
-        flash('该部门下存在子部门，无法删除', 'danger')
-        return redirect(url_for('hr.departments'))
-    active_employees = [e for e in dept.employees
-                        if not e.is_deleted and e.is_active]
-    if active_employees:
-        flash('该部门下存在在职员工，无法删除', 'danger')
-        return redirect(url_for('hr.departments'))
-    name = dept.name
-    mark_deleted(dept, module='hr', target_type='department',
-                 summary='删除部门「%s」，可在回收站恢复' % name)
-    flash('部门「%s」已删除，可在系统管理→回收站恢复' % name, 'success')
+    ok, message = _delete_department(dept_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('hr.departments'))
 
 

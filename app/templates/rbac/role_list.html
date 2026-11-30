@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import page_header, empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}角色权限 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('角色权限') %}
@@ -7,13 +8,15 @@
 {% endcall %}
 <div class="card shadow-sm">
     <div class="card-body p-0">
+        {{ bulk_form_start('role') }}
         <table class="table table-hover mb-0 align-middle">
             <thead class="table-light">
-            <tr><th>#</th><th>编码</th><th>名称</th><th>类型</th><th>权限点数</th><th>用户数</th><th>备注</th><th class="text-end">操作</th></tr>
+            <tr><th>{{ bulk_check_all() }}</th><th>#</th><th>编码</th><th>名称</th><th>类型</th><th>权限点数</th><th>用户数</th><th>备注</th><th class="text-end">操作</th></tr>
             </thead>
             <tbody>
             {% for role in roles %}
                 <tr>
+                    <td>{{ bulk_checkbox(role.id) }}</td>
                     <td>{{ role.id }}</td>
                     <td><code>{{ role.code }}</code></td>
                     <td>{{ role.name }}</td>
@@ -24,21 +27,18 @@
                     <td class="text-end">
                         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('rbac.role_edit', role_id=role.id) }}">编辑</a>
                         {% if not role.is_builtin %}
-                            <form class="d-inline" method="POST" action="{{ url_for('rbac.role_delete', role_id=role.id) }}"
-                                  onsubmit="return confirm('删除角色「{{ role.name }}」？可在回收站恢复，且仅当无用户持有时允许。');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
-                                    <i class="bi bi-trash3"></i>
-                                </button>
-                            </form>
+                            {{ bulk_row_delete('role',
+                               url_for('rbac.role_delete', role_id=role.id),
+                               '删除角色「%s」？可在回收站恢复，且仅当无用户持有时允许。' % role.name) }}
                         {% endif %}
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="8">{{ empty_state('暂无角色') }}</td></tr>
+                <tr><td colspan="9">{{ empty_state('暂无角色') }}</td></tr>
             {% endfor %}
             </tbody>
         </table>
+        {{ bulk_form_end() }}
     </div>
 </div>
 {% endblock %}

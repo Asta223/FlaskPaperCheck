@@ -112,8 +112,9 @@ def test_sales_order_list_remark_column_and_column_count(client):
 
     html = client.get('/sales/orders').get_data(as_text=True)
     headers = _headers(html)
-    assert headers == ['订单号', '客户', '下单日期', '交货日期', '订单金额', '状态', '备注', '操作']
-    assert _first_row_cell_count(html) == len(headers) == 8
+    # 首列为批量删除勾选框（表头无文字）
+    assert headers == ['', '订单号', '客户', '下单日期', '交货日期', '订单金额', '状态', '备注', '操作']
+    assert _first_row_cell_count(html) == len(headers) == 9
     assert any(MARK in title and text == MARK for title, text in _remark_cells(html))
 
 
@@ -153,18 +154,19 @@ def test_sales_order_empty_state_spans_all_columns(client):
     """无单据时空状态仍横跨全部列（含新增备注列）。"""
     login(client, 'admin', 'admin123')
     html = client.get('/sales/orders').get_data(as_text=True)
-    assert re.search(r'<td colspan="8">', html)
+    assert re.search(r'<td colspan="9">', html)
 
 
 @pytest.mark.parametrize('url,expected_columns,builder', [
-    ('/sales/deliveries', 8, _make_delivery),
-    ('/purchase/orders', 8, _make_purchase_order),
-    ('/purchase/receipts', 8, _make_purchase_receipt),
-    ('/quality/inspections', 9, _make_inspection),
-    ('/stockops/takings', 7, _make_taking),
-    ('/stockops/transfers', 8, _make_transfer),
-    ('/warehouse/docs', 11, _make_stock_doc),
-    ('/production/orders', 12, _make_work_order),
+    # 列数含批量删除勾选列（+1）
+    ('/sales/deliveries', 9, _make_delivery),
+    ('/purchase/orders', 9, _make_purchase_order),
+    ('/purchase/receipts', 9, _make_purchase_receipt),
+    ('/quality/inspections', 10, _make_inspection),
+    ('/stockops/takings', 8, _make_taking),
+    ('/stockops/transfers', 9, _make_transfer),
+    ('/warehouse/docs', 12, _make_stock_doc),
+    ('/production/orders', 13, _make_work_order),
 ])
 def test_document_lists_render_remark_column(client, url, expected_columns, builder):
     """各业务单据列表均显示备注列，列数对齐且 title 保留全文。"""

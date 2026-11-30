@@ -27,6 +27,7 @@ from app.models.user import User
 from app.models.warehouse import Inventory, StockDocument
 from app.services.inventory_service import InsufficientStockError, InventoryServiceError, \
     apply_stock_document
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.scheduling_service import apply_plan, plan_status, sum_standard_hours
 from app.services.soft_delete_service import mark_deleted
@@ -159,14 +160,20 @@ def unfinished_order_refs(process_id):
             for order_no, status in rows]
 
 
-def _guard_process_locked(process, action):
-    """被未完结工单引用时禁止编辑/停用/删除；返回 True 表示已锁定。"""
+def _guard_process_locked(process, action, flash_message=True):
+    """被未完结工单引用时禁止编辑/停用/删除；返回锁定提示文案或 None。
+
+    默认沿用原行为直接 flash 并返回文案真值；批量删除 handler 传
+    flash_message=False，由调用方统一按删除结果呈现，避免重复提示。
+    """
     refs = unfinished_order_refs(process.id)
     if not refs:
-        return False
-    flash('工序「%s」已被未完结工单 %s 引用，禁止%s；请先将相关工单完结或移除该工序' % (
-        process.name, '、'.join(refs[:5]), action), 'danger')
-    return True
+        return None
+    message = '工序「%s」已被未完结工单 %s 引用，禁止%s；请先将相关工单完结或移除该工序' % (
+        process.name, '、'.join(refs[:5]), action)
+    if flash_message:
+        flash(message, 'danger')
+    return message
 
 
 @bp.route('/processes')
@@ -310,23 +317,30 @@ def _generate_order_no() -> str:
         seq += 1
 
 
+@register_bulk_delete('process', permission='production.process.manage', label='工序')
+def _delete_process(process_id):
+    """工序软删除统一 handler：单条路由与批量删除共用。"""
+    process = db.get_or_404(Process, process_id)
+    locked = _guard_process_locked(process, '删除', flash_message=False)
+    if locked:
+        return False, locked
+    refs = find_references(process)
+    if refs:
+        return False, '工序「%s」仍被 %s 引用，不能删除；可先停用' % (
+            process.name, format_references(refs))
+    name = process.name
+    mark_deleted(process, module='production', target_type='process',
+                 summary='删除工序「%s」，可在回收站恢复' % name)
+    return True, '工序「%s」已删除，可在系统管理→回收站恢复' % name
+
+
 @bp.route('/processes/<int:process_id>/delete', methods=['POST'])
 @login_required
 @permission_required('production.process.manage')
 def process_delete(process_id):
     """软删除工序档案：被未完结工单引用时禁止；历史工单引用仍按引用守卫拒绝。"""
-    process = db.get_or_404(Process, process_id)
-    if _guard_process_locked(process, '删除'):
-        return redirect(url_for('production.process_list'))
-    refs = find_references(process)
-    if refs:
-        flash('工序「%s」仍被 %s 引用，不能删除；可先停用' % (
-            process.name, format_references(refs)), 'danger')
-        return redirect(url_for('production.process_list'))
-    name = process.name
-    mark_deleted(process, module='production', target_type='process',
-                 summary='删除工序「%s」，可在回收站恢复' % name)
-    flash('工序「%s」已删除，可在系统管理→回收站恢复' % name, 'success')
+    ok, message = _delete_process(process_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('production.process_list'))
 
 
@@ -456,11 +470,9 @@ def product_toggle(product_id):
     return redirect(url_for('production.product_list'))
 
 
-@bp.route('/products/<int:product_id>/delete', methods=['POST'])
-@login_required
-@permission_required('production.product.manage')
-def product_delete(product_id):
-    """软删产品：BOM 明细同步隐藏；历史工单靠名称快照照常显示，不受影响。"""
+@register_bulk_delete('product', permission='production.product.manage', label='产品')
+def _delete_product(product_id):
+    """产品软删除统一 handler：单条路由与批量删除共用，BOM 明细同步隐藏。"""
     product = db.get_or_404(Product, product_id)
     for item in (BomItem.query.execution_options(include_deleted=True)
                  .filter_by(product_id=product.id).all()):
@@ -468,7 +480,16 @@ def product_delete(product_id):
     name = product.name
     mark_deleted(product, module='production', target_type='product',
                  summary='删除产品「%s」，可在回收站恢复' % name)
-    flash('产品「%s」已删除，可在系统管理→回收站恢复' % name, 'success')
+    return True, '产品「%s」已删除，可在系统管理→回收站恢复' % name
+
+
+@bp.route('/products/<int:product_id>/delete', methods=['POST'])
+@login_required
+@permission_required('production.product.manage')
+def product_delete(product_id):
+    """软删产品：BOM 明细同步隐藏；历史工单靠名称快照照常显示，不受影响。"""
+    ok, message = _delete_product(product_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('production.product_list'))
 
 
@@ -558,16 +579,23 @@ def customer_toggle(customer_id):
     return redirect(url_for('production.customer_list'))
 
 
+@register_bulk_delete('customer', permission='production.customer.manage', label='客户')
+def _delete_customer(customer_id):
+    """客户软删除统一 handler：单条路由与批量删除共用。"""
+    customer = db.get_or_404(Customer, customer_id)
+    name = customer.name
+    mark_deleted(customer, module='production', target_type='customer',
+                 summary='删除客户「%s」，可在回收站恢复' % name)
+    return True, '客户「%s」已删除，可在系统管理→回收站恢复' % name
+
+
 @bp.route('/customers/<int:customer_id>/delete', methods=['POST'])
 @login_required
 @permission_required('production.customer.manage')
 def customer_delete(customer_id):
     """软删客户：历史工单靠名称快照显示，不受影响。"""
-    customer = db.get_or_404(Customer, customer_id)
-    name = customer.name
-    mark_deleted(customer, module='production', target_type='customer',
-                 summary='删除客户「%s」，可在回收站恢复' % name)
-    flash('客户「%s」已删除，可在系统管理→回收站恢复' % name, 'success')
+    ok, message = _delete_customer(customer_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('production.customer_list'))
 
 
@@ -710,11 +738,9 @@ def process_route_toggle(route_id):
     return redirect(url_for('production.process_route_list'))
 
 
-@bp.route('/process-routes/<int:route_id>/delete', methods=['POST'])
-@login_required
-@permission_required('production.route.manage')
-def process_route_delete(route_id):
-    """软删除路线：明细同步隐藏（回收站恢复时一并恢复）。"""
+@register_bulk_delete('process_route', permission='production.route.manage', label='工艺路线')
+def _delete_process_route(route_id):
+    """工艺路线软删除统一 handler：单条路由与批量删除共用，明细同步隐藏。"""
     route = db.get_or_404(ProcessRoute, route_id)
     for item in (ProcessRouteItem.query
                  .execution_options(include_deleted=True)
@@ -723,7 +749,16 @@ def process_route_delete(route_id):
     name = route.name
     mark_deleted(route, module='production', target_type='process_route',
                  summary='删除工艺路线「%s」，可在回收站恢复' % name)
-    flash('工艺路线「%s」已删除，可在系统管理→回收站恢复' % name, 'success')
+    return True, '工艺路线「%s」已删除，可在系统管理→回收站恢复' % name
+
+
+@bp.route('/process-routes/<int:route_id>/delete', methods=['POST'])
+@login_required
+@permission_required('production.route.manage')
+def process_route_delete(route_id):
+    """软删除路线：明细同步隐藏（回收站恢复时一并恢复）。"""
+    ok, message = _delete_process_route(route_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('production.process_route_list'))
 
 
@@ -811,21 +846,28 @@ def defect_reason_toggle(reason_id):
     return redirect(url_for('production.defect_reason_list'))
 
 
+@register_bulk_delete('defect_reason', permission='production.defect_reason.manage',
+                      label='不良原因')
+def _delete_defect_reason(reason_id):
+    """不良原因软删除统一 handler：单条路由与批量删除共用。"""
+    reason = db.get_or_404(DefectReason, reason_id)
+    refs = find_references(reason)
+    if refs:
+        return False, '不良原因「%s」仍被 %s 引用，不能删除；可先停用' % (
+            reason.name, format_references(refs))
+    name = reason.name
+    mark_deleted(reason, module='production', target_type='defect_reason',
+                 summary='删除不良原因「%s」，可在回收站恢复' % name)
+    return True, '不良原因「%s」已删除，可在系统管理→回收站恢复' % name
+
+
 @bp.route('/defect-reasons/<int:reason_id>/delete', methods=['POST'])
 @login_required
 @permission_required('production.defect_reason.manage')
 def defect_reason_delete(reason_id):
     """软删除不良原因：已被引用的质量记录存在时拒绝，可从回收站恢复。"""
-    reason = db.get_or_404(DefectReason, reason_id)
-    refs = find_references(reason)
-    if refs:
-        flash('不良原因「%s」仍被 %s 引用，不能删除；可先停用' % (
-            reason.name, format_references(refs)), 'danger')
-        return redirect(url_for('production.defect_reason_list'))
-    name = reason.name
-    mark_deleted(reason, module='production', target_type='defect_reason',
-                 summary='删除不良原因「%s」，可在回收站恢复' % name)
-    flash('不良原因「%s」已删除，可在系统管理→回收站恢复' % name, 'success')
+    ok, message = _delete_defect_reason(reason_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('production.defect_reason_list'))
 
 
@@ -989,21 +1031,27 @@ def order_edit(order_id):
                            route_product_map=route_product_map)
 
 
+@register_bulk_delete('order', permission='production.manage', label='工单')
+def _delete_order(order_id):
+    """工单软删除统一 handler：单条路由与批量删除共用（target_type 用 order）。"""
+    order = db.get_or_404(WorkOrder, order_id)
+    refs = find_references(order)
+    if refs:
+        return False, '工单 %s 仍被 %s 引用，不能删除' % (
+            order.order_no, format_references(refs))
+    order_no = order.order_no
+    mark_deleted(order, module='production', target_type='work_order',
+                 summary='删除工单 %s，可在回收站恢复' % order_no)
+    return True, '工单 %s 已删除，可在系统管理→回收站恢复' % order_no
+
+
 @bp.route('/orders/<int:order_id>/delete', methods=['POST'])
 @login_required
 @permission_required('production.manage')
 def order_delete(order_id):
     """软删除工单：已有未删除的工序/领料记录时拒绝，可从回收站恢复。"""
-    order = db.get_or_404(WorkOrder, order_id)
-    refs = find_references(order)
-    if refs:
-        flash('工单 %s 仍被 %s 引用，不能删除' % (
-            order.order_no, format_references(refs)), 'danger')
-        return redirect(url_for('production.order_list'))
-    order_no = order.order_no
-    mark_deleted(order, module='production', target_type='work_order',
-                 summary='删除工单 %s，可在回收站恢复' % order_no)
-    flash('工单 %s 已删除，可在系统管理→回收站恢复' % order_no, 'success')
+    ok, message = _delete_order(order_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('production.order_list'))
 
 
@@ -1293,6 +1341,28 @@ def order_quality(order_id):
     return detail_redirect(order.id)
 
 
+@register_bulk_delete('step', permission='production.manage', label='工单工序')
+def _delete_step(step_id):
+    """工单工序软删除统一 handler：单条路由与批量删除共用。"""
+    step = db.get_or_404(WorkOrderStep, step_id)
+    order = db.session.get(WorkOrder, step.work_order_id)
+    if order is None:
+        abort(404)
+    if order.status == 'in_progress':
+        return False, ('工单处于「进行中」状态，工序不允许删除；'
+                       '请先将工单流转至完成或待开始再调整')
+    if step.status != 'pending':
+        return False, '仅「待开始」工序可删除'
+    name = step.name
+    mark_deleted(step, module='production', target_type='work_order_step',
+                 summary='删除工单工序「%s」，可在回收站恢复' % name)
+    if not order.plan_manual:
+        # 工序减少后按剩余参考工时重算；mark_deleted 已 commit，此处只提交计划字段
+        apply_plan(order)
+        db.session.commit()
+    return True, '工序「%s」已删除，可在回收站恢复' % name
+
+
 @bp.route('/steps/<int:step_id>/delete', methods=['POST'])
 @login_required
 @permission_required('production.manage')
@@ -1302,25 +1372,10 @@ def step_delete(step_id):
     进行中工单已进入生产态，其工序（含尚未开始的）一律不允许删除；
     进行中/已完成的工序本身也不允许删除。
     """
-    step = db.get_or_404(WorkOrderStep, step_id)
-    order_id = step.work_order_id
-    order = db.session.get(WorkOrder, order_id)
-    if order is None:
-        abort(404)
-    if order.status == 'in_progress':
-        flash('工单处于「进行中」状态，工序不允许删除；请先将工单流转至完成或待开始再调整',
-              'danger')
-    elif step.status != 'pending':
-        flash('仅「待开始」工序可删除', 'danger')
-    else:
-        name = step.name
-        mark_deleted(step, module='production', target_type='work_order_step',
-                     summary='删除工单工序「%s」，可在回收站恢复' % name)
-        if not order.plan_manual:
-            # 工序减少后按剩余参考工时重算；mark_deleted 已 commit，此处只提交计划字段
-            apply_plan(order)
-            db.session.commit()
-        flash('工序「%s」已删除，可在回收站恢复' % name, 'warning')
+    order_id = db.get_or_404(WorkOrderStep, step_id).work_order_id
+    ok, message = _delete_step(step_id)
+    # 删除成功沿用 warning 提示类别（与原逻辑一致），守卫失败为 danger
+    flash(message, 'warning' if ok else 'danger')
     return detail_redirect(order_id)
 
 

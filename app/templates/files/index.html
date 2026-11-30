@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import render_pagination, page_header, empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}文件资料 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('文件资料') %}
@@ -15,8 +16,12 @@
 <div class="row">
     <!-- 左：分类树 -->
     <div class="col-md-3">
+        {% if can_manage %}{{ bulk_form_start('file_category', label='批量删除分类') }}{% endif %}
         <div class="card shadow-sm">
-            <div class="card-header bg-white"><i class="bi bi-folder2"></i> 分类</div>
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-folder2"></i> 分类</span>
+                {% if can_manage %}{{ bulk_check_all() }}{% endif %}
+            </div>
             <div class="card-body py-2">
                 <ul class="factory-tree">
                     <li class="tree-item">
@@ -31,17 +36,17 @@
                         {% for c in cats if c.parent_id == parent_id %}
                             <li class="tree-item">
                                 <div class="tree-row {% if cat_id == c.id %}tree-row--active{% endif %}">
+                                    {% if can_manage %}{{ bulk_checkbox(c.id, c.name) }}{% endif %}
                                     <span class="tree-node-icon"><i class="bi bi-folder2"></i></span>
                                     <a class="tree-label" href="{{ url_for('files.index', cat_id=c.id) }}">{{ c.name }}</a>
                                     {% set child_count = cats | selectattr('parent_id', 'equalto', c.id) | list | length %}
                                     {% if child_count %}<span class="tree-meta">{{ child_count }} 个子分类</span>{% endif %}
                                     {% if can_manage %}
                                         <span class="tree-actions">
-                                            <form class="d-inline" method="POST" action="{{ url_for('files.category_delete', cat_id=c.id) }}"
-                                                  onsubmit="return confirm('删除分类「{{ c.name }}」？可在回收站恢复，且仅当无子分类/文件引用时允许。');">
-                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                                <button class="btn btn-sm btn-outline-danger py-0 px-1" type="submit">删除</button>
-                                            </form>
+                                            {{ bulk_row_delete('file_category',
+                                               url_for('files.category_delete', cat_id=c.id),
+                                               '删除分类「%s」？可在回收站恢复，且仅当无子分类/文件引用时允许。' % c.name,
+                                               extra_class='py-0 px-1') }}
                                         </span>
                                     {% endif %}
                                 </div>
@@ -54,6 +59,7 @@
                 {{ render_cat(cats) }}
             </div>
         </div>
+        {% if can_manage %}{{ bulk_form_end() }}{% endif %}
     </div>
     <!-- 右：文件列表 -->
     <div class="col-md-9">
@@ -73,15 +79,20 @@
                 </form>
             </div>
         </div>
+        {% if can_manage %}{{ bulk_form_start('file') }}{% endif %}
         <div class="card shadow-sm">
             <div class="card-body p-0">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
-                    <tr><th>文件名</th><th>分类</th><th>大小</th><th>可见范围</th><th>上传人</th><th>时间</th><th class="text-end">操作</th></tr>
+                    <tr>
+                        {% if can_manage %}<th>{{ bulk_check_all() }}</th>{% endif %}
+                        <th>文件名</th><th>分类</th><th>大小</th><th>可见范围</th><th>上传人</th><th>时间</th><th class="text-end">操作</th>
+                    </tr>
                     </thead>
                     <tbody>
                     {% for f in pagination.items %}
                         <tr>
+                            {% if can_manage %}<td>{{ bulk_checkbox(f.id, f.name) }}</td>{% endif %}
                             <td><i class="bi bi-file-earmark"></i> {{ f.name }}</td>
                             <td>{{ f.category.name if f.category else '-' }}</td>
                             <td>{{ f.size_display }}</td>
@@ -98,23 +109,20 @@
                                 {% endif %}
                                 <a class="btn btn-sm btn-outline-primary" href="{{ url_for('files.download', file_id=f.id) }}"><i class="bi bi-download"></i> 下载</a>
                                 {% if can_manage %}
-                                    <form class="d-inline" method="POST" action="{{ url_for('files.file_delete', file_id=f.id) }}"
-                                          onsubmit="return confirm('删除文件「{{ f.name }}」？可在回收站恢复，磁盘文件保留。');">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
-                                            <i class="bi bi-trash3"></i>
-                                        </button>
-                                    </form>
+                                    {{ bulk_row_delete('file',
+                                       url_for('files.file_delete', file_id=f.id),
+                                       '删除文件「%s」？可在回收站恢复，磁盘文件保留。' % f.name) }}
                                 {% endif %}
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="7">{{ empty_state('暂无文件') }}</td></tr>
+                        <tr><td colspan="{{ 8 if can_manage else 7 }}">{{ empty_state('暂无文件') }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
+        {% if can_manage %}{{ bulk_form_end() }}{% endif %}
         {{ render_pagination(pagination, 'files.index') }}
     </div>
 </div>

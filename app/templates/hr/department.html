@@ -1,14 +1,19 @@
 {% extends "base.html" %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}部门管理 - 工厂管理系统{% endblock %}
 {% block content %}
 <h4 class="mb-3">部门管理</h4>
 <div class="row">
     <!-- 左：部门树 -->
     <div class="col-md-5">
+        {{ bulk_form_start('department') }}
         <div class="card shadow-sm">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-diagram-2"></i> 部门树</span>
-                <a class="btn btn-sm btn-primary" href="{{ url_for('hr.departments', new='department') }}"><i class="bi bi-plus-lg"></i> 新增根部门</a>
+                <div class="d-flex align-items-center gap-2">
+                    {{ bulk_check_all() }}
+                    <a class="btn btn-sm btn-primary" href="{{ url_for('hr.departments', new='department') }}"><i class="bi bi-plus-lg"></i> 新增根部门</a>
+                </div>
             </div>
             <div class="card-body py-2">
                 {% macro render_tree(nodes) %}
@@ -16,6 +21,7 @@
                         {% for node in nodes %}
                             <li class="tree-item">
                                 <div class="tree-row {% if selected and selected.id == node.dept.id %}tree-row--active{% endif %}">
+                                    {{ bulk_checkbox(node.dept.id) }}
                                     <span class="tree-node-icon {% if not node.children %}tree-node-icon--leaf{% endif %}">
                                         <i class="bi bi-{% if node.children %}diagram-3{% else %}person-badge{% endif %}"></i>
                                     </span>
@@ -26,11 +32,10 @@
                                         <a class="btn btn-sm btn-outline-secondary py-0 px-1" href="{{ url_for('hr.departments', dept_id=node.dept.id) }}">详情</a>
                                         <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', edit_id=node.dept.id) }}">编辑</a>
                                         <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', new='department', parent_id=node.dept.id) }}">+子部门</a>
-                                        <form class="d-inline" method="POST" action="{{ url_for('hr.department_delete', dept_id=node.dept.id) }}"
-                                              onsubmit="return confirm('删除部门「{{ node.dept.name }}」？可在回收站恢复，且仅当无子部门/在职员工时允许。');">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button class="btn btn-sm btn-outline-danger py-0 px-1" type="submit">删除</button>
-                                        </form>
+                                        {{ bulk_row_delete('department',
+                                           url_for('hr.department_delete', dept_id=node.dept.id),
+                                           '删除部门「%s」？可在回收站恢复，且仅当无子部门/在职员工时允许。' % node.dept.name,
+                                           extra_class='py-0 px-1') }}
                                     </span>
                                 </div>
                                 {% if node.children %}<ul class="tree-children">{{ render_tree(node.children) }}</ul>{% endif %}
@@ -41,6 +46,7 @@
                 {{ render_tree(tree) }}
             </div>
         </div>
+        {{ bulk_form_end() }}
     </div>
     <!-- 右：只读详情（新增/编辑表单收进下方弹窗） -->
     <div class="col-md-7">

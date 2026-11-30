@@ -7,6 +7,7 @@ from app.forms.chat import ChatSendForm
 from app.models.chat import ChatMessage
 from app.models.user import User
 from app.services import chat_service
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.soft_delete_service import mark_deleted
 
 bp = Blueprint('chat', __name__, url_prefix='/chat')
@@ -78,27 +79,48 @@ def send():
     return redirect(url_for('chat.index'))
 
 
+@register_bulk_delete('chat_conversation', label='最近会话')
+def _delete_conversation(peer_id):
+    """会话移除统一 handler：仅隐藏本端入口，消息保留且不写日志。"""
+    if peer_id == current_user.id:
+        return False, '不能移除与自己的会话'
+    chat_service.hide_conversation(current_user.id, peer_id)
+    return True, '已从最近会话移除，聊天记录仍保留；对方再发消息会重新显示'
+
+
 @bp.route('/conversations/<int:peer_id>/delete', methods=['POST'])
 @login_required
 def conversation_delete(peer_id):
-    """从最近会话移除：仅隐藏本端入口，消息保留；对方再发消息会自动重现。"""
+    """从最近会话移除：单条入口，与批量删除共用 _delete_conversation。"""
     if peer_id == current_user.id:
         abort(400)
-    chat_service.hide_conversation(current_user.id, peer_id)
-    flash('已从最近会话移除，聊天记录仍保留；对方再发消息会重新显示', 'success')
+    ok, message = _delete_conversation(peer_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('chat.index', q=request.args.get('q', '')))
+
+
+@register_bulk_delete('chat_message', label='聊天消息')
+def _delete_message(msg_id):
+    """撤回消息统一 handler：仅发送人本人可撤回（软删除+日志）。"""
+    msg = db.get_or_404(ChatMessage, msg_id)
+    if msg.sender_id != current_user.id:
+        return False, '只有发送人本人可以撤回该消息'
+    mark_deleted(msg, module='chat', target_type='chat_message',
+                 summary='撤回消息#%s（软删除，可在回收站恢复）' % msg_id)
+    return True, 'ok'
 
 
 @bp.route('/messages/<int:msg_id>/delete', methods=['POST'])
 @login_required
 def message_delete(msg_id):
-    """软删除聊天消息（撤回）：仅发送人本人可删，回收站可恢复。"""
+    """撤回消息：单条入口仍按原 JSON 返回（前端 fetch），失败沿用 abort(403)。"""
     msg = db.get_or_404(ChatMessage, msg_id)
     if msg.sender_id != current_user.id:
         abort(403)
     receiver_id = msg.receiver_id
-    mark_deleted(msg, module='chat', target_type='chat_message',
-                 summary='撤回消息#%s（软删除，可在回收站恢复）' % msg_id)
+    ok, _message = _delete_message(msg_id)
+    if not ok:
+        abort(403)
     return jsonify({'code': 0, 'data': {'id': msg_id, 'peer_id': receiver_id},
                     'message': 'ok'})
 

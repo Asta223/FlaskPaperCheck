@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}仓库档案 - 工厂管理系统{% endblock %}
 {% block content %}
 {% set can_manage = 'warehouse.manage' in current_user|perm_codes %}
@@ -23,14 +24,16 @@
                         <a class="btn btn-outline-secondary" href="{{ url_for('warehouse.warehouse_list') }}">重置</a>
                     </div>
                 </form>
+                {{ bulk_form_start('warehouse', label='批量删除仓库') }}
                 <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
-                    <tr><th>#</th><th>名称</th><th>位置</th><th>库存记录数</th><th>状态</th><th class="text-end">操作</th></tr>
+                    <tr><th>{{ bulk_check_all() }}</th><th>#</th><th>名称</th><th>位置</th><th>库存记录数</th><th>状态</th><th class="text-end">操作</th></tr>
                     </thead>
                     <tbody>
                     {% for wh in warehouses %}
                         <tr>
+                            <td>{{ bulk_checkbox(wh.id, wh.name) }}</td>
                             <td>{{ wh.id }}</td>
                             <td>{{ wh.name }}</td>
                             <td>{{ wh.location or '-' }}</td>
@@ -41,28 +44,27 @@
                             </td>
                             <td class="text-end">
                                 <a class="btn btn-sm btn-outline-primary" href="{{ url_for('warehouse.warehouse_list', edit_id=wh.id, keyword=keyword) }}">编辑</a>
-                                <form class="d-inline" method="POST" action="{{ url_for('warehouse.warehouse_toggle', warehouse_id=wh.id) }}"
-                                      onsubmit="return confirm('确认{{ '停用' if wh.is_active else '启用' }}仓库「{{ wh.name }}」？');">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button class="btn btn-sm btn-outline-{{ 'warning' if wh.is_active else 'success' }}" type="submit">
-                                        {{ '停用' if wh.is_active else '启用' }}
-                                    </button>
-                                </form>
+                                <button class="btn btn-sm btn-outline-{{ 'warning' if wh.is_active else 'success' }}" type="submit"
+                                        form="bulkForm-warehouse"
+                                        formaction="{{ url_for('warehouse.warehouse_toggle', warehouse_id=wh.id) }}"
+                                        onclick="return confirm('确认{{ '停用' if wh.is_active else '启用' }}仓库「{{ wh.name }}」？');">
+                                    {{ '停用' if wh.is_active else '启用' }}
+                                </button>
                                 {% if not wh.inventories %}
-                                    <form class="d-inline" method="POST" action="{{ url_for('warehouse.warehouse_delete', warehouse_id=wh.id) }}"
-                                          onsubmit="return confirm('删除仓库「{{ wh.name }}」？页面将不再显示，可在回收站恢复。');">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">删除</button>
-                                    </form>
+                                    {{ bulk_row_delete('warehouse',
+                                       url_for('warehouse.warehouse_delete', warehouse_id=wh.id),
+                                       '删除仓库「%s」？页面将不再显示，可在回收站恢复。' % wh.name,
+                                       label='删除') }}
                                 {% endif %}
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="6">{{ empty_state('暂无仓库', hint=('未找到匹配结果，请更换查询条件' if keyword else '')) }}</td></tr>
+                        <tr><td colspan="7">{{ empty_state('暂无仓库', hint=('未找到匹配结果，请更换查询条件' if keyword else '')) }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
                 </div>
+                {{ bulk_form_end() }}
             </div>
         </div>
     </div>

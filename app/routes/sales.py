@@ -14,6 +14,7 @@ from app.models.partner import Customer
 from app.models.production import Product
 from app.models.sales import DeliveryNote, DeliveryNoteItem, SalesOrder, SalesOrderItem
 from app.models.unit import Unit
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.sales_service import (
     SalesServiceError, confirm_delivery, create_delivery_no, create_order_no,
@@ -178,18 +179,25 @@ def order_edit(order_id):
     return redirect(url_for('sales.order_list'))
 
 
+@register_bulk_delete('sales_order', permission='sales.manage', label='销售订单')
+def _delete_sales_order(order_id):
+    """销售订单软删除统一 handler：单条路由与批量删除共用。"""
+    order = db.get_or_404(SalesOrder, order_id)
+    if any(d.status == 'confirmed' for d in order.deliveries):
+        return False, '该订单已有确认发货单，请先处理发货单再删除订单'
+    order_no = order.order_no
+    mark_deleted(order, module='sales', target_type='sales_order',
+                 operator_id=current_user.id,
+                 summary='删除销售订单 %s' % order_no)
+    return True, '销售订单 %s 已删除（可在回收站恢复）' % order_no
+
+
 @bp.route('/orders/<int:order_id>/delete', methods=['POST'])
 @login_required
 @permission_required('sales.manage')
 def order_delete(order_id):
-    order = db.get_or_404(SalesOrder, order_id)
-    if any(d.status == 'confirmed' for d in order.deliveries):
-        flash('该订单已有确认发货单，请先处理发货单再删除订单', 'danger')
-        return redirect(url_for('sales.order_list'))
-    mark_deleted(order, module='sales', target_type='sales_order',
-                 operator_id=current_user.id,
-                 summary='删除销售订单 %s' % order.order_no)
-    flash('销售订单 %s 已删除（可在回收站恢复）' % order.order_no, 'success')
+    ok, message = _delete_sales_order(order_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('sales.order_list'))
 
 
@@ -412,21 +420,28 @@ def delivery_confirm(delivery_id):
     return redirect(url_for('sales.delivery_detail', delivery_id=delivery_id))
 
 
-@bp.route('/deliveries/<int:delivery_id>/delete', methods=['POST'])
-@login_required
-@permission_required('sales.manage')
-def delivery_delete(delivery_id):
+@register_bulk_delete('delivery_note', permission='sales.manage', label='发货单')
+def _delete_delivery_note(delivery_id):
+    """发货单软删除统一 handler：确认单先冲销库存，失败返回原文案。"""
     delivery = db.get_or_404(DeliveryNote, delivery_id)
     if delivery.status == 'confirmed':
         try:
             reverse_delivery(delivery, current_user.id)
         except Exception as exc:
-            flash('冲销库存失败：%s' % exc, 'danger')
-            return redirect(url_for('sales.delivery_list'))
+            return False, '冲销库存失败：%s' % exc
+    delivery_no = delivery.delivery_no
     mark_deleted(delivery, module='sales', target_type='delivery_note',
                  operator_id=current_user.id,
-                 summary='删除发货单 %s' % delivery.delivery_no)
-    flash('发货单 %s 已删除（可在回收站恢复）' % delivery.delivery_no, 'success')
+                 summary='删除发货单 %s' % delivery_no)
+    return True, '发货单 %s 已删除（可在回收站恢复）' % delivery_no
+
+
+@bp.route('/deliveries/<int:delivery_id>/delete', methods=['POST'])
+@login_required
+@permission_required('sales.manage')
+def delivery_delete(delivery_id):
+    ok, message = _delete_delivery_note(delivery_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('sales.delivery_list'))
 
 

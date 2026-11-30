@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import render_pagination, page_header, empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}物料档案 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('物料档案') %}
@@ -23,14 +24,16 @@
                 <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> 查询</button>
             </div>
         </form>
+        {{ bulk_form_start('material', label='批量删除物料') }}
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
-                <tr><th>编码</th><th>名称</th><th>规格</th><th>单位</th><th>存放位置（仓位/货位）</th><th>分类</th><th>状态</th><th class="text-end">操作</th></tr>
+                <tr><th>{{ bulk_check_all() }}</th><th>编码</th><th>名称</th><th>规格</th><th>单位</th><th>存放位置（仓位/货位）</th><th>分类</th><th>状态</th><th class="text-end">操作</th></tr>
                 </thead>
                 <tbody>
                 {% for material in pagination.items %}
                     <tr>
+                        <td>{{ bulk_checkbox(material.id, material.name) }}</td>
                         <td><code>{{ material.code }}</code></td>
                         <td>{{ material.name }}</td>
                         <td>{{ material.spec or '-' }}</td>
@@ -43,29 +46,26 @@
                         </td>
                         <td class="text-end">
                             <a class="btn btn-sm btn-outline-primary" href="{{ url_for('material.material_edit', material_id=material.id) }}">编辑</a>
-                            <form class="d-inline" method="POST" action="{{ url_for('material.material_toggle', material_id=material.id) }}"
-                                  onsubmit="return confirm('确认{{ '停用' if material.is_active else '恢复' }}该物料？');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="btn btn-sm btn-outline-{{ 'danger' if material.is_active else 'success' }}" type="submit">
-                                    {{ '停用' if material.is_active else '恢复' }}
-                                </button>
-                            </form>
-                            <form class="d-inline" method="POST" action="{{ url_for('material.material_delete', material_id=material.id) }}"
-                                  onsubmit="return confirm('删除物料「{{ material.name }}」？可在回收站恢复，且仅当无库存/单据引用时允许。');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
-                                    <i class="bi bi-trash3"></i>
-                                </button>
-                            </form>
+                            <button class="btn btn-sm btn-outline-{{ 'danger' if material.is_active else 'success' }}" type="submit"
+                                    form="bulkForm-material"
+                                    formaction="{{ url_for('material.material_toggle', material_id=material.id) }}"
+                                    onclick="return confirm('确认{{ '停用' if material.is_active else '恢复' }}该物料？');">
+                                {{ '停用' if material.is_active else '恢复' }}
+                            </button>
+                            {{ bulk_row_delete('material',
+                               url_for('material.material_delete', material_id=material.id),
+                               '删除物料「%s」？可在回收站恢复，且仅当无库存/单据引用时允许。' % material.name,
+                               extra_class='py-0 px-1') }}
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="8">{{ empty_state('暂无物料') }}</td></tr>
+                    <tr><td colspan="9">{{ empty_state('暂无物料') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
         {{ render_pagination(pagination, 'material.material_list') }}
+        {{ bulk_form_end() }}
     </div>
 </div>
 {% endblock %}

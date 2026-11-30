@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import render_pagination, page_header, empty_state, remark_cell %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}生产工单 - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('生产工单') %}
@@ -25,16 +26,18 @@
                 <button class="btn btn-outline-primary" type="submit">查询</button>
             </div>
         </form>
+        {{ bulk_form_start('order', label='批量删除工单') }}
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
-                <tr><th>单号</th><th>产品</th><th>数量</th><th>负责人</th><th>交期</th><th>计划开工日</th><th>倒排剩余天数</th><th>状态</th><th>工序</th><th>备注</th><th>创建时间</th><th class="text-end">操作</th></tr>
+                <tr><th>{{ bulk_check_all() }}</th><th>单号</th><th>产品</th><th>数量</th><th>负责人</th><th>交期</th><th>计划开工日</th><th>倒排剩余天数</th><th>状态</th><th>工序</th><th>备注</th><th>创建时间</th><th class="text-end">操作</th></tr>
                 </thead>
                 <tbody>
                 {% for order in pagination.items %}
                     {% set ps = plan_status_map[order.id] %}
                     {% set pcode = order.priority or 'normal' %}
                     <tr {% if ps.overdue %}class="table-danger"{% endif %}>
+                        <td>{{ bulk_checkbox(order.id, order.order_no) }}</td>
                         <td><a href="{{ url_for('production.order_detail', order_id=order.id) }}">{{ order.order_no }}</a></td>
                         <td>
                             {{ order.product_name }}
@@ -66,33 +69,29 @@
                         <td class="text-end">
                             {% if 'production.manage' in current_user|perm_codes %}
                                 {% if order.status in ('pending', 'in_progress') %}
-                                    <form method="POST" class="d-inline"
-                                          action="{{ url_for('production.order_plan_recalculate', order_id=order.id) }}"
-                                          onsubmit="return confirm('确认按当前交期/数量/工序重新倒排工单「{{ order.order_no }}」？将清除人工覆盖。');">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-outline-info" type="submit" title="重新倒排">
-                                            <i class="bi bi-arrow-repeat"></i> 重新倒排
-                                        </button>
-                                    </form>
-                                {% endif %}
-                                <form method="POST" class="d-inline"
-                                      action="{{ url_for('production.order_delete', order_id=order.id) }}"
-                                      onsubmit="return confirm('删除工单「{{ order.order_no }}」？可在回收站恢复，且仅当无工序/领料记录时允许。');">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
-                                        <i class="bi bi-trash3"></i>
+                                    <button class="btn btn-sm btn-outline-info" type="submit"
+                                            form="bulkForm-order"
+                                            formaction="{{ url_for('production.order_plan_recalculate', order_id=order.id) }}"
+                                            title="重新倒排"
+                                            onclick="return confirm('确认按当前交期/数量/工序重新倒排工单「{{ order.order_no }}」？将清除人工覆盖。');">
+                                        <i class="bi bi-arrow-repeat"></i> 重新倒排
                                     </button>
-                                </form>
+                                {% endif %}
+                                {{ bulk_row_delete('order',
+                                   url_for('production.order_delete', order_id=order.id),
+                                   '删除工单「%s」？可在回收站恢复，且仅当无工序/领料记录时允许。' % order.order_no,
+                                   label='删除', extra_class='py-0 px-1') }}
                             {% endif %}
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="12">{{ empty_state('暂无工单') }}</td></tr>
+                    <tr><td colspan="13">{{ empty_state('暂无工单') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
         {{ render_pagination(pagination, 'production.order_list') }}
+        {{ bulk_form_end() }}
     </div>
 </div>
 {% endblock %}

@@ -10,6 +10,7 @@ from app.models.partner import Supplier
 from app.models.production import DefectReason, Product, WorkOrder
 from app.models.quality import InspectionOrder
 from app.models.user import User
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.quality_service import (
     QualityServiceError, create_inspection_no, save_inspection_items,
@@ -193,13 +194,20 @@ def inspection_edit(inspection_id):
     return redirect(url_for('quality.inspection_detail', inspection_id=order.id))
 
 
-@bp.route('/inspections/<int:inspection_id>/delete', methods=['POST'])
-@login_required
-@permission_required('quality.manage')
-def inspection_delete(inspection_id):
+@register_bulk_delete('inspection', permission='quality.manage', label='质检单')
+def _delete_inspection(inspection_id):
+    """质检单软删除统一 handler：纯软删，单条路由与批量删除共用。"""
     order = db.get_or_404(InspectionOrder, inspection_id)
     mark_deleted(order, module='quality', target_type='inspection_order',
                  operator_id=current_user.id,
                  summary='删除质检单 %s（%s）' % (order.inspection_no, order.object_name()))
-    flash('质检单已删除（可在回收站恢复）', 'success')
+    return True, '质检单已删除（可在回收站恢复）'
+
+
+@bp.route('/inspections/<int:inspection_id>/delete', methods=['POST'])
+@login_required
+@permission_required('quality.manage')
+def inspection_delete(inspection_id):
+    ok, message = _delete_inspection(inspection_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('quality.inspection_list'))

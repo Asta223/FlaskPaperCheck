@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}站内聊天 - 工厂管理系统{% endblock %}
 {% block head %}
 <style>
@@ -15,11 +16,17 @@
 <div class="row">
     <!-- 左：会话列表 -->
     <div class="col-md-4 col-lg-3">
+        {{ bulk_form_start('chat_conversation', label='批量移除会话',
+                           confirm_text='从最近会话移除所选会话？聊天记录会保留。') }}
         <div class="card shadow-sm mb-3">
-            <div class="card-header bg-white"><i class="bi bi-chat-dots"></i> 最近会话</div>
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-chat-dots"></i> 最近会话</span>
+                {{ bulk_check_all() }}
+            </div>
             <div class="list-group list-group-flush" id="convList">
                 {% for conv in conversations %}
                     <div class="list-group-item d-flex justify-content-between align-items-center py-2 {% if peer and conv.peer.id == peer.id %}active{% endif %}">
+                        {{ bulk_checkbox(conv.peer.id, conv.peer.display_name()) }}
                         <a class="text-decoration-none text-reset flex-grow-1 d-flex align-items-center gap-2"
                            style="min-width:0" href="{{ url_for('chat.index', peer_id=conv.peer.id, q=q) }}">
                             <img class="chat-avatar chat-avatar--sm" src="{{ avatar_url(conv.peer) }}" alt="">
@@ -31,14 +38,10 @@
                         </a>
                         <div class="d-flex align-items-center gap-1 ms-2 flex-shrink-0">
                             {% if conv.unread %}<span class="badge bg-danger rounded-pill conv-badge" data-peer="{{ conv.peer.id }}">{{ conv.unread }}</span>{% endif %}
-                            <form class="m-0" method="POST"
-                                  action="{{ url_for('chat.conversation_delete', peer_id=conv.peer.id, q=q) }}"
-                                  onsubmit="return confirm('从最近会话移除？聊天记录会保留。');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="从最近会话移除">
-                                    <i class="bi bi-x-lg"></i>
-                                </button>
-                            </form>
+                            {{ bulk_row_delete('chat_conversation',
+                               url_for('chat.conversation_delete', peer_id=conv.peer.id, q=q),
+                               '从最近会话移除？聊天记录会保留。',
+                               label='×', extra_class='p-0') }}
                         </div>
                     </div>
                 {% else %}
@@ -46,6 +49,7 @@
                 {% endfor %}
             </div>
         </div>
+        {{ bulk_form_end() }}
         <div class="card shadow-sm">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-people"></i> 同事</span>
@@ -98,8 +102,14 @@
             </div>
             {% if peer %}
                 <div class="card-body p-0">
+                    {{ bulk_form_start('chat_message', label='批量撤回',
+                                       confirm_text='撤回所选消息？可在回收站恢复。') }}
                     <div class="chat-box p-3" id="chatBox" data-peer-id="{{ peer.id }}" data-last-id="{{ last_id }}"
                          data-earliest-id="{{ earliest_id }}" data-has-more="{{ '1' if has_more else '0' }}">
+                        <div class="d-flex justify-content-end align-items-center mb-2">
+                            {{ bulk_check_all() }}
+                            <span class="small text-muted ms-1">全选本页消息（仅本人发送的可撤回）</span>
+                        </div>
                         <div class="text-center mb-2" id="loadMoreWrap" {% if not has_more %}style="display:none;"{% endif %}>
                             <button class="btn btn-sm btn-outline-secondary" id="loadMoreBtn">加载更早消息</button>
                             <span class="text-muted small" id="noMoreTip" style="display:none;">没有更多消息</span>
@@ -110,6 +120,7 @@
                             <div class="msg-row {{ 'me' if mine else 'peer' }}">
                                 <img class="chat-avatar chat-avatar--sm" src="{{ avatar_url(msg.sender) }}" alt="">
                                 <div class="bubble {{ 'me' if mine else 'peer' }}" {% if mine %}data-msg-id="{{ msg.id }}"{% endif %}>
+                                    {{ bulk_checkbox(msg.id, '选择该消息') }}
                                     {{ msg.content }}
                                     <span class="time">{{ msg.created_at | fmt_dt }} · {{ msg.sender.display_name() if msg.sender else '' }}</span>
                                     {% if mine %}
@@ -119,6 +130,7 @@
                             </div>
                         {% endfor %}
                     </div>
+                    {{ bulk_form_end() }}
                 </div>
                 <div class="card-body border-top">
                     <form method="POST" action="{{ url_for('chat.send') }}" class="row g-2">
@@ -160,6 +172,15 @@
             avatar.src = msg.sender_avatar || '{{ default_avatar_url() }}';
             var div = document.createElement('div');
             div.className = 'bubble ' + (mine ? 'me' : 'peer');
+            // 动态消息与服务端渲染保持一致：同样带批量勾选框
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'form-check-input';
+            cb.name = 'ids';
+            cb.value = msg.id;
+            cb.setAttribute('data-bulk-checkbox', '');
+            cb.setAttribute('aria-label', '选择该消息');
+            div.appendChild(cb);
             var span = document.createElement('span');
             span.className = 'time';
             span.textContent = msg.created_at + ' · ' + msg.sender_name;
@@ -180,8 +201,14 @@
             return row;
         }
 
+        function syncBulkAfterChange() {
+            var form = box.closest('form[data-bulk-form]');
+            if (form && window.syncBulkForm) { window.syncBulkForm(form); }
+        }
+
         function appendMessage(msg) {
             box.appendChild(messageRow(msg));
+            syncBulkAfterChange();
             box.scrollTop = box.scrollHeight;
         }
 
@@ -232,6 +259,7 @@
 
         function prependMessage(msg) {
             olderWrap.appendChild(messageRow(msg));
+            syncBulkAfterChange();
         }
 
         if (loadBtn) {

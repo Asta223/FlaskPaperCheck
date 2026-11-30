@@ -17,6 +17,7 @@ from app.models.leave import LeaveRequest
 from app.models.org import Department
 from app.models.user import User
 from app.services import attendance_service
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.soft_delete_service import mark_deleted
 from app.utils.data_scope import apply_dept_scope, visible_department_ids
@@ -115,11 +116,9 @@ def records():
                            target_user=target_user, can_select=can_select, users=users)
 
 
-@bp.route('/records/<int:record_id>/delete', methods=['POST'])
-@login_required
-@permission_required('attendance.view')
-def record_delete(record_id):
-    """软删除打卡记录：本人可删，主管可删管辖范围内员工的记录，回收站可恢复。"""
+@register_bulk_delete('attendance_record', permission='attendance.view', label='打卡记录')
+def _delete_attendance_record(record_id):
+    """打卡记录软删除统一 handler：单条路由与批量删除共用。"""
     rec = db.get_or_404(AttendanceRecord, record_id)
     if rec.user_id != current_user.id:
         owner = db.session.get(User, rec.user_id)
@@ -127,10 +126,19 @@ def record_delete(record_id):
             abort(403)
     date_str = rec.work_date.isoformat()
     owner_name = db.session.get(User, rec.user_id).display_name()
-    owner_id = rec.user_id
     mark_deleted(rec, module='attendance', target_type='attendance_record',
                  summary='删除 %s 的 %s 打卡记录，可在回收站恢复' % (owner_name, date_str))
-    flash('%s 的打卡记录已删除，可在回收站恢复' % date_str, 'success')
+    return True, '%s 的打卡记录已删除，可在回收站恢复' % date_str
+
+
+@bp.route('/records/<int:record_id>/delete', methods=['POST'])
+@login_required
+@permission_required('attendance.view')
+def record_delete(record_id):
+    """软删除打卡记录：本人可删，主管可删管辖范围内员工的记录，回收站可恢复。"""
+    owner_id = db.get_or_404(AttendanceRecord, record_id).user_id
+    ok, message = _delete_attendance_record(record_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('attendance.records', user_id=owner_id))
 
 
@@ -337,11 +345,9 @@ def leave_approve(leave_id):
     return redirect(url_for('attendance.leave_approvals'))
 
 
-@bp.route('/leave/<int:leave_id>/delete', methods=['POST'])
-@login_required
-@permission_required('attendance.leave.apply')
-def leave_delete(leave_id):
-    """软删除请假申请：申请人本人可删；审批人可删管辖范围内的申请，回收站可恢复。"""
+@register_bulk_delete('leave_request', permission='attendance.leave.apply', label='请假申请')
+def _delete_leave_request(leave_id):
+    """请假申请软删除统一 handler：单条路由与批量删除共用。"""
     leave_rec = db.get_or_404(LeaveRequest, leave_id)
     applicant = db.session.get(User, leave_rec.applicant_id)
     allowed = leave_rec.applicant_id == current_user.id or (
@@ -354,7 +360,16 @@ def leave_delete(leave_id):
     applicant_name = applicant.display_name() if applicant else '未知员工'
     mark_deleted(leave_rec, module='attendance', target_type='leave_request',
                  summary='删除 %s 的请假申请#%s，可在回收站恢复' % (applicant_name, lid))
-    flash('请假申请 #%s 已删除，可在回收站恢复' % lid, 'success')
+    return True, '请假申请 #%s 已删除，可在回收站恢复' % lid
+
+
+@bp.route('/leave/<int:leave_id>/delete', methods=['POST'])
+@login_required
+@permission_required('attendance.leave.apply')
+def leave_delete(leave_id):
+    """软删除请假申请：申请人本人可删；审批人可删管辖范围内的申请，回收站可恢复。"""
+    ok, message = _delete_leave_request(leave_id)
+    flash(message, 'success' if ok else 'danger')
     # 审批人从待办页删除则回待办页；本人删除则回我的请假
     from_approvals = request.referrer and '/leave/approvals' in request.referrer
     return redirect(url_for('attendance.leave_approvals' if from_approvals

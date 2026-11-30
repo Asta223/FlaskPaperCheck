@@ -10,6 +10,7 @@ from app import db
 from app.forms.files import (FileCategoryForm, FileSearchForm, FileUploadForm,
                              fill_file_category_choices, fill_file_choices,
                              fill_file_search_choices)
+from app.services.bulk_delete_service import register_bulk_delete
 from app.models.file import (FactoryFile, FileCategory, file_department_visibility,
                              file_role_visibility)
 from app.services.file_preview_service import (LEGACY_HINT, UNSUPPORTED_OFFICE,
@@ -234,16 +235,23 @@ def download(file_id):
     return send_file(file_path, as_attachment=True, download_name=file_rec.original_filename)
 
 
-@bp.route('/<int:file_id>/delete', methods=['POST'])
-@login_required
-@permission_required('files.manage')
-def file_delete(file_id):
-    """软删除文件：页面/下载隐藏，磁盘文件保留，回收站可恢复。"""
+@register_bulk_delete('file', permission='files.manage', label='文件')
+def _delete_file(file_id):
+    """文件软删除统一 handler：页面/下载隐藏，磁盘文件保留，回收站可恢复。"""
     file_rec = db.get_or_404(FactoryFile, file_id)
     name = file_rec.name
     mark_deleted(file_rec, module='files', target_type='file',
                  summary='删除文件「%s」，可在回收站恢复' % name)
-    flash('文件「%s」已删除，可在回收站恢复' % name, 'success')
+    return True, '文件「%s」已删除，可在回收站恢复' % name
+
+
+@bp.route('/<int:file_id>/delete', methods=['POST'])
+@login_required
+@permission_required('files.manage')
+def file_delete(file_id):
+    """软删除文件：单条入口，与批量删除共用 _delete_file。"""
+    ok, message = _delete_file(file_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('files.index'))
 
 
@@ -290,22 +298,27 @@ def category_edit(cat_id):
     return redirect(url_for('files.index'))
 
 
+@register_bulk_delete('file_category', permission='files.manage', label='文件分类')
+def _delete_category(cat_id):
+    """分类软删除统一 handler：存在未删除子分类或文件时拒绝。"""
+    cat = db.get_or_404(FileCategory, cat_id)
+    if any(not c.is_deleted for c in cat.children):
+        return False, '该分类下存在子分类，无法删除'
+    if any(not f.is_deleted for f in cat.files):
+        return False, '该分类下存在文件，无法删除'
+    name = cat.name
+    mark_deleted(cat, module='files', target_type='file_category',
+                 summary='删除文件分类「%s」，可在回收站恢复' % name)
+    return True, '分类「%s」已删除，可在回收站恢复' % name
+
+
 @bp.route('/categories/<int:cat_id>/delete', methods=['POST'])
 @login_required
 @permission_required('files.manage')
 def category_delete(cat_id):
-    """软删除文件分类：存在未删除子分类或文件时拒绝，可从回收站恢复。"""
-    cat = db.get_or_404(FileCategory, cat_id)
-    if any(not c.is_deleted for c in cat.children):
-        flash('该分类下存在子分类，无法删除', 'danger')
-        return redirect(url_for('files.index'))
-    if any(not f.is_deleted for f in cat.files):
-        flash('该分类下存在文件，无法删除', 'danger')
-        return redirect(url_for('files.index'))
-    name = cat.name
-    mark_deleted(cat, module='files', target_type='file_category',
-                 summary='删除文件分类「%s」，可在回收站恢复' % name)
-    flash('分类「%s」已删除，可在回收站恢复' % name, 'success')
+    """软删除文件分类：单条入口，与批量删除共用 _delete_category。"""
+    ok, message = _delete_category(cat_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('files.index'))
 
 

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}供应商档案 - 工厂管理系统{% endblock %}
 {% block content %}
 {% set can_manage = 'warehouse.supplier.manage' in current_user|perm_codes %}
@@ -18,13 +19,15 @@
         <div class="card shadow-sm">
             <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护供应商（{{ suppliers|length }}）</div>
             <div class="card-body p-0">
+                {{ bulk_form_start('supplier', label='批量删除供应商') }}
                 <table class="table table-hover mb-0 align-middle">
                     <thead class="table-light">
-                    <tr><th>编号</th><th>供应商名称</th><th>联系人</th><th>电话</th><th>状态</th><th class="text-end">操作</th></tr>
+                    <tr><th>{{ bulk_check_all() }}</th><th>编号</th><th>供应商名称</th><th>联系人</th><th>电话</th><th>状态</th><th class="text-end">操作</th></tr>
                     </thead>
                     <tbody>
                     {% for s in suppliers %}
                         <tr class="{% if not s.is_active %}text-muted{% endif %}">
+                            <td>{{ bulk_checkbox(s.id, s.name) }}</td>
                             <td>{{ s.code }}</td>
                             <td class="fw-bold">{{ s.name }}</td>
                             <td>{{ s.contact or '-' }}</td>
@@ -37,29 +40,24 @@
                                 {% if can_manage %}
                                     <a class="btn btn-sm btn-outline-primary"
                                        href="{{ url_for('warehouse.supplier_list', edit_id=s.id) }}">编辑</a>
-                                    <form class="d-inline" method="POST"
-                                          action="{{ url_for('warehouse.supplier_toggle', supplier_id=s.id) }}">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-outline-warning" type="submit">
-                                            {{ '启用' if not s.is_active else '停用' }}
-                                        </button>
-                                    </form>
-                                    <form class="d-inline" method="POST"
-                                          action="{{ url_for('warehouse.supplier_delete', supplier_id=s.id) }}"
-                                          onsubmit="return confirm('删除供应商「{{ s.name }}」？历史单据不受影响，可在回收站恢复。');">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="btn btn-sm btn-outline-danger" type="submit" title="删除（可在回收站恢复）">
-                                            <i class="bi bi-trash3"></i>
-                                        </button>
-                                    </form>
+                                    <button class="btn btn-sm btn-outline-warning" type="submit"
+                                            form="bulkForm-supplier"
+                                            formaction="{{ url_for('warehouse.supplier_toggle', supplier_id=s.id) }}">
+                                        {{ '启用' if not s.is_active else '停用' }}
+                                    </button>
+                                    {{ bulk_row_delete('supplier',
+                                       url_for('warehouse.supplier_delete', supplier_id=s.id),
+                                       '删除供应商「%s」？历史单据不受影响，可在回收站恢复。' % s.name,
+                                       extra_class='py-0 px-1') }}
                                 {% endif %}
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="6">{{ empty_state('暂无供应商') }}</td></tr>
+                        <tr><td colspan="7">{{ empty_state('暂无供应商') }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
+                {{ bulk_form_end() }}
             </div>
         </div>
     </div>

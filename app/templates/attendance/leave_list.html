@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from '_macros.html' import render_pagination, page_header, empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}{% if view == 'approvals' %}待我审批{% else %}我的请假{% endif %} - 工厂管理系统{% endblock %}
 {% block content %}
 {% call page_header('请假管理') %}
@@ -17,8 +18,10 @@
     <li class="nav-item"><a class="nav-link {% if view == 'approvals' %}active{% endif %}" href="{{ url_for('attendance.leave_approvals') }}">待我审批</a></li>
 </ul>
 <div class="card shadow-sm"><div class="card-body p-0">
+{{ bulk_form_start('leave_request') }}
 <table class="table table-hover align-middle mb-0">
     <thead class="table-light"><tr>
+        <th>{{ bulk_check_all() }}</th>
         {% if view == 'approvals' %}<th>申请人</th><th>部门</th>{% endif %}
         <th>类型</th><th>起止时间</th><th>天数</th><th>事由</th><th>状态</th>
         {% if view == 'approvals' %}<th>操作</th>{% else %}<th>审批意见</th>{% endif %}<th class="text-end">删除</th>
@@ -26,6 +29,7 @@
     <tbody>
     {% for lv in pagination.items %}
         <tr>
+            <td>{{ bulk_checkbox(lv.id) }}</td>
             {% if view == 'approvals' %}
                 <td>{{ lv.applicant.display_name() if lv.applicant else '-' }}</td>
                 <td>{{ lv.department.name if lv.department else '-' }}</td>
@@ -41,31 +45,34 @@
             </td>
             {% if view == 'approvals' %}
                 <td class="text-nowrap">
-                    <form method="POST" action="{{ url_for('attendance.leave_approve', leave_id=lv.id) }}" class="d-inline">
-                        {{ approve_form.hidden_tag() }}
-                        <button type="submit" name="decision" value="approve" class="btn btn-sm btn-success">批准</button>
-                        <button type="submit" name="decision" value="reject" class="btn btn-sm btn-outline-danger">驳回</button>
-                        <input type="text" name="approve_comment" class="form-control form-control-sm mt-1" placeholder="审批意见（可选）" maxlength="500">
-                    </form>
+                    {# 审批表单通过 form 属性关联到批量表单之外的独立表单，避免嵌套 form #}
+                    <button type="submit" form="approveForm-{{ lv.id }}" name="decision" value="approve" class="btn btn-sm btn-success">批准</button>
+                    <button type="submit" form="approveForm-{{ lv.id }}" name="decision" value="reject" class="btn btn-sm btn-outline-danger">驳回</button>
+                    <input type="text" form="approveForm-{{ lv.id }}" name="approve_comment" class="form-control form-control-sm mt-1" placeholder="审批意见（可选）" maxlength="500">
                 </td>
             {% else %}
                 <td class="text-muted small">{{ lv.approve_comment or '-' }}</td>
             {% endif %}
             <td class="text-end">
-                <form method="POST" action="{{ url_for('attendance.leave_delete', leave_id=lv.id) }}"
-                      onsubmit="return confirm('删除请假申请 #{{ lv.id }}？可在回收站恢复。');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger" title="删除（可在回收站恢复）">
-                        <i class="bi bi-trash3"></i>
-                    </button>
-                </form>
+                {{ bulk_row_delete('leave_request',
+                   url_for('attendance.leave_delete', leave_id=lv.id),
+                   '删除请假申请 #%s？可在回收站恢复。' % lv.id) }}
             </td>
         </tr>
     {% else %}
-        <tr><td colspan="10">{{ empty_state('暂无记录') }}</td></tr>
+        <tr><td colspan="11">{{ empty_state('暂无记录') }}</td></tr>
     {% endfor %}
     </tbody>
 </table>
+{{ bulk_form_end() }}
 </div></div>
+{% if view == 'approvals' %}
+{% for lv in pagination.items %}
+<form method="POST" id="approveForm-{{ lv.id }}" class="d-none"
+      action="{{ url_for('attendance.leave_approve', leave_id=lv.id) }}">
+    {{ approve_form.hidden_tag() }}
+</form>
+{% endfor %}
+{% endif %}
 {{ render_pagination(pagination, 'attendance.leave_approvals' if view == 'approvals' else 'attendance.leave_list') }}
 {% endblock %}

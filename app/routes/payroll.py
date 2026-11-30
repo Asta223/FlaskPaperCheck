@@ -9,6 +9,7 @@ from app.forms.payroll import (
 from app.models.payroll import SalaryProfile, SalaryRecord
 from app.models.user import User
 from app.services.log_service import log_operation
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.payroll_service import (
     PayrollServiceError, calculate_salary, upsert_record,
 )
@@ -78,14 +79,21 @@ def profile_edit(profile_id):
     return redirect(url_for('payroll.profile_list'))
 
 
+@register_bulk_delete('salary_profile', permission='payroll.manage', label='薪资档案')
+def _delete_salary_profile(profile_id):
+    """薪资档案软删除统一 handler：单条路由与批量删除共用。"""
+    profile = db.get_or_404(SalaryProfile, profile_id)
+    mark_deleted(profile, module='payroll', target_type='salary_profile',
+                 operator_id=current_user.id, summary='删除薪资档案 user#%s' % profile.user_id)
+    return True, '薪资档案已删除（可在回收站恢复）'
+
+
 @bp.route('/profiles/<int:profile_id>/delete', methods=['POST'])
 @login_required
 @permission_required('payroll.manage')
 def profile_delete(profile_id):
-    profile = db.get_or_404(SalaryProfile, profile_id)
-    mark_deleted(profile, module='payroll', target_type='salary_profile',
-                 operator_id=current_user.id, summary='删除薪资档案 user#%s' % profile.user_id)
-    flash('薪资档案已删除（可在回收站恢复）', 'success')
+    ok, message = _delete_salary_profile(profile_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('payroll.profile_list'))
 
 
@@ -159,13 +167,21 @@ def record_detail(record_id):
     return render_template('payroll/record_detail.html', record=record)
 
 
-@bp.route('/records/<int:record_id>/delete', methods=['POST'])
-@login_required
-@permission_required('payroll.manage')
-def record_delete(record_id):
+@register_bulk_delete('salary_record', permission='payroll.manage', label='薪资单')
+def _delete_salary_record(record_id):
+    """薪资单软删除统一 handler：单条路由与批量删除共用。"""
     record = db.get_or_404(SalaryRecord, record_id)
     mark_deleted(record, module='payroll', target_type='salary_record',
                  operator_id=current_user.id,
                  summary='删除薪资单 user#%s %s' % (record.user_id, record.period))
-    flash('薪资单已删除（可在回收站恢复）', 'success')
-    return redirect(url_for('payroll.record_list', period=record.period))
+    return True, '薪资单已删除（可在回收站恢复）'
+
+
+@bp.route('/records/<int:record_id>/delete', methods=['POST'])
+@login_required
+@permission_required('payroll.manage')
+def record_delete(record_id):
+    period = db.get_or_404(SalaryRecord, record_id).period
+    ok, message = _delete_salary_record(record_id)
+    flash(message, 'success' if ok else 'danger')
+    return redirect(url_for('payroll.record_list', period=period))

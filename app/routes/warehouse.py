@@ -14,6 +14,7 @@ from app.models.material import Material
 from app.models.partner import Supplier
 from app.models.unit import Unit, UnitConversion
 from app.models.warehouse import Inventory, StockDocument, Warehouse
+from app.services.bulk_delete_service import register_bulk_delete
 from app.services.inventory_service import InsufficientStockError, InventoryServiceError, \
     apply_stock_document, reverse_stock_document
 from app.services.unit_service import UnitConversionError, base_unit_of
@@ -110,16 +111,22 @@ def supplier_toggle(supplier_id):
     return redirect(url_for('warehouse.supplier_list'))
 
 
-@bp.route('/suppliers/<int:supplier_id>/delete', methods=['POST'])
-@login_required
-@permission_required('warehouse.supplier.manage')
-def supplier_delete(supplier_id):
-    """软删供应商：历史单据靠名称快照/引用显示，不受影响。"""
+@register_bulk_delete('supplier', permission='warehouse.supplier.manage', label='供应商')
+def _delete_supplier(supplier_id):
+    """供应商软删除统一 handler：历史单据靠名称快照/引用显示，不受影响。"""
     supplier = db.get_or_404(Supplier, supplier_id)
     name = supplier.name
     mark_deleted(supplier, module='warehouse', target_type='supplier',
                  summary='删除供应商「%s」，可在回收站恢复' % name)
-    flash('供应商「%s」已删除，可在系统管理→回收站恢复' % name, 'success')
+    return True, '供应商「%s」已删除，可在系统管理→回收站恢复' % name
+
+
+@bp.route('/suppliers/<int:supplier_id>/delete', methods=['POST'])
+@login_required
+@permission_required('warehouse.supplier.manage')
+def supplier_delete(supplier_id):
+    ok, message = _delete_supplier(supplier_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('warehouse.supplier_list'))
 
 
@@ -229,20 +236,26 @@ def unit_toggle(unit_id):
     return redirect(url_for('warehouse.unit_list'))
 
 
+@register_bulk_delete('unit', permission='material.unit.manage', label='计量单位')
+def _delete_unit(unit_id):
+    """单位软删除统一 handler：仍被换算关系或历史单据引用时拒绝。"""
+    unit = db.get_or_404(Unit, unit_id)
+    refs = find_references(unit)
+    if refs:
+        return False, '单位「%s」仍被引用（%s），不能删除' % (
+            unit.name, format_references(refs))
+    name = unit.name
+    mark_deleted(unit, module='material', target_type='unit',
+                 summary='删除计量单位「%s」，可在回收站恢复' % name)
+    return True, '单位「%s」已删除，可在系统管理→回收站恢复' % name
+
+
 @bp.route('/units/<int:unit_id>/delete', methods=['POST'])
 @login_required
 @permission_required('material.unit.manage')
 def unit_delete(unit_id):
-    """软删单位：仍被换算关系或历史单据引用时拒绝，避免下拉断链。"""
-    unit = db.get_or_404(Unit, unit_id)
-    refs = find_references(unit)
-    if refs:
-        flash('单位「%s」仍被引用（%s），不能删除' % (unit.name, format_references(refs)),
-              'danger')
-        return redirect(url_for('warehouse.unit_list'))
-    mark_deleted(unit, module='material', target_type='unit',
-                 summary='删除计量单位「%s」，可在回收站恢复' % unit.name)
-    flash('单位「%s」已删除，可在系统管理→回收站恢复' % unit.name, 'success')
+    ok, message = _delete_unit(unit_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('warehouse.unit_list'))
 
 
@@ -338,15 +351,22 @@ def _save_unit_conversion(form, exclude_id=None):
     return redirect(url_for('warehouse.unit_list'))
 
 
-@bp.route('/unit-conversions/<int:conv_id>/delete', methods=['POST'])
-@login_required
-@permission_required('material.unit.manage')
-def unit_conversion_delete(conv_id):
+@register_bulk_delete('unit_conversion', permission='material.unit.manage', label='单位换算')
+def _delete_unit_conversion(conv_id):
+    """单位换算软删除统一 handler：单条路由与批量删除共用。"""
     conv = db.get_or_404(UnitConversion, conv_id)
     desc = '1单位 = %s基本单位' % conv.factor
     mark_deleted(conv, module='material', target_type='unit_conversion',
                  summary='删除单位换算「%s」，可在回收站恢复' % desc)
-    flash('换算关系已删除，可在系统管理→回收站恢复', 'success')
+    return True, '换算关系已删除，可在系统管理→回收站恢复'
+
+
+@bp.route('/unit-conversions/<int:conv_id>/delete', methods=['POST'])
+@login_required
+@permission_required('material.unit.manage')
+def unit_conversion_delete(conv_id):
+    ok, message = _delete_unit_conversion(conv_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('warehouse.unit_list'))
 
 
@@ -444,26 +464,28 @@ def warehouse_toggle(warehouse_id):
     return redirect(url_for('warehouse.warehouse_list'))
 
 
+@register_bulk_delete('warehouse', permission='warehouse.manage', label='仓库')
+def _delete_warehouse(warehouse_id):
+    """仓库软删除统一 handler：库存/单据/流水任一存在时拒绝。"""
+    warehouse = db.get_or_404(Warehouse, warehouse_id)
+    if warehouse.inventories:
+        return False, '该仓库仍存在库存记录，不能删除（可先停用）'
+    if StockDocument.query.filter_by(warehouse_id=warehouse.id).first():
+        return False, '该仓库存在出入库单据历史，不能删除（可先停用）'
+    if StockLedger.query.filter_by(warehouse_id=warehouse.id).first():
+        return False, '该仓库存在库存流水历史，不能删除（可先停用）'
+    name = warehouse.name
+    mark_deleted(warehouse, module='warehouse', target_type='warehouse',
+                 summary='删除仓库「%s」，可在回收站恢复' % name)
+    return True, '仓库「%s」已删除，可在回收站恢复' % name
+
+
 @bp.route('/warehouses/<int:warehouse_id>/delete', methods=['POST'])
 @login_required
 @permission_required('warehouse.manage')
 def warehouse_delete(warehouse_id):
-    """软删除仓库：有库存/未删除单据/流水时拒绝，可从回收站恢复。"""
-    warehouse = db.get_or_404(Warehouse, warehouse_id)
-    if warehouse.inventories:
-        flash('该仓库仍存在库存记录，不能删除（可先停用）', 'danger')
-        return redirect(url_for('warehouse.warehouse_list'))
-    if StockDocument.query.filter_by(warehouse_id=warehouse.id).first():
-        flash('该仓库存在出入库单据历史，不能删除（可先停用）', 'danger')
-        return redirect(url_for('warehouse.warehouse_list'))
-    from app.models.ledger import StockLedger
-    if StockLedger.query.filter_by(warehouse_id=warehouse.id).first():
-        flash('该仓库存在库存流水历史，不能删除（可先停用）', 'danger')
-        return redirect(url_for('warehouse.warehouse_list'))
-    name = warehouse.name
-    mark_deleted(warehouse, module='warehouse', target_type='warehouse',
-                 summary='删除仓库「%s」，可在回收站恢复' % name)
-    flash('仓库「%s」已删除，可在回收站恢复' % name, 'success')
+    ok, message = _delete_warehouse(warehouse_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('warehouse.warehouse_list'))
 
 
@@ -543,24 +565,31 @@ def doc_new():
     return render_template('warehouse/doc_form.html', form=form)
 
 
-@bp.route('/docs/<int:doc_id>/delete', methods=['POST'])
-@login_required
-@permission_required('warehouse.manage')
-def doc_delete(doc_id):
-    """软删除出入库单：同事务反向冲销库存并追加冲销流水；回收站恢复时再重新入账。"""
+@register_bulk_delete('stock_document', permission='warehouse.manage', label='出入库单据')
+def _delete_stock_document(doc_id):
+    """单据软删除统一 handler：先反向冲销库存，库存不足时保留原文案。"""
     doc = db.get_or_404(StockDocument, doc_id)
     doc_no = doc.doc_no
     try:
         reverse_stock_document(doc, current_user.id)
     except InsufficientStockError:
         db.session.rollback()
-        flash('单据 %s 对应库存已被后续出库消耗，无法删除（否则库存会变负）' % doc_no,
-              'danger')
-        return redirect(url_for('warehouse.doc_list'))
+        return False, '单据 %s 对应库存已被后续出库消耗，无法删除（否则库存会变负）' % doc_no
+    except Exception as exc:
+        db.session.rollback()
+        return False, '冲销库存失败：%s' % exc
     mark_deleted(doc, module='warehouse', target_type='stock_document',
                  summary='删除%s单据 %s ×%s，库存已反向冲销，可在回收站恢复' % (
                      '入库' if doc.doc_type == 'in' else '出库', doc_no, doc.quantity))
-    flash('单据 %s 已删除，库存已反向冲销；可在回收站恢复' % doc_no, 'success')
+    return True, '单据 %s 已删除，库存已反向冲销；可在回收站恢复' % doc_no
+
+
+@bp.route('/docs/<int:doc_id>/delete', methods=['POST'])
+@login_required
+@permission_required('warehouse.manage')
+def doc_delete(doc_id):
+    ok, message = _delete_stock_document(doc_id)
+    flash(message, 'success' if ok else 'danger')
     return redirect(url_for('warehouse.doc_list'))
 
 

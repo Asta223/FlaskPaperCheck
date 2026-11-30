@@ -245,6 +245,32 @@
             }
         });
 
+        // 批量删除：勾选后启用按钮，全选框同步本页状态
+        window.syncBulkForm = function syncBulkForm(form) {
+            var boxes = form.querySelectorAll('[data-bulk-checkbox]');
+            var checked = form.querySelectorAll('[data-bulk-checkbox]:checked').length;
+            var submit = form.querySelector('[data-bulk-submit]');
+            if (submit) { submit.disabled = checked === 0; }
+            var all = form.querySelector('[data-bulk-select-all]');
+            if (all) { all.checked = boxes.length > 0 && checked === boxes.length; }
+        };
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('form[data-bulk-form]').forEach(window.syncBulkForm);
+        });
+        document.addEventListener('change', function (e) {
+            var form = e.target.closest ? e.target.closest('form[data-bulk-form]') : null;
+            if (!form) { return; }
+            if (e.target.matches('[data-bulk-select-all]')) {
+                var checked = e.target.checked;
+                form.querySelectorAll('[data-bulk-checkbox]').forEach(function (box) {
+                    box.checked = checked;
+                });
+            } else if (!e.target.matches('[data-bulk-checkbox]')) {
+                return;
+            }
+            window.syncBulkForm(form);
+        });
+
         // P1-7：表单防重复提交（submit 事件在 confirm 通过之后触发；按钮置灰并改文案）
         document.addEventListener('submit', function (e) {
             var form = e.target;

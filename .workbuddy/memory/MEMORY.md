@@ -75,10 +75,16 @@
 - `users.avatar` 存 uuid+扩展名；文件在 `data/avatars/`（gitignored，`AVATAR_FOLDER` 可覆盖），读取走 `/auth/avatar/<filename>` 登录 + 文件名白名单；默认头像 `app/static/avatar-default.svg`。
 - 统一 URL 口径 `app/utils/avatar.py::avatar_url/default_avatar_url`，无 request context 时返回站内相对路径（Flask 2.2 无 SERVER_NAME 时 `url_for` 会抛 RuntimeError）。
 - 个人资料页用 `form_type` 区分改密/上传两张表单；聊天会话、同事列表、标题、消息气泡（含轮询/分页 JS）全展示头像；`ChatMessage.to_dict()` 带 `sender_avatar`。
-- 迁移 `9c0d1e2f3a4b` 已应用 MySQL；全量 554 passed。
+- 迁移 `9c0d1e2f3a4b` 已应用 MySQL；全量 563 passed。
+
+## 批量删除（2026-12-01）
+- 统一入口 `/system/bulk-delete`，`app/services/bulk_delete_service.py` 注册 33 类 handler（单条与批量共用）；模板宏 `_bulk_delete.html` + base.html 全选 JS。
+- 口径：逐条执行、部分成功并汇总失败原因；handler 保留全部守卫/冲销/日志；回收站用 `type_key:id` 复合值；聊天会话只隐藏、消息仅本人撤回。
+- 坑：列表加勾选列后所有 `colspan` 和按单元格索引断言的旧测试需同步 +1（`test_list_remark_columns`、`test_issue_unit_display`）。
+- 行内单条按钮用 `form`/`formaction` 关联外层批量表单，禁止嵌套 form；chat 动态消息 checkbox 后要调用 `window.syncBulkForm()`。
 
 ## 验证命令
-- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 554 passed；迁移 head `9c0d1e2f3a4b`）
+- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 563 passed；迁移 head `9c0d1e2f3a4b`）
 - 冒烟：`venv/Scripts/python.exe scripts/smoke_test.py`（39 项，**须先删库重建再跑**，非幂等）
 
 ## 约定
