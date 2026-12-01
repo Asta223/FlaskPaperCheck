@@ -1,6 +1,7 @@
 """站内聊天路由：会话页、发送、JSON API（unread/messages/read，轮询 13s）。"""
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import or_
 
 from app import csrf, db
 from app.forms.chat import ChatSendForm
@@ -9,6 +10,7 @@ from app.models.user import User
 from app.services import chat_service
 from app.services.bulk_delete_service import register_bulk_delete
 from app.services.soft_delete_service import mark_deleted
+from app.utils.pagination import get_per_page, paginate_items, paginate_latest
 
 bp = Blueprint('chat', __name__, url_prefix='/chat')
 
@@ -19,6 +21,8 @@ def index():
     """会话列表 + 聊天窗口（?peer_id= 指定对方）。"""
     peer_id = request.args.get('peer_id', type=int)
     conversations = chat_service.conversation_list(current_user.id)
+    conv_pagination = paginate_items(conversations, page_param='conv_page',
+                                     per_page_param='conv_per_page')
     peer = db.session.get(User, peer_id) if peer_id else None
     if peer is not None and peer.id == current_user.id:
         peer = None
@@ -28,32 +32,34 @@ def index():
     messages = []
     earliest_id = 0
     has_more = False
+    msg_per_page = get_per_page('msg_per_page')
     if peer is not None:
-        # 首屏加载最近 20 条（P1-13），并判断是否还有更早消息
-        all_count = chat_service.pair_messages(current_user.id, peer.id, limit=100000)
-        messages = all_count[-20:]
+        # 首屏只取最近 msg_per_page 条：倒序多取 1 条判断更早消息，再反转回升序
+        max_id = db.session.query(db.func.max(ChatMessage.id)).scalar() or 0
+        window = chat_service.pair_messages(current_user.id, peer.id,
+                                            before_id=max_id + 1,
+                                            limit=msg_per_page + 1)
+        has_more = len(window) > msg_per_page
+        messages = window[-msg_per_page:]
         earliest_id = messages[0].id if messages else 0
-        has_more = len(all_count) > len(messages)
         chat_service.mark_read(current_user.id, peer.id)  # 打开即已读
 
     q = request.args.get('q', '').strip()
-    all_colleagues = (User.query.filter(User.id != current_user.id, User.is_active.is_(True))
-                      .order_by(User.name).all())
+    query = User.query.filter(User.id != current_user.id, User.is_active.is_(True))
     if q:
-        needle = q.lower()
-        colleagues = [u for u in all_colleagues
-                      if needle in (u.name or '').lower()
-                      or needle in (u.employee_no or '').lower()
-                      or needle in (u.username or '').lower()]
-    else:
-        colleagues = all_colleagues
+        like = '%%%s%%' % q
+        query = query.filter(or_(User.name.like(like), User.employee_no.like(like),
+                                 User.username.like(like)))
+    colleague_pagination = paginate_latest(query, User, page_param='colleague_page',
+                                           per_page_param='colleague_per_page')
     form = ChatSendForm()
     if peer is not None:
         form.receiver_id.data = peer.id
     last_id = messages[-1].id if messages else 0
-    return render_template('chat/index.html', conversations=conversations, peer=peer,
-                           messages=messages, colleagues=colleagues, form=form,
-                           last_id=last_id, earliest_id=earliest_id, has_more=has_more, q=q)
+    return render_template('chat/index.html', conv_pagination=conv_pagination, peer=peer,
+                           messages=messages, colleague_pagination=colleague_pagination,
+                           form=form, last_id=last_id, earliest_id=earliest_id,
+                           has_more=has_more, q=q, msg_per_page=msg_per_page)
 
 
 @bp.route('/send', methods=['POST'])

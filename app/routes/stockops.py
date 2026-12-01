@@ -19,6 +19,7 @@ from app.services.stockops_service import (
     create_transfer_no, reverse_taking, reverse_transfer, save_taking_items,
 )
 from app.services.unit_service import UnitConversionError, resolve_base_quantity
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
 
@@ -62,8 +63,8 @@ def taking_list():
     if keyword:
         query = query.filter(or_(Stocktaking.taking_no.like('%%%s%%' % keyword),
                                  Stocktaking.remark.like('%%%s%%' % keyword)))
-    takings = query.order_by(Stocktaking.id.desc()).limit(200).all()
-    return render_template('stockops/taking_list.html', takings=takings, keyword=keyword,
+    pagination = paginate_latest(query, Stocktaking)
+    return render_template('stockops/taking_list.html', pagination=pagination, keyword=keyword,
                            labels=Stocktaking.STATUS_LABELS)
 
 
@@ -191,8 +192,8 @@ def transfer_list():
         query = query.filter(or_(StockTransfer.transfer_no.like('%%%s%%' % keyword),
                                  StockTransfer.material_name.like('%%%s%%' % keyword),
                                  StockTransfer.remark.like('%%%s%%' % keyword)))
-    transfers = query.order_by(StockTransfer.id.desc()).limit(200).all()
-    return render_template('stockops/transfer_list.html', transfers=transfers, keyword=keyword,
+    pagination = paginate_latest(query, StockTransfer)
+    return render_template('stockops/transfer_list.html', pagination=pagination, keyword=keyword,
                            labels=StockTransfer.STATUS_LABELS)
 
 

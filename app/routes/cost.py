@@ -10,6 +10,7 @@ from app.services.cost_service import (
     calculate_product_cost, calculate_work_order_cost, save_record,
 )
 from app.services.log_service import log_operation
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
 
 bp = Blueprint('cost', __name__, url_prefix='/cost')
@@ -43,9 +44,9 @@ def config():
 @login_required
 @permission_required('cost.view')
 def record_list():
-    records = CostRecord.query.order_by(CostRecord.calculated_at.desc(),
-                                        CostRecord.id.desc()).limit(200).all()
-    return render_template('cost/record_list.html', records=records,
+    pagination = paginate_latest(CostRecord.query, CostRecord,
+                                 CostRecord.calculated_at.desc())
+    return render_template('cost/record_list.html', pagination=pagination,
                            labels=CostRecord.SCOPE_LABELS)
 
 

@@ -22,7 +22,7 @@
         <th class="num">订单金额</th><th>状态</th><th>备注</th><th class="nowrap no-print">操作</th>
     </tr></thead>
     <tbody>
-    {% for o in orders %}
+    {% for o in pagination.items %}
         <tr>
             <td>{{ bulk_checkbox(o.id, o.order_no) }}</td>
             <td class="nowrap">{{ o.order_no }}</td>
@@ -47,4 +47,5 @@
 </table>
 </div>
 {{ bulk_form_end() }}
+{{ render_pagination(pagination, 'sales.order_list') }}
 {% endblock %}

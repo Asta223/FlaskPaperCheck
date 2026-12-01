@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import empty_state, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}工序档案 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -16,7 +16,7 @@
 {% endif %}
 
 <div class="card shadow-sm">
-    <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护工序（{{ processes|length }}）</div>
+    <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护工序（{{ pagination.total }}）</div>
     <div class="card-body p-0">
         {{ bulk_form_start('process', label='批量删除工序') }}
         <table class="table table-hover mb-0 align-middle">
@@ -24,7 +24,7 @@
                 <tr><th>{{ bulk_check_all() }}</th><th>编码</th><th>工序名称</th><th>参考工时</th><th>排序</th><th>状态</th><th>备注</th><th class="text-end">操作</th></tr>
             </thead>
             <tbody>
-            {% for p in processes %}
+            {% for p in pagination.items %}
                 <tr class="{% if not p.is_active %}text-muted{% endif %}">
                     <td>{{ bulk_checkbox(p.id, p.name) }}</td>
                     <td>{{ p.code }}</td>
@@ -65,6 +65,7 @@
             </tbody>
         </table>
         {{ bulk_form_end() }}
+        {{ render_pagination(pagination, 'production.process_list') }}
     </div>
 </div>
 

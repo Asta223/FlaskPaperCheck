@@ -9,6 +9,7 @@ from app.models.material import Material, MaterialCategory
 from app.services.bulk_delete_service import register_bulk_delete
 from app.services.soft_delete_service import mark_deleted
 from app.utils.delete_guard import find_references, format_references
+from app.utils.pagination import paginate_latest, paginate_tree
 from app.utils.permissions import permission_required
 
 bp = Blueprint('material', __name__, url_prefix='/material')
@@ -26,7 +27,10 @@ def category_list():
     form = MaterialCategoryForm(obj=cat) if cat else MaterialCategoryForm()
     fill_material_category_choices(form, exclude_id=cat.id if cat else None)
     cats = MaterialCategory.query.filter_by(is_active=True).order_by(MaterialCategory.id).all()
-    return render_template('material/category_list.html', form=form, cat=cat, cats=cats)
+    cat_pagination, cats = paginate_tree(cats, page_param='cat_page',
+                                         per_page_param='cat_per_page')
+    return render_template('material/category_list.html', form=form, cat=cat, cats=cats,
+                           cat_pagination=cat_pagination)
 
 
 @bp.route('/categories/new', methods=['POST'])
@@ -104,7 +108,6 @@ def material_list():
     """物料列表：分类/关键词筛选 + 分页。"""
     cat_id = request.args.get('cat_id', type=int)
     keyword = (request.args.get('keyword') or '').strip()
-    page = request.args.get('page', 1, type=int)
     query = Material.query
     if cat_id:
         query = query.filter(Material.category_id == cat_id)
@@ -112,7 +115,7 @@ def material_list():
         like = '%%%s%%' % keyword
         query = query.filter((Material.name.like(like)) | (Material.code.like(like)) |
                              (Material.storage_location.like(like)))
-    pagination = query.order_by(Material.code).paginate(page=page, per_page=20, error_out=False)
+    pagination = paginate_latest(query, Material)
     cats = MaterialCategory.query.filter_by(is_active=True).order_by(MaterialCategory.id).all()
     return render_template('material/material_list.html', pagination=pagination, cat_id=cat_id,
                            keyword=keyword, cats=cats)

@@ -8,6 +8,7 @@ from app.models.rbac import Role
 from app.services.bulk_delete_service import register_bulk_delete
 from app.services.soft_delete_service import mark_deleted
 from app.utils.delete_guard import find_references, format_references
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import PERMISSION_REGISTRY, permission_required
 
 bp = Blueprint('rbac', __name__, url_prefix='/rbac')
@@ -18,8 +19,8 @@ bp = Blueprint('rbac', __name__, url_prefix='/rbac')
 @permission_required('rbac.manage')
 def role_list():
     """角色列表。"""
-    roles = Role.query.order_by(Role.id).all()
-    return render_template('rbac/role_list.html', roles=roles)
+    pagination = paginate_latest(Role.query, Role)
+    return render_template('rbac/role_list.html', pagination=pagination)
 
 
 @bp.route('/roles/new', methods=['GET', 'POST'])

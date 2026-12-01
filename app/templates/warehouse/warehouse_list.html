@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import empty_state, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}仓库档案 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -31,7 +31,7 @@
                     <tr><th>{{ bulk_check_all() }}</th><th>#</th><th>名称</th><th>位置</th><th>库存记录数</th><th>状态</th><th class="text-end">操作</th></tr>
                     </thead>
                     <tbody>
-                    {% for wh in warehouses %}
+                    {% for wh in pagination.items %}
                         <tr>
                             <td>{{ bulk_checkbox(wh.id, wh.name) }}</td>
                             <td>{{ wh.id }}</td>
@@ -65,6 +65,7 @@
                 </table>
                 </div>
                 {{ bulk_form_end() }}
+                {{ render_pagination(pagination, 'warehouse.warehouse_list') }}
             </div>
         </div>
     </div>

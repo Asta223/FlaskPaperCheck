@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import page_header, empty_state %}
+{% from '_macros.html' import page_header, empty_state, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}角色权限 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -14,7 +14,7 @@
             <tr><th>{{ bulk_check_all() }}</th><th>#</th><th>编码</th><th>名称</th><th>类型</th><th>权限点数</th><th>用户数</th><th>备注</th><th class="text-end">操作</th></tr>
             </thead>
             <tbody>
-            {% for role in roles %}
+            {% for role in pagination.items %}
                 <tr>
                     <td>{{ bulk_checkbox(role.id) }}</td>
                     <td>{{ role.id }}</td>
@@ -39,6 +39,7 @@
             </tbody>
         </table>
         {{ bulk_form_end() }}
+        {{ render_pagination(pagination, 'rbac.role_list') }}
     </div>
 </div>
 {% endblock %}

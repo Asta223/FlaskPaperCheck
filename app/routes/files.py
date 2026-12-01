@@ -16,6 +16,7 @@ from app.models.file import (FactoryFile, FileCategory, file_department_visibili
 from app.services.file_preview_service import (LEGACY_HINT, UNSUPPORTED_OFFICE,
                                                build_preview, preview_kind)
 from app.services.soft_delete_service import mark_deleted
+from app.utils.pagination import paginate_latest, paginate_tree
 from app.utils.permissions import has_permission, permission_required
 
 bp = Blueprint('files', __name__, url_prefix='/files')
@@ -88,16 +89,16 @@ def index():
     """分类树 + 文件列表检索（按可见范围过滤）。"""
     cat_id = request.args.get('cat_id', type=int)
     keyword = (request.args.get('keyword') or '').strip()
-    page = request.args.get('page', 1, type=int)
     query = _visible_files_query()
     if cat_id:
         query = query.filter(FactoryFile.category_id.in_(_descendant_category_ids(cat_id)))
     if keyword:
         like = '%%%s%%' % keyword
         query = query.filter(FactoryFile.name.like(like))
-    pagination = query.order_by(FactoryFile.created_at.desc()).paginate(page=page, per_page=20,
-                                                                        error_out=False)
-    cats = FileCategory.query.filter_by(is_active=True).order_by(FileCategory.id).all()
+    pagination = paginate_latest(query, FactoryFile)
+    all_cats = FileCategory.query.filter_by(is_active=True).order_by(FileCategory.id).all()
+    cat_pagination, cats = paginate_tree(all_cats, page_param='cat_page',
+                                         per_page_param='cat_per_page')
     can_manage = has_permission(current_user, 'files.manage')
     upload_form = FileUploadForm() if can_manage else None
     if upload_form:
@@ -106,7 +107,8 @@ def index():
     fill_file_search_choices(search_form)
     search_form.keyword.data = keyword
     search_form.cat_id.data = cat_id or 0
-    return render_template('files/index.html', pagination=pagination, cats=cats, cat_id=cat_id,
+    return render_template('files/index.html', pagination=pagination, cats=cats,
+                           cat_pagination=cat_pagination, cat_id=cat_id,
                            keyword=keyword, can_manage=can_manage, upload_form=upload_form,
                            search_form=search_form,
                            previewable_exts=(current_app.config['PREVIEW_EXTENSIONS']

@@ -1,13 +1,37 @@
-{% macro render_pagination(pagination, endpoint) %}
-    {# 分页宏：沿用当前请求的 query 参数（自动保留查询条件），仅替换 page；主流后台样式=左侧总数+右侧页码 #}
+{% macro render_pagination(pagination, endpoint, page_param='page', per_page_param='per_page') %}
+    {# 分页宏：沿用当前请求的 query 参数（自动保留查询条件），仅替换当前列表的页码；
+       同时提供每页条数下拉 + 自定义输入，切换后重置到第 1 页。
+       一页多列表传不同的 page_param / per_page_param，避免互相覆盖。 #}
     {% set args = request.args.to_dict() %}
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
-        <span class="factory-page-summary">共 {{ pagination.total }} 条记录{% if pagination.pages > 1 %} · 第 {{ pagination.page }}/{{ pagination.pages }} 页{% endif %}</span>
+    {% set form_args = dict(args) %}
+    {% set _ = form_args.pop(page_param, None) %}
+    {% set _ = form_args.pop(per_page_param, None) %}
+    {% set preset_sizes = (10, 20, 50, 100) %}
+    <div class="factory-pagination d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+        <span class="factory-page-summary">共 {{ pagination.total }} 条记录 · 每页 {{ pagination.per_page }} 条{% if pagination.pages > 1 %} · 第 {{ pagination.page }}/{{ pagination.pages }} 页{% endif %}</span>
+        <form class="factory-per-page-form d-flex align-items-center gap-1" method="GET" action="{{ request.path }}"
+              data-per-page-form aria-label="设置每页条数">
+            {% for key, value in form_args.items() %}
+                <input type="hidden" name="{{ key }}" value="{{ value }}">
+            {% endfor %}
+            <span class="factory-page-summary">每页</span>
+            <select class="form-select form-select-sm factory-per-page-select"
+                    data-per-page-select aria-label="选择每页条数">
+                {% for size in preset_sizes %}
+                    <option value="{{ size }}" {% if pagination.per_page == size %}selected{% endif %}>{{ size }}</option>
+                {% endfor %}
+                <option value="custom" {% if pagination.per_page not in preset_sizes %}selected{% endif %}>自定义</option>
+            </select>
+            <input class="form-control form-control-sm factory-per-page-input" type="number"
+                   name="{{ per_page_param }}" value="{{ pagination.per_page }}" min="1" max="200" step="1"
+                   data-per-page-input aria-label="自定义每页条数">
+            <button class="btn btn-sm btn-outline-primary" type="submit">应用</button>
+        </form>
         {% if pagination.pages > 1 %}
         <nav aria-label="分页">
             <ul class="pagination mb-0">
                 <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
-                    {% if pagination.has_prev %}{% set prev_args = dict(args) %}{% set _ = prev_args.update(page=pagination.prev_num) %}
+                    {% if pagination.has_prev %}{% set prev_args = dict(args) %}{% set _ = prev_args.update({page_param: pagination.prev_num}) %}
                         <a class="page-link" href="{{ url_for(endpoint, **prev_args) }}">上一页</a>
                     {% else %}
                         <span class="page-link">上一页</span>
@@ -15,7 +39,7 @@
                 </li>
                 {% for p in pagination.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
                     {% if p %}
-                        {% set page_args = dict(args) %}{% set _ = page_args.update(page=p) %}
+                        {% set page_args = dict(args) %}{% set _ = page_args.update({page_param: p}) %}
                         <li class="page-item {% if p == pagination.page %}active{% endif %}">
                             <a class="page-link" href="{{ url_for(endpoint, **page_args) }}">{{ p }}</a>
                         </li>
@@ -24,7 +48,7 @@
                     {% endif %}
                 {% endfor %}
                 <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
-                    {% if pagination.has_next %}{% set next_args = dict(args) %}{% set _ = next_args.update(page=pagination.next_num) %}
+                    {% if pagination.has_next %}{% set next_args = dict(args) %}{% set _ = next_args.update({page_param: pagination.next_num}) %}
                         <a class="page-link" href="{{ url_for(endpoint, **next_args) }}">下一页</a>
                     {% else %}
                         <span class="page-link">下一页</span>

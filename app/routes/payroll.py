@@ -14,6 +14,7 @@ from app.services.payroll_service import (
     PayrollServiceError, calculate_salary, upsert_record,
 )
 from app.services.soft_delete_service import mark_deleted
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import now
 
@@ -27,10 +28,10 @@ bp = Blueprint('payroll', __name__, url_prefix='/payroll')
 @permission_required('payroll.view')
 def profile_list():
     from app.forms.payroll import SalaryProfileForm
-    profiles = SalaryProfile.query.order_by(SalaryProfile.id.desc()).all()
+    pagination = paginate_latest(SalaryProfile.query, SalaryProfile)
     form = SalaryProfileForm()
     fill_employee_choices(form)
-    return render_template('payroll/profile_list.html', profiles=profiles, form=form)
+    return render_template('payroll/profile_list.html', pagination=pagination, form=form)
 
 
 @bp.route('/profiles/new', methods=['POST'])
@@ -107,10 +108,10 @@ def record_list():
     query = SalaryRecord.query
     if period:
         query = query.filter(SalaryRecord.period == period)
-    records = query.order_by(SalaryRecord.period.desc(), SalaryRecord.user_id).limit(300).all()
+    pagination = paginate_latest(query, SalaryRecord)
     periods = [r[0] for r in db.session.query(SalaryRecord.period).distinct().all() if r[0]]
     periods.sort(reverse=True)
-    return render_template('payroll/record_list.html', records=records, period=period,
+    return render_template('payroll/record_list.html', pagination=pagination, period=period,
                            periods=periods)
 
 

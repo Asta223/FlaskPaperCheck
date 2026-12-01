@@ -22,6 +22,7 @@ from app.services.sales_service import (
 )
 from app.services.soft_delete_service import mark_deleted
 from app.services.unit_service import resolve_base_quantity, UnitConversionError
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
 
@@ -102,8 +103,8 @@ def order_list():
         query = query.filter(or_(SalesOrder.order_no.like('%%%s%%' % keyword),
                                  SalesOrder.customer_name.like('%%%s%%' % keyword),
                                  SalesOrder.remark.like('%%%s%%' % keyword)))
-    orders = query.order_by(SalesOrder.id.desc()).limit(200).all()
-    return render_template('sales/order_list.html', orders=orders, keyword=keyword,
+    pagination = paginate_latest(query, SalesOrder)
+    return render_template('sales/order_list.html', pagination=pagination, keyword=keyword,
                            labels=SalesOrder.STATUS_LABELS)
 
 
@@ -330,8 +331,8 @@ def delivery_list():
         query = query.filter(or_(DeliveryNote.delivery_no.like('%%%s%%' % keyword),
                                  DeliveryNote.customer_name.like('%%%s%%' % keyword),
                                  DeliveryNote.remark.like('%%%s%%' % keyword)))
-    deliveries = query.order_by(DeliveryNote.id.desc()).limit(200).all()
-    return render_template('sales/delivery_list.html', deliveries=deliveries, keyword=keyword,
+    pagination = paginate_latest(query, DeliveryNote)
+    return render_template('sales/delivery_list.html', pagination=pagination, keyword=keyword,
                            labels=DeliveryNote.STATUS_LABELS)
 
 

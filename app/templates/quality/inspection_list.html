@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state, status_badge, remark_cell %}
+{% from '_macros.html' import empty_state, status_badge, remark_cell, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}质检单 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -38,7 +38,7 @@
         <th>检验日期</th><th>检验员</th><th>判定</th><th>备注</th><th class="no-print">操作</th>
     </tr></thead>
     <tbody>
-    {% for o in orders %}
+    {% for o in pagination.items %}
         <tr>
             <td>{{ bulk_checkbox(o.id, o.inspection_no) }}</td>
             <td class="nowrap"><a href="{{ url_for('quality.inspection_detail', inspection_id=o.id) }}">{{ o.inspection_no }}</a></td>
@@ -64,4 +64,5 @@
 </table>
 </div>
 {{ bulk_form_end() }}
+{{ render_pagination(pagination, 'quality.inspection_list') }}
 {% endblock %}

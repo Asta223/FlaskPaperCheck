@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import empty_state, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}单位档案 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -19,13 +19,13 @@
         {{ bulk_form_start('unit', label='批量删除单位') }}
         <div class="card shadow-sm">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <span>已维护单位（{{ units|length }}）</span>
+                <span>已维护单位（{{ unit_pagination.total }}）</span>
             </div>
             <div class="card-body p-0">
                 <table class="table table-hover mb-0 align-middle">
                     <thead class="table-light"><tr><th>{{ bulk_check_all() }}</th><th>编码</th><th>名称</th><th>量纲</th><th>状态</th><th class="text-end">操作</th></tr></thead>
                     <tbody>
-                    {% for u in units %}
+                    {% for u in unit_pagination.items %}
                         <tr class="{% if not u.is_active %}text-muted{% endif %}">
                             <td>{{ bulk_checkbox(u.id, u.name) }}</td>
                             <td>{{ u.code }}</td><td class="fw-bold">{{ u.name }}</td>
@@ -52,18 +52,20 @@
             </div>
         </div>
         {{ bulk_form_end() }}
+        {{ render_pagination(unit_pagination, 'warehouse.unit_list',
+                             page_param='unit_page', per_page_param='unit_per_page') }}
     </div>
     <div class="col-lg-7">
         {{ bulk_form_start('unit_conversion', label='批量删除换算关系') }}
         <div class="card shadow-sm">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <span>已维护换算关系（{{ conversions|length }}）</span>
+                <span>已维护换算关系（{{ conv_pagination.total }}）</span>
             </div>
             <div class="card-body p-0">
                 <table class="table table-hover mb-0 align-middle">
                     <thead class="table-light"><tr><th>{{ bulk_check_all() }}</th><th>物料</th><th>换算单位</th><th>系数</th><th>含义</th><th class="text-end">操作</th></tr></thead>
                     <tbody>
-                    {% for c in conversions %}
+                    {% for c in conv_pagination.items %}
                         <tr>
                             <td>{{ bulk_checkbox(c.id, '换算关系 %s' % c.id) }}</td>
                             <td>{{ c.material.name if c.material else '-' }}</td>
@@ -88,6 +90,8 @@
             </div>
         </div>
         {{ bulk_form_end() }}
+        {{ render_pagination(conv_pagination, 'warehouse.unit_list',
+                             page_param='conv_page', per_page_param='conv_per_page') }}
     </div>
 </div>
 

@@ -34,6 +34,7 @@ from app.services.soft_delete_service import mark_deleted
 from app.services.unit_service import UnitConversionError, resolve_base_quantity
 from app.utils.data_scope import visible_department_ids
 from app.utils.delete_guard import find_references, format_references
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import now
 
@@ -184,10 +185,10 @@ def process_list():
     edit_id = request.args.get('edit_id', type=int)
     process = db.session.get(Process, edit_id) if edit_id else None
     form = ProcessForm(obj=process) if process else ProcessForm()
-    processes = Process.query.order_by(Process.sort_order, Process.id).all()
-    locked = {p.id: unfinished_order_refs(p.id) for p in processes}
+    pagination = paginate_latest(Process.query, Process)
+    locked = {p.id: unfinished_order_refs(p.id) for p in pagination.items}
     return render_template('production/process_list.html', form=form, process=process,
-                           processes=processes, locked=locked)
+                           pagination=pagination, locked=locked)
 
 
 @bp.route('/processes/new', methods=['POST'])
@@ -284,7 +285,6 @@ def order_list():
     status = request.args.get('status', '', type=str)
     leader_id = request.args.get('leader_id', type=int)
     keyword = (request.args.get('keyword') or '').strip()
-    page = request.args.get('page', 1, type=int)
 
     query = base_order_query()
     if status:
@@ -296,8 +296,7 @@ def order_list():
         query = query.filter(or_(WorkOrder.order_no.like(like),
                                  WorkOrder.product_name.like(like),
                                  WorkOrder.remark.like(like)))
-    pagination = query.order_by(WorkOrder.id.desc()).paginate(page=page, per_page=20,
-                                                              error_out=False)
+    pagination = paginate_latest(query, WorkOrder)
     plan_status_map = {o.id: plan_status(o) for o in pagination.items}
     return render_template('production/order_list.html', pagination=pagination, status=status,
                            leader_id=leader_id, keyword=keyword, status_labels=WorkOrder.STATUS_LABELS,
@@ -388,12 +387,12 @@ def product_list():
     product = db.session.get(Product, edit_id) if edit_id else None
     form = ProductForm(obj=product)
     fill_unit_name_choices(form, product.unit if product else None)
-    products = Product.query.order_by(Product.code, Product.id).all()
+    pagination = paginate_latest(Product.query, Product)
     materials = Material.query.filter_by(is_active=True).order_by(Material.code).all()
     selected = ({item.material_id: (item.quantity, item.unit)
                  for item in product.bom_items} if product else {})
     return render_template('production/product_list.html', form=form, product=product,
-                           products=products, materials=materials, selected=selected)
+                           pagination=pagination, materials=materials, selected=selected)
 
 
 @bp.route('/products/new', methods=['POST'])
@@ -511,9 +510,9 @@ def customer_list():
     edit_id = request.args.get('edit_id', type=int)
     customer = db.session.get(Customer, edit_id) if edit_id else None
     form = CustomerForm(obj=customer)
-    customers = Customer.query.order_by(Customer.code, Customer.id).all()
+    pagination = paginate_latest(Customer.query, Customer)
     return render_template('production/customer_list.html', form=form, customer=customer,
-                           customers=customers)
+                           pagination=pagination)
 
 
 @bp.route('/customers/new', methods=['POST'])
@@ -650,12 +649,12 @@ def process_route_list():
         form.product_id.choices.append(
             (route.product_id, '%s（已停用）' % (route.product.name if route.product
                                               else route.product_name)))
-    routes = ProcessRoute.query.order_by(ProcessRoute.code, ProcessRoute.id).all()
+    pagination = paginate_latest(ProcessRoute.query, ProcessRoute)
     processes = (Process.query.filter_by(is_active=True)
                  .order_by(Process.sort_order, Process.id).all())
     selected = {item.process_id: item.seq for item in route.items} if route else {}
     return render_template('production/process_route_list.html', form=form, route=route,
-                           routes=routes, processes=processes, selected=selected)
+                           pagination=pagination, processes=processes, selected=selected)
 
 
 @bp.route('/process-routes/new', methods=['POST'])
@@ -772,9 +771,9 @@ def defect_reason_list():
     edit_id = request.args.get('edit_id', type=int)
     reason = db.session.get(DefectReason, edit_id) if edit_id else None
     form = DefectReasonForm(obj=reason) if reason else DefectReasonForm()
-    reasons = DefectReason.query.order_by(DefectReason.code, DefectReason.id).all()
+    pagination = paginate_latest(DefectReason.query, DefectReason)
     return render_template('production/defect_reason_list.html', form=form, reason=reason,
-                           reasons=reasons)
+                           pagination=pagination)
 
 
 def _duplicate_defect_reason(code, name, exclude_id=None):
@@ -1486,20 +1485,27 @@ def order_issue(order_id):
 @permission_required('production.view')
 def board():
     """进度看板：按状态分列卡片（数据权限收窄）。"""
+    # 图表与统计保持全量口径；卡片只展示当前页工单
     orders = base_order_query().order_by(WorkOrder.id.desc()).all()
+    pagination = paginate_latest(base_order_query(), WorkOrder)
+    statuses = ('pending', 'in_progress', 'completed', 'accepted')
     columns = [
         (status, WorkOrder.STATUS_LABELS[status],
-         [o for o in orders if o.status == status])
-        for status in ('pending', 'in_progress', 'completed', 'accepted')
+         [o for o in pagination.items if o.status == status])
+        for status in statuses
     ]
+    status_totals = {
+        status: len([o for o in orders if o.status == status]) for status in statuses
+    }
     plan_status_map = {o.id: plan_status(o) for o in orders}
-    # 条形图统计口径与看板列完全一致（同一份 base_order_query 结果）
-    max_count = max((len(items) for _, _, items in columns), default=0)
+    # 条形图统计口径与全量工单一致（同一份 base_order_query 结果）
+    max_count = max(status_totals.values(), default=0)
     chart_rows = [{
-        'status': status, 'label': label, 'count': len(items),
-        'percent': round(len(items) * 100.0 / max_count) if max_count else 0,
+        'status': status, 'label': WorkOrder.STATUS_LABELS[status],
+        'count': status_totals[status],
+        'percent': round(status_totals[status] * 100.0 / max_count) if max_count else 0,
         'bar_class': BOARD_BAR_CLASSES.get(status, 'bg-secondary'),
-    } for status, label, items in columns]
+    } for status in statuses]
     chart_ticks = _chart_ticks(max_count)
     # 按交期分组的并列柱状图：横轴=交期（无交期归入"未设交期"），纵轴=工单数，颜色=状态。
     # 与看板列/饼图共用同一份 base_order_query 结果，口径一致。
@@ -1529,6 +1535,7 @@ def board():
     # 饼图与条形图共用同一份统计结果，占比口径统一为「该状态数量 / 工单总数」
     pie_slices, pie_gradient = build_board_pie(chart_rows, len(orders))
     return render_template('production/board.html', columns=columns,
+                           status_totals=status_totals, pagination=pagination,
                            status_labels=WorkOrder.STATUS_LABELS,
                            step_labels=WorkOrderStep.STATUS_LABELS,
                            priority_labels=PRIORITY_LABELS, plan_status_map=plan_status_map,

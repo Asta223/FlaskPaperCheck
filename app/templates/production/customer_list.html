@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import empty_state, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}客户档案 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -16,7 +16,7 @@
 {% endif %}
 
 <div class="card shadow-sm">
-    <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护客户（{{ customers|length }}）</div>
+    <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护客户（{{ pagination.total }}）</div>
     <div class="card-body p-0">
         {{ bulk_form_start('customer', label='批量删除客户') }}
         <table class="table table-hover mb-0 align-middle">
@@ -24,7 +24,7 @@
             <tr><th>{{ bulk_check_all() }}</th><th>编号</th><th>客户名称</th><th>联系人</th><th>电话</th><th>状态</th><th class="text-end">操作</th></tr>
             </thead>
             <tbody>
-            {% for c in customers %}
+            {% for c in pagination.items %}
                 <tr class="{% if not c.is_active %}text-muted{% endif %}">
                     <td>{{ bulk_checkbox(c.id, c.name) }}</td>
                     <td>{{ c.code }}</td>
@@ -57,6 +57,7 @@
             </tbody>
         </table>
         {{ bulk_form_end() }}
+        {{ render_pagination(pagination, 'production.customer_list') }}
     </div>
 </div>
 

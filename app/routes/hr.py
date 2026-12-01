@@ -16,6 +16,7 @@ from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.soft_delete_service import mark_deleted
 from app.utils.delete_guard import USER_PURGE_TABLES, find_references, format_references
+from app.utils.pagination import paginate_latest, paginate_tree_nodes
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
 
@@ -37,7 +38,6 @@ def employee_list():
     """员工列表：左部门树筛选 + 搜索 + 分页。"""
     dept_id = request.args.get('dept_id', type=int)
     keyword = (request.args.get('keyword') or '').strip()
-    page = request.args.get('page', 1, type=int)
 
     query = base_employee_query()
     if dept_id:
@@ -46,7 +46,7 @@ def employee_list():
         like = '%%%s%%' % keyword
         query = query.filter(or_(User.name.like(like), User.username.like(like),
                                  User.employee_no.like(like)))
-    pagination = query.order_by(User.employee_no).paginate(page=page, per_page=20, error_out=False)
+    pagination = paginate_latest(query, User)
 
     return render_template(
         'hr/employee_list.html',
@@ -242,7 +242,10 @@ def employee_delete(user_id):
 @permission_required('dept.manage')
 def departments():
     """部门树管理页：左树 + 右详情/表单。"""
-    tree = Department.get_tree(include_inactive=True)
+    raw_tree = Department.get_tree(include_inactive=True)
+    # Department 无 created_at，按 id DESC 作为创建时间倒序代理
+    raw_tree.sort(key=lambda node: node['dept'].id, reverse=True)
+    tree_pagination, tree = paginate_tree_nodes(raw_tree)
     edit_id = request.args.get('edit_id', type=int)
     parent_id = request.args.get('parent_id', type=int)
     dept = db.session.get(Department, edit_id) if edit_id else None
@@ -252,8 +255,8 @@ def departments():
         form.parent_id.data = parent_id
     selected_id = edit_id or request.args.get('dept_id', type=int)
     selected = db.session.get(Department, selected_id) if selected_id else None
-    return render_template('hr/department.html', tree=tree, form=form, dept=dept,
-                           selected=selected)
+    return render_template('hr/department.html', tree=tree, tree_pagination=tree_pagination,
+                           form=form, dept=dept, selected=selected)
 
 
 @bp.route('/departments/new', methods=['POST'])

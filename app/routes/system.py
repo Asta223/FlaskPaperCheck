@@ -28,6 +28,7 @@ from app.services.bulk_delete_service import register_bulk_delete, run_bulk_dele
 from app.services.inventory_service import InsufficientStockError, restore_stock_document
 from app.services.soft_delete_service import purge_record, restore_record
 from app.utils.delete_guard import USER_PURGE_TABLES, find_references, format_references
+from app.utils.pagination import paginate_items, paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
 
@@ -127,7 +128,6 @@ RECYCLE_REGISTRY = {
 @permission_required('system.log.view')
 def operation_logs():
     """操作日志：按模块/操作人/时间区间/动作筛选，倒序分页，只读。"""
-    page = request.args.get('page', 1, type=int)
     module = (request.args.get('module') or '').strip()
     action = (request.args.get('action') or '').strip()
     operator_id = request.args.get('operator_id', type=int)
@@ -148,8 +148,7 @@ def operation_logs():
         query = query.filter(OperationLog.created_at >= date_from + ' 00:00:00')
     if date_to:
         query = query.filter(OperationLog.created_at <= date_to + ' 23:59:59')
-    pagination = query.order_by(OperationLog.created_at.desc(), OperationLog.id.desc()) \
-        .paginate(page=page, per_page=20, error_out=False)
+    pagination = paginate_latest(query, OperationLog)
 
     modules = [row[0] for row in db.session.query(OperationLog.module)
                .distinct().all() if row[0]]
@@ -190,8 +189,9 @@ def recycle():
                 'desc': _describe(obj, key),
             })
     rows.sort(key=lambda r: r['id'], reverse=True)
-    return render_template('system/recycle.html', rows=rows, registry=RECYCLE_REGISTRY,
-                           counts=counts, type_key=type_key)
+    pagination = paginate_items(rows)
+    return render_template('system/recycle.html', pagination=pagination,
+                           registry=RECYCLE_REGISTRY, counts=counts, type_key=type_key)
 
 
 def _include_deleted_get(model, obj_id):

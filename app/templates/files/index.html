@@ -60,6 +60,7 @@
             </div>
         </div>
         {% if can_manage %}{{ bulk_form_end() }}{% endif %}
+        {{ render_pagination(cat_pagination, 'files.index', page_param='cat_page', per_page_param='cat_per_page') }}
     </div>
     <!-- 右：文件列表 -->
     <div class="col-md-9">

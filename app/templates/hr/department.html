@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_macros.html' import render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}部门管理 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -47,6 +48,7 @@
             </div>
         </div>
         {{ bulk_form_end() }}
+        {{ render_pagination(tree_pagination, 'hr.departments') }}
     </div>
     <!-- 右：只读详情（新增/编辑表单收进下方弹窗） -->
     <div class="col-md-7">

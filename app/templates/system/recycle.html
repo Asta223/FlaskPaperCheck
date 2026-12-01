@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import empty_state, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}回收站 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -20,7 +20,7 @@
     </div>
     <div class="col-auto">
         <select id="type" name="type" class="form-select form-select-sm" onchange="this.form.submit()">
-            <option value="">全部（共 {{ rows|length }} 条）</option>
+            <option value="">全部（共 {{ pagination.total }} 条）</option>
             {% for key, cfg in registry.items() %}
             <option value="{{ key }}" {% if type_key == key %}selected{% endif %}>
                 {{ cfg[1] }}（{{ counts[key] }}）
@@ -42,7 +42,7 @@
         </tr>
         </thead>
         <tbody>
-        {% for row in rows %}
+        {% for row in pagination.items %}
         <tr>
             <td>{{ bulk_checkbox(row.type ~ ':' ~ row.id, row.desc) }}</td>
             <td class="text-nowrap">{{ row.label }}</td>
@@ -68,4 +68,5 @@
     </table>
 </div>
 {{ bulk_form_end() }}
+{{ render_pagination(pagination, 'system.recycle') }}
 {% endblock %}

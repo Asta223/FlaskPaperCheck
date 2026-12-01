@@ -264,6 +264,10 @@ main.content .card.shadow-sm.border-danger {
 }
 .pagination .page-item.disabled .page-link { color: #b8c1d1; background: #f7f9fc; }
 .factory-page-summary { font-size: 13px; color: var(--factory-muted); }
+.factory-pagination { gap: 8px 16px !important; }
+.factory-per-page-form { white-space: nowrap; }
+.factory-per-page-select { width: 88px !important; }
+.factory-per-page-input { width: 76px !important; }
 
 /* 工作台欢迎横幅 */
 .factory-welcome {

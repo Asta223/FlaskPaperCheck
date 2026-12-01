@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_macros.html' import render_pagination %}
 {% block title %}进度看板 - 工厂管理系统{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -93,7 +94,7 @@
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-white d-flex justify-content-between">
                     <span class="fw-bold">{{ label }}</span>
-                    <span class="badge {{ badge_map[status] }}">{{ orders | length }}</span>
+                    <span class="badge {{ badge_map[status] }}" title="共 {{ status_totals[status] }} 单，本页 {{ orders | length }} 单">本页 {{ orders | length }} / 共 {{ status_totals[status] }}</span>
                 </div>
                 <div class="card-body p-2">
                     {% for order in orders %}
@@ -129,4 +130,5 @@
         </div>
     {% endfor %}
 </div>
+{{ render_pagination(pagination, 'production.board') }}
 {% endblock %}

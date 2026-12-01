@@ -23,6 +23,7 @@ from app.services.purchase_service import (
 )
 from app.services.soft_delete_service import mark_deleted
 from app.services.unit_service import UnitConversionError, resolve_base_quantity
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
 
@@ -101,8 +102,8 @@ def order_list():
         query = query.filter(or_(PurchaseOrder.order_no.like('%%%s%%' % keyword),
                                  PurchaseOrder.supplier_name.like('%%%s%%' % keyword),
                                  PurchaseOrder.remark.like('%%%s%%' % keyword)))
-    orders = query.order_by(PurchaseOrder.id.desc()).limit(200).all()
-    return render_template('purchase/order_list.html', orders=orders, keyword=keyword,
+    pagination = paginate_latest(query, PurchaseOrder)
+    return render_template('purchase/order_list.html', pagination=pagination, keyword=keyword,
                            labels=PurchaseOrder.STATUS_LABELS)
 
 
@@ -210,8 +211,8 @@ def receipt_list():
         query = query.filter(or_(PurchaseReceipt.receipt_no.like('%%%s%%' % keyword),
                                  PurchaseReceipt.supplier_name.like('%%%s%%' % keyword),
                                  PurchaseReceipt.remark.like('%%%s%%' % keyword)))
-    receipts = query.order_by(PurchaseReceipt.id.desc()).limit(200).all()
-    return render_template('purchase/receipt_list.html', receipts=receipts, keyword=keyword,
+    pagination = paginate_latest(query, PurchaseReceipt)
+    return render_template('purchase/receipt_list.html', pagination=pagination, keyword=keyword,
                            labels=PurchaseReceipt.STATUS_LABELS)
 
 

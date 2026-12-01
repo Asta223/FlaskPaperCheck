@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state, remark_cell %}
+{% from '_macros.html' import empty_state, remark_cell, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}采购收货 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -16,7 +16,7 @@
 <table class="table table-hover align-middle mb-0">
     <thead class="table-light"><tr><th>{{ bulk_check_all() }}</th><th>收货单号</th><th>采购订单</th><th>供应商</th><th>收货仓库</th><th>收货日期</th><th>状态</th><th>备注</th><th class="nowrap no-print">操作</th></tr></thead>
     <tbody>
-    {% for r in receipts %}
+    {% for r in pagination.items %}
         <tr>
             <td>{{ bulk_checkbox(r.id, r.receipt_no) }}</td>
             <td class="nowrap"><a href="{{ url_for('purchase.receipt_detail', receipt_id=r.id) }}">{{ r.receipt_no }}</a></td>
@@ -47,4 +47,5 @@
 </table>
 </div>
 {{ bulk_form_end() }}
+{{ render_pagination(pagination, 'purchase.receipt_list') }}
 {% endblock %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import render_pagination, empty_state %}
 {% block title %}月度统计 - 工厂管理系统{% endblock %}
 {% block content %}
 <h4 class="mb-3">月度考勤统计</h4>
@@ -110,7 +110,7 @@
         <table class="table table-hover mb-0 align-middle">
             <thead class="table-light"><tr><th>日期</th><th>星期</th><th>签到</th><th>签退</th><th>状态</th></tr></thead>
             <tbody>
-            {% for rec in stats.records %}
+            {% for rec in detail_pagination.items %}
                 <tr>
                     <td>{{ rec.work_date | fmt_date }}</td>
                     <td>{{ ['周一','周二','周三','周四','周五','周六','周日'][rec.work_date.weekday()] }}</td>
@@ -129,4 +129,5 @@
         </table>
     </div>
 </div>
+{{ render_pagination(detail_pagination, 'attendance.monthly', page_param='detail_page', per_page_param='detail_per_page') }}
 {% endblock %}

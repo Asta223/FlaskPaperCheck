@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from '_macros.html' import render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}站内聊天 - 工厂管理系统{% endblock %}
 {% block head %}
@@ -24,7 +25,7 @@
                 {{ bulk_check_all() }}
             </div>
             <div class="list-group list-group-flush" id="convList">
-                {% for conv in conversations %}
+                {% for conv in conv_pagination.items %}
                     <div class="list-group-item d-flex justify-content-between align-items-center py-2 {% if peer and conv.peer.id == peer.id %}active{% endif %}">
                         {{ bulk_checkbox(conv.peer.id, conv.peer.display_name()) }}
                         <a class="text-decoration-none text-reset flex-grow-1 d-flex align-items-center gap-2"
@@ -50,10 +51,12 @@
             </div>
         </div>
         {{ bulk_form_end() }}
+        {{ render_pagination(conv_pagination, 'chat.index',
+                             page_param='conv_page', per_page_param='conv_per_page') }}
         <div class="card shadow-sm">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-people"></i> 同事</span>
-                <small class="text-muted">{{ colleagues|length }} 人</small>
+                <small class="text-muted">{{ colleague_pagination.total }} 人</small>
             </div>
             <div class="p-2 border-bottom">
                 <form class="d-flex gap-1" method="GET" action="{{ url_for('chat.index') }}">
@@ -68,7 +71,7 @@
                 </form>
             </div>
             <div class="list-group list-group-flush" style="max-height:40vh;overflow-y:auto;">
-                {% for u in colleagues %}
+                {% for u in colleague_pagination.items %}
                     <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2 {% if peer and u.id == peer.id %}active{% endif %}"
                        href="{{ url_for('chat.index', peer_id=u.id, q=q) }}">
                         <span class="d-flex align-items-center gap-2 text-truncate" style="min-width:0">
@@ -84,6 +87,8 @@
                     <div class="p-3 text-center text-muted small">未找到匹配的同事</div>
                 {% endfor %}
             </div>
+            {{ render_pagination(colleague_pagination, 'chat.index',
+                                 page_param='colleague_page', per_page_param='colleague_per_page') }}
         </div>
     </div>
 
@@ -267,7 +272,7 @@
                 if (!hasMore || !earliestId) return;
                 var oldHeight = box.scrollHeight;
                 var oldTop = box.scrollTop;
-                fetch('/chat/api/messages?peer_id=' + peerId + '&before_id=' + earliestId + '&limit=20')
+                fetch('/chat/api/messages?peer_id=' + peerId + '&before_id=' + earliestId + '&limit={{ msg_per_page }}')
                     .then(function (r) { return r.json(); })
                     .then(function (json) {
                         if (json && json.code === 0) {

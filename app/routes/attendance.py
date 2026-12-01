@@ -21,6 +21,7 @@ from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.soft_delete_service import mark_deleted
 from app.utils.data_scope import apply_dept_scope, visible_department_ids
+from app.utils.pagination import paginate_items, paginate_latest
 from app.utils.permissions import has_permission, permission_required
 from app.utils.time_utils import now, today
 
@@ -98,7 +99,6 @@ def clock():
 @permission_required('attendance.view')
 def records():
     """个人打卡记录（view_all 可查看指定员工，但受数据权限收窄）。"""
-    page = request.args.get('page', 1, type=int)
     target_user = current_user
     if has_permission(current_user, 'attendance.view_all'):
         user_id = request.args.get('user_id', type=int)
@@ -107,9 +107,8 @@ def records():
             # 数据权限收窄：目标必须落在可见部门内（superadmin 豁免）
             if candidate and _user_in_scope(candidate):
                 target_user = candidate
-    pagination = (base_attendance_query().filter_by(user_id=target_user.id)
-                  .order_by(AttendanceRecord.work_date.desc())
-                  .paginate(page=page, per_page=20, error_out=False))
+    pagination = paginate_latest(base_attendance_query().filter_by(user_id=target_user.id),
+                                 AttendanceRecord)
     can_select = has_permission(current_user, 'attendance.view_all')
     users = base_user_query().order_by(User.employee_no).all() if can_select else []
     return render_template('attendance/records.html', pagination=pagination,
@@ -168,6 +167,8 @@ def monthly():
             target_user = candidate
 
     stats = attendance_service.monthly_stats(target_user, year, month)
+    detail_pagination = paginate_items(stats['records'], page_param='detail_page',
+                                       per_page_param='detail_per_page')
 
     # 部门汇总（view_all 或 attendance.summary.view，均受数据权限收窄）
     dept_rows = None
@@ -191,10 +192,12 @@ def monthly():
         return render_template('attendance/monthly.html', stats=stats, year=year, month=month,
                                can_view_all=can_view_all, can_summary=can_summary,
                                depts=depts, dept_id=dept_id, dept_rows=dept_rows,
-                               target_user=target_user, users=_selectable_users())
+                               target_user=target_user, users=_selectable_users(),
+                               detail_pagination=detail_pagination)
     return render_template('attendance/monthly.html', stats=stats, year=year, month=month,
                            can_view_all=False, can_summary=False, depts=[], dept_id=None,
-                           dept_rows=None, target_user=target_user, users=[])
+                           dept_rows=None, target_user=target_user, users=[],
+                           detail_pagination=detail_pagination)
 
 
 def _selectable_users():
@@ -285,10 +288,8 @@ def leave_new():
 @permission_required('attendance.leave.apply')
 def leave_list():
     """我的请假：时间线状态列表。"""
-    page = request.args.get('page', 1, type=int)
-    pagination = (LeaveRequest.query.filter_by(applicant_id=current_user.id)
-                  .order_by(LeaveRequest.created_at.desc())
-                  .paginate(page=page, per_page=20, error_out=False))
+    pagination = paginate_latest(LeaveRequest.query.filter_by(applicant_id=current_user.id),
+                                 LeaveRequest)
     return render_template('attendance/leave_list.html', pagination=pagination,
                            view='mine', status_labels=LeaveRequest.STATUS_LABELS)
 
@@ -298,13 +299,11 @@ def leave_list():
 @permission_required('attendance.leave.approve')
 def leave_approvals():
     """待我审批：仅本部门（含子部门）的 pending 申请（数据权限收窄）。"""
-    page = request.args.get('page', 1, type=int)
     scope = visible_department_ids(current_user)
     query = LeaveRequest.query.filter_by(status='pending')
     if scope is not None:
         query = query.filter(LeaveRequest.department_id.in_(scope or [-1]))
-    pagination = query.order_by(LeaveRequest.created_at.asc()) \
-        .paginate(page=page, per_page=20, error_out=False)
+    pagination = paginate_latest(query, LeaveRequest)
     return render_template('attendance/leave_list.html', pagination=pagination,
                            view='approvals', status_labels=LeaveRequest.STATUS_LABELS,
                            approve_form=LeaveApproveForm())

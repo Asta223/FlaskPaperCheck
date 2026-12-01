@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import empty_state, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}工艺路线 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -16,7 +16,7 @@
 {% endif %}
 
 <div class="card shadow-sm">
-    <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护路线（{{ routes|length }}）</div>
+    <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护路线（{{ pagination.total }}）</div>
     <div class="card-body p-0">
         {{ bulk_form_start('process_route', label='批量删除工艺路线') }}
         <table class="table table-hover mb-0 align-middle">
@@ -24,7 +24,7 @@
             <tr><th>{{ bulk_check_all() }}</th><th>编码</th><th>路线名称</th><th>适用产品</th><th>工序顺序</th><th>状态</th><th class="text-end">操作</th></tr>
             </thead>
             <tbody>
-            {% for r in routes %}
+            {% for r in pagination.items %}
                 <tr class="{% if not r.is_active %}text-muted{% endif %}">
                     <td>{{ bulk_checkbox(r.id, r.name) }}</td>
                     <td>{{ r.code }}</td>
@@ -63,6 +63,7 @@
             </tbody>
         </table>
         {{ bulk_form_end() }}
+        {{ render_pagination(pagination, 'production.process_route_list') }}
     </div>
 </div>
 

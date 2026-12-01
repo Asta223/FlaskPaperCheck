@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from '_macros.html' import empty_state %}
+{% from '_macros.html' import empty_state, render_pagination %}
 {% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
 {% block title %}供应商档案 - 工厂管理系统{% endblock %}
 {% block content %}
@@ -17,7 +17,7 @@
 <div class="row">
     <div class="col-12">
         <div class="card shadow-sm">
-            <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护供应商（{{ suppliers|length }}）</div>
+            <div class="card-header bg-white"><i class="bi bi-table"></i> 已维护供应商（{{ pagination.total }}）</div>
             <div class="card-body p-0">
                 {{ bulk_form_start('supplier', label='批量删除供应商') }}
                 <table class="table table-hover mb-0 align-middle">
@@ -25,7 +25,7 @@
                     <tr><th>{{ bulk_check_all() }}</th><th>编号</th><th>供应商名称</th><th>联系人</th><th>电话</th><th>状态</th><th class="text-end">操作</th></tr>
                     </thead>
                     <tbody>
-                    {% for s in suppliers %}
+                    {% for s in pagination.items %}
                         <tr class="{% if not s.is_active %}text-muted{% endif %}">
                             <td>{{ bulk_checkbox(s.id, s.name) }}</td>
                             <td>{{ s.code }}</td>
@@ -58,6 +58,7 @@
                     </tbody>
                 </table>
                 {{ bulk_form_end() }}
+                {{ render_pagination(pagination, 'warehouse.supplier_list') }}
             </div>
         </div>
     </div>

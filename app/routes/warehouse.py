@@ -21,6 +21,7 @@ from app.services.unit_service import UnitConversionError, base_unit_of
 from app.services.log_service import log_operation
 from app.services.soft_delete_service import mark_deleted
 from app.utils.delete_guard import find_references, format_references
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
 
@@ -43,9 +44,9 @@ def supplier_list():
     edit_id = request.args.get('edit_id', type=int)
     supplier = db.session.get(Supplier, edit_id) if edit_id else None
     form = SupplierForm(obj=supplier)
-    suppliers = Supplier.query.order_by(Supplier.code, Supplier.id).all()
+    pagination = paginate_latest(Supplier.query, Supplier)
     return render_template('warehouse/supplier_list.html', form=form, supplier=supplier,
-                           suppliers=suppliers)
+                           pagination=pagination)
 
 
 @bp.route('/suppliers/new', methods=['POST'])
@@ -162,11 +163,16 @@ def unit_list():
     # 并在前端实时预览「1 换算单位 = 系数 基本单位」，不必跳回物料档案翻查。
     active_materials = Material.query.filter_by(is_active=True).order_by(Material.code).all()
     active_units = Unit.query.filter_by(is_active=True).order_by(Unit.code).all()
+    unit_pagination = paginate_latest(Unit.query, Unit, page_param='unit_page',
+                                      per_page_param='unit_per_page')
+    conv_pagination = paginate_latest(UnitConversion.query, UnitConversion,
+                                      page_param='conv_page',
+                                      per_page_param='conv_per_page')
     return render_template(
         'warehouse/unit_list.html', form=form, unit=unit,
-        units=Unit.query.order_by(Unit.code, Unit.id).all(),
+        unit_pagination=unit_pagination,
         conv_form=conv_form, conv=conv,
-        conversions=UnitConversion.query.order_by(UnitConversion.id.desc()).all(),
+        conv_pagination=conv_pagination,
         dimension_labels=Unit.DIMENSION_LABELS,
         material_base_units={m.id: (m.unit or '') for m in active_materials},
         conversion_unit_names={u.id: u.name for u in active_units})
@@ -385,9 +391,9 @@ def warehouse_list():
     if keyword:
         like = '%%%s%%' % keyword
         query = query.filter((Warehouse.name.like(like)) | (Warehouse.location.like(like)))
-    warehouses = query.order_by(Warehouse.is_active.desc(), Warehouse.id).all()
+    pagination = paginate_latest(query, Warehouse)
     return render_template('warehouse/warehouse_list.html', form=form, warehouse=warehouse,
-                           warehouses=warehouses, keyword=keyword)
+                           pagination=pagination, keyword=keyword)
 
 
 @bp.route('/warehouses/new', methods=['POST'])
@@ -513,7 +519,6 @@ def doc_list():
     """单据流水：类型 + 关键词（单号/物料/备注）筛选 + 分页。"""
     doc_type = request.args.get('doc_type', '', type=str)
     keyword = (request.args.get('keyword') or '').strip()
-    page = request.args.get('page', 1, type=int)
     query = StockDocument.query
     if doc_type in ('in', 'out'):
         query = query.filter(StockDocument.doc_type == doc_type)
@@ -523,8 +528,7 @@ def doc_list():
                                                Material.name.like(like),
                                                Material.code.like(like),
                                                StockDocument.remark.like(like)))
-    pagination = query.order_by(StockDocument.id.desc()).paginate(page=page, per_page=20,
-                                                                  error_out=False)
+    pagination = paginate_latest(query, StockDocument)
     return render_template('warehouse/doc_list.html', pagination=pagination, doc_type=doc_type,
                            keyword=keyword, type_labels=StockDocument.DOC_TYPE_LABELS)
 
@@ -603,7 +607,6 @@ def inventory():
     warehouse_id = request.args.get('warehouse_id', type=int)
     keyword = (request.args.get('keyword') or '').strip()
     only_warning = request.args.get('only_warning', type=int, default=0)
-    page = request.args.get('page', 1, type=int)
 
     query = Inventory.query
     if warehouse_id:
@@ -613,7 +616,7 @@ def inventory():
         query = query.join(Material).filter(or_(Material.name.like(like), Material.code.like(like)))
     if only_warning:
         query = query.filter(Inventory.quantity <= Inventory.warn_threshold)
-    pagination = query.order_by(Inventory.id).paginate(page=page, per_page=20, error_out=False)
+    pagination = paginate_latest(query, Inventory)
     warehouses = Warehouse.query.filter_by(is_active=True).order_by(Warehouse.id).all()
     threshold_form = InventoryThresholdForm()
     return render_template('warehouse/inventory.html', pagination=pagination,
@@ -645,7 +648,6 @@ def set_threshold(inv_id):
 @permission_required('warehouse.ledger.view')
 def ledger():
     """库存流水：物料/仓库/日期/单据类型筛选 + 分页。"""
-    page = request.args.get('page', 1, type=int)
     material_id = request.args.get('material_id', type=int)
     warehouse_id = request.args.get('warehouse_id', type=int)
     doc_type = request.args.get('doc_type', '', type=str)
@@ -666,8 +668,7 @@ def ledger():
         query = query.filter(StockLedger.created_at >= date_from + ' 00:00:00')
     if date_to:
         query = query.filter(StockLedger.created_at <= date_to + ' 23:59:59')
-    pagination = query.order_by(StockLedger.created_at.desc(), StockLedger.id.desc()) \
-        .paginate(page=page, per_page=20, error_out=False)
+    pagination = paginate_latest(query, StockLedger)
     return render_template('warehouse/ledger.html', pagination=pagination,
                            material_id=material_id, warehouse_id=warehouse_id,
                            doc_type=doc_type, date_from=date_from, date_to=date_to,

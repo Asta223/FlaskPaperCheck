@@ -16,6 +16,7 @@ from app.services.quality_service import (
     QualityServiceError, create_inspection_no, save_inspection_items,
 )
 from app.services.soft_delete_service import mark_deleted
+from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
 
@@ -113,8 +114,8 @@ def inspection_list():
                                  InspectionOrder.material_name.like(like),
                                  InspectionOrder.product_name.like(like),
                                  InspectionOrder.remark.like(like)))
-    orders = query.order_by(InspectionOrder.id.desc()).limit(300).all()
-    return render_template('quality/inspection_list.html', orders=orders,
+    pagination = paginate_latest(query, InspectionOrder)
+    return render_template('quality/inspection_list.html', pagination=pagination,
                            type_code=type_code, result=result, keyword=keyword,
                            type_labels=InspectionOrder.TYPE_LABELS,
                            result_labels=InspectionOrder.RESULT_LABELS)

@@ -75,7 +75,14 @@
 - `users.avatar` 存 uuid+扩展名；文件在 `data/avatars/`（gitignored，`AVATAR_FOLDER` 可覆盖），读取走 `/auth/avatar/<filename>` 登录 + 文件名白名单；默认头像 `app/static/avatar-default.svg`。
 - 统一 URL 口径 `app/utils/avatar.py::avatar_url/default_avatar_url`，无 request context 时返回站内相对路径（Flask 2.2 无 SERVER_NAME 时 `url_for` 会抛 RuntimeError）。
 - 个人资料页用 `form_type` 区分改密/上传两张表单；聊天会话、同事列表、标题、消息气泡（含轮询/分页 JS）全展示头像；`ChatMessage.to_dict()` 带 `sender_avatar`。
-- 迁移 `9c0d1e2f3a4b` 已应用 MySQL；全量 563 passed。
+- 迁移 `9c0d1e2f3a4b` 已应用 MySQL；头像功能交付时全量 563 passed。
+
+## 全站分页（2026-12-01）
+- 统一工具 `app/utils/pagination.py`：`get_page/get_per_page`（URL > cookie `factory_per_page` > 20，1~200）、`paginate_latest`（created_at DESC，无字段 id DESC）、`paginate_items`、`paginate_tree`、`paginate_tree_nodes`、`PageSlice`。
+- 宏 `render_pagination(pagination, endpoint, page_param='page', per_page_param='per_page')` 支持每页下拉 10/20/50/100 + 自定义输入；base.html JS 联动并写 cookie；一页多列表必须用独立参数名。
+- 全量 36 个数据页已接入；树按根节点分页并保留子树；聊天消息保留游标加载，首屏/API limit 走 `msg_per_page`，不再取 10 万条；看板图表全量、卡片当前页。
+- 无 created_at 的模型（Material/Category/Department/Role/Warehouse/Inventory/SalaryProfile 等）统一用 id DESC 作创建顺序代理。
+- 全量测试 **578 passed**（分页专项 15 项）。
 
 ## 批量删除（2026-12-01）
 - 统一入口 `/system/bulk-delete`，`app/services/bulk_delete_service.py` 注册 33 类 handler（单条与批量共用）；模板宏 `_bulk_delete.html` + base.html 全选 JS。
@@ -84,7 +91,7 @@
 - 行内单条按钮用 `form`/`formaction` 关联外层批量表单，禁止嵌套 form；chat 动态消息 checkbox 后要调用 `window.syncBulkForm()`。
 
 ## 验证命令
-- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 563 passed；迁移 head `9c0d1e2f3a4b`）
+- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 578 passed；迁移 head `9c0d1e2f3a4b`）
 - 冒烟：`venv/Scripts/python.exe scripts/smoke_test.py`（39 项，**须先删库重建再跑**，非幂等）
 
 ## 约定

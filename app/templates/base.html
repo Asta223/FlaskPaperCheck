@@ -326,6 +326,42 @@
     </div>
 {% endif %}
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script>
+// 全站分页：每页条数下拉与自定义输入联动，并记住用户选择。
+(function () {
+    var forms = document.querySelectorAll('form[data-per-page-form]');
+    forms.forEach(function (form) {
+        var select = form.querySelector('[data-per-page-select]');
+        var input = form.querySelector('[data-per-page-input]');
+        if (!select || !input) { return; }
+        select.addEventListener('change', function () {
+            if (select.value === 'custom') {
+                input.focus();
+                return;
+            }
+            input.value = select.value;
+            if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+        });
+        input.addEventListener('input', function () {
+            var matched = false;
+            Array.prototype.forEach.call(select.options, function (option) {
+                if (option.value === input.value) { matched = true; }
+            });
+            select.value = matched ? input.value : 'custom';
+        });
+        form.addEventListener('submit', function (e) {
+            var value = parseInt(input.value, 10);
+            if (!value || value < 1 || value > 200) {
+                e.preventDefault();
+                input.focus();
+                return;
+            }
+            input.value = value;
+            document.cookie = 'factory_per_page=' + value + '; path=/; max-age=31536000; SameSite=Lax';
+        });
+    });
+})();
+</script>
 {% block scripts %}
 {# 档案页弹窗录入：列表页只显示查询/列表，点击新增(?new=xxx)或编辑(?edit_id=x)
    后由 URL 参数驱动自动打开对应居中 Modal。此 block 位于 bootstrap.bundle 之后，
