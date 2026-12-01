@@ -9,11 +9,10 @@
     {% set preset_sizes = (10, 20, 50, 100) %}
     <div class="factory-pagination mt-3">
         <span class="factory-page-summary">共 {{ pagination.total }} 条记录 · 每页 {{ pagination.per_page }} 条{% if pagination.pages > 1 %} · 第 {{ pagination.page }}/{{ pagination.pages }} 页{% endif %}</span>
-        <form class="factory-per-page-form d-flex align-items-center gap-1" method="GET" action="{{ request.path }}"
-              data-per-page-form aria-label="设置每页条数">
-            {% for key, value in form_args.items() %}
-                <input type="hidden" name="{{ key }}" value="{{ value }}">
-            {% endfor %}
+        {# 用 div 而非 form：避免与本页批量删除表单嵌套导致「应用」误触发批量删除 #}
+        <div class="factory-per-page-form d-flex align-items-center gap-1" data-per-page-form
+             data-page-param="{{ page_param }}" data-per-page-param="{{ per_page_param }}"
+             data-query='{{ form_args | tojson }}' aria-label="设置每页条数">
             <span class="factory-page-summary">每页</span>
             <select class="form-select form-select-sm factory-per-page-select"
                     data-per-page-select aria-label="选择每页条数">
@@ -25,8 +24,8 @@
             <input class="form-control form-control-sm factory-per-page-input" type="number"
                    name="{{ per_page_param }}" value="{{ pagination.per_page }}" min="1" max="200" step="1"
                    data-per-page-input aria-label="自定义每页条数">
-            <button class="btn btn-sm btn-outline-primary" type="submit">应用</button>
-        </form>
+            <button class="btn btn-sm btn-outline-primary" type="button" data-per-page-apply>应用</button>
+        </div>
         {% if pagination.pages > 1 %}
         <nav class="factory-page-nav" aria-label="分页">
             <ul class="pagination mb-0">

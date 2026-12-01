@@ -345,20 +345,37 @@
 {% endif %}
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
 <script>
-// 全站分页：每页条数下拉与自定义输入联动，并记住用户选择。
+// 全站分页：每页条数下拉与自定义输入联动，构造 URL 跳转并记住用户选择。
+// 不使用 form，避免与列表页的批量删除表单嵌套。
 (function () {
-    var forms = document.querySelectorAll('form[data-per-page-form]');
-    forms.forEach(function (form) {
-        var select = form.querySelector('[data-per-page-select]');
-        var input = form.querySelector('[data-per-page-input]');
-        if (!select || !input) { return; }
+    var boxes = document.querySelectorAll('[data-per-page-form]');
+    boxes.forEach(function (box) {
+        var select = box.querySelector('[data-per-page-select]');
+        var input = box.querySelector('[data-per-page-input]');
+        var apply = box.querySelector('[data-per-page-apply]');
+        if (!select || !input || !apply) { return; }
+        var pageParam = box.getAttribute('data-page-param') || 'page';
+        var perPageParam = box.getAttribute('data-per-page-param') || 'per_page';
+        var query = {};
+        try { query = JSON.parse(box.getAttribute('data-query') || '{}') || {}; } catch (e) { query = {}; }
+
+        function go() {
+            var value = parseInt(input.value, 10);
+            if (!value || value < 1 || value > 200) { input.focus(); return; }
+            var params = new URLSearchParams();
+            Object.keys(query).forEach(function (key) {
+                params.set(key, query[key]);
+            });
+            params.delete(pageParam);
+            params.set(perPageParam, String(value));
+            document.cookie = 'factory_per_page=' + value + '; path=/; max-age=31536000; SameSite=Lax';
+            window.location.href = window.location.pathname + '?' + params.toString();
+        }
+
         select.addEventListener('change', function () {
-            if (select.value === 'custom') {
-                input.focus();
-                return;
-            }
+            if (select.value === 'custom') { input.focus(); return; }
             input.value = select.value;
-            if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+            go();
         });
         input.addEventListener('input', function () {
             var matched = false;
@@ -367,15 +384,9 @@
             });
             select.value = matched ? input.value : 'custom';
         });
-        form.addEventListener('submit', function (e) {
-            var value = parseInt(input.value, 10);
-            if (!value || value < 1 || value > 200) {
-                e.preventDefault();
-                input.focus();
-                return;
-            }
-            input.value = value;
-            document.cookie = 'factory_per_page=' + value + '; path=/; max-age=31536000; SameSite=Lax';
+        apply.addEventListener('click', go);
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); go(); }
         });
     });
 })();

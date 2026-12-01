@@ -92,6 +92,22 @@ def test_multi_list_pages_use_independent_page_params(app_ctx, client):
     assert 'detail_page=' in monthly_html
 
 
+def test_per_page_control_never_nests_inside_bulk_form(client):
+    """分页条改用 div + JS 跳转，不得在任何批量删除表单内产生 form，避免误触发批量删除。"""
+    login(client, 'admin', 'admin123')
+    urls = ('/production/orders', '/attendance/records', '/hr/employees',
+            '/material/categories', '/warehouse/docs', '/files/',
+            '/warehouse/units', '/sales/orders')
+    for url in urls:
+        html = _html(client, url)
+        assert 'data-per-page-form' in html, url
+        assert 'data-query=' in html, url
+        assert 'data-per-page-apply' in html, url
+        # 分页控件必须是 div，不能是嵌套的 form
+        assert '<form class="factory-per-page-form' not in html, '%s 分页控件仍是 form' % url
+        assert 'type="button" data-per-page-apply' in html, '%s 应用按钮不是 button' % url
+
+
 def test_no_hardcoded_per_page_20_left_in_routes():
     routes_dir = os.path.join(PROJECT_ROOT, 'app', 'routes')
     pattern = re.compile(r'per_page\s*=\s*20\b')

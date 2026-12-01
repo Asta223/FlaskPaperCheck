@@ -81,10 +81,14 @@ def test_pagination_macro_renders_size_select_and_custom_input(app_ctx):
             "page_param='recycle_page', per_page_param='recycle_per_page') }}",
             pagination=page,
         )
-    assert 'name="recycle_per_page"' in html
     assert 'data-per-page-select' in html
     assert 'data-per-page-input' in html
     assert 'value="1"' in html
     assert 'recycle_page=' in html
     assert 'module=hr' in html
     assert 'class="factory-page-nav"' in html, '页码区应有独立类以便居中布局'
+    assert 'data-per-page-param="recycle_per_page"' in html
+    assert 'data-page-param="recycle_page"' in html
+    assert 'data-query=' in html
+    assert '<form' not in html, '分页控件不得使用 form，避免与批量删除表单嵌套'
+    assert 'data-per-page-apply' in html, '应用按钮应有独立标识由 JS 构造 URL'

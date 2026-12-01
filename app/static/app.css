@@ -264,23 +264,15 @@ main.content .card.shadow-sm.border-danger {
 }
 .pagination .page-item.disabled .page-link { color: #b8c1d1; background: #f7f9fc; }
 .factory-page-summary { font-size: 13px; color: var(--factory-muted); }
-/* 分页条三栏布局：左=总数说明，中=页码，右=每页条数；页码始终水平居中 */
+/* 分页条：总数说明、每页条数、页码同一行整体居中 */
 .factory-pagination {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 8px 16px;
 }
-.factory-pagination > .factory-page-summary { grid-column: 1; justify-self: start; }
-.factory-pagination > .factory-page-nav { grid-column: 2; justify-self: center; }
-.factory-pagination > .factory-per-page-form { grid-column: 3; justify-self: end; }
 .factory-per-page-form { white-space: nowrap; }
-@media (max-width: 767.98px) {
-    .factory-pagination { grid-template-columns: 1fr; justify-items: center; }
-    .factory-pagination > .factory-page-summary,
-    .factory-pagination > .factory-page-nav,
-    .factory-pagination > .factory-per-page-form { grid-column: 1; justify-self: center; }
-}
 .factory-per-page-select { width: 88px !important; }
 .factory-per-page-input { width: 76px !important; }
 
