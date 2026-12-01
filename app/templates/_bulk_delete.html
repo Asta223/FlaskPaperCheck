@@ -4,7 +4,12 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="target_type" value="{{ target_type }}">
     <input type="hidden" name="return_to" value="{{ return_to or request.full_path }}">
-    <div class="d-flex justify-content-end mb-2">
+    <div class="d-flex justify-content-end mb-2 gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bulk-select-all-button
+                aria-pressed="false" title="选中或取消本页全部记录">
+            <i class="bi bi-check2-square" data-bulk-select-all-icon></i>
+            <span data-bulk-select-all-text>全选本页</span>
+        </button>
         <button type="submit" class="btn btn-outline-danger btn-sm" disabled data-bulk-submit
                 onclick="return confirm('{{ confirm_text }}');">
             <i class="bi bi-trash3"></i> {{ label }}
@@ -16,8 +21,12 @@
 </form>
 {% endmacro %}
 
-{% macro bulk_check_all() %}
-<input type="checkbox" class="form-check-input" data-bulk-select-all aria-label="全选本页">
+{% macro bulk_check_all(label='全选') %}
+<label class="form-check-label d-inline-flex align-items-center gap-1 small text-muted mb-0"
+       title="选中或取消本页全部记录">
+    <input type="checkbox" class="form-check-input" data-bulk-select-all aria-label="{{ label }}">
+    <span>{{ label }}</span>
+</label>
 {% endmacro %}
 
 {% macro bulk_checkbox(value, label='') %}

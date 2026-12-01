@@ -82,7 +82,7 @@
 - 宏 `render_pagination(pagination, endpoint, page_param='page', per_page_param='per_page')` 支持每页下拉 10/20/50/100 + 自定义输入；base.html JS 联动并写 cookie；一页多列表必须用独立参数名。
 - 全量 36 个数据页已接入；树按根节点分页并保留子树；聊天消息保留游标加载，首屏/API limit 走 `msg_per_page`，不再取 10 万条；看板图表全量、卡片当前页。
 - 无 created_at 的模型（Material/Category/Department/Role/Warehouse/Inventory/SalaryProfile 等）统一用 id DESC 作创建顺序代理。
-- 全量测试 **579 passed**（分页专项 15 项）。
+- 全量测试 **580 passed**（分页专项 15 项）。
 
 ## 批量删除（2026-12-01）
 - 统一入口 `/system/bulk-delete`，`app/services/bulk_delete_service.py` 注册 33 类 handler（单条与批量共用）；模板宏 `_bulk_delete.html` + base.html 全选 JS。
@@ -91,7 +91,7 @@
 - 行内单条按钮用 `form`/`formaction` 关联外层批量表单，禁止嵌套 form；chat 动态消息 checkbox 后要调用 `window.syncBulkForm()`。
 
 ## 验证命令
-- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 579 passed；迁移 head `9c0d1e2f3a4b`）
+- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 580 passed；迁移 head `9c0d1e2f3a4b`）
 - 冒烟：`venv/Scripts/python.exe scripts/smoke_test.py`（39 项，**须先删库重建再跑**，非幂等）
 
 ## 约定

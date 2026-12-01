@@ -245,14 +245,23 @@
             }
         });
 
-        // 批量删除：勾选后启用按钮，全选框同步本页状态
+        // 批量删除：勾选后启用按钮，全选框与全选按钮同步本页状态
         window.syncBulkForm = function syncBulkForm(form) {
             var boxes = form.querySelectorAll('[data-bulk-checkbox]');
             var checked = form.querySelectorAll('[data-bulk-checkbox]:checked').length;
+            var allSelected = boxes.length > 0 && checked === boxes.length;
             var submit = form.querySelector('[data-bulk-submit]');
             if (submit) { submit.disabled = checked === 0; }
             var all = form.querySelector('[data-bulk-select-all]');
-            if (all) { all.checked = boxes.length > 0 && checked === boxes.length; }
+            if (all) { all.checked = allSelected; }
+            var toggle = form.querySelector('[data-bulk-select-all-button]');
+            if (toggle) {
+                var text = toggle.querySelector('[data-bulk-select-all-text]');
+                var icon = toggle.querySelector('[data-bulk-select-all-icon]');
+                if (text) { text.textContent = allSelected ? '取消全选' : '全选本页'; }
+                if (icon) { icon.className = allSelected ? 'bi bi-x-square' : 'bi bi-check2-square'; }
+                toggle.setAttribute('aria-pressed', allSelected ? 'true' : 'false');
+            }
         };
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('form[data-bulk-form]').forEach(window.syncBulkForm);
@@ -268,6 +277,17 @@
             } else if (!e.target.matches('[data-bulk-checkbox]')) {
                 return;
             }
+            window.syncBulkForm(form);
+        });
+        document.addEventListener('click', function (e) {
+            var toggle = e.target.closest ? e.target.closest('[data-bulk-select-all-button]') : null;
+            if (!toggle) { return; }
+            var form = toggle.closest('form[data-bulk-form]');
+            if (!form) { return; }
+            var boxes = form.querySelectorAll('[data-bulk-checkbox]');
+            var allSelected = boxes.length > 0 &&
+                form.querySelectorAll('[data-bulk-checkbox]:checked').length === boxes.length;
+            boxes.forEach(function (box) { box.checked = !allSelected; });
             window.syncBulkForm(form);
         });
 

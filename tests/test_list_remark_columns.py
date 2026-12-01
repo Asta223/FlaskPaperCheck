@@ -112,8 +112,8 @@ def test_sales_order_list_remark_column_and_column_count(client):
 
     html = client.get('/sales/orders').get_data(as_text=True)
     headers = _headers(html)
-    # 首列为批量删除勾选框（表头无文字）
-    assert headers == ['', '订单号', '客户', '下单日期', '交货日期', '订单金额', '状态', '备注', '操作']
+    # 首列为带「全选」文字的批量勾选框
+    assert headers == ['全选', '订单号', '客户', '下单日期', '交货日期', '订单金额', '状态', '备注', '操作']
     assert _first_row_cell_count(html) == len(headers) == 9
     assert any(MARK in title and text == MARK for title, text in _remark_cells(html))
 

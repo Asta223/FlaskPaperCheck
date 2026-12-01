@@ -57,6 +57,17 @@ def test_every_delete_page_has_bulk_controls(client):
         assert 'data-bulk-submit' in html, '%s 缺少批量删除按钮' % url
 
 
+def test_every_delete_page_has_visible_select_all_button(client):
+    """全选控件必须可见：批量操作区按钮 + 表头带文字的全选框。"""
+    login(client, 'admin', 'admin123')
+    for url in BULK_PAGES:
+        html = client.get(url).get_data(as_text=True)
+        assert 'data-bulk-select-all-button' in html, '%s 缺少全选按钮' % url
+        assert 'data-bulk-select-all-text' in html, '%s 缺少全选按钮文案节点' % url
+        assert '全选本页' in html, '%s 缺少全选按钮文案' % url
+        assert '<span>全选</span>' in html, '%s 表头全选框缺少可见文字' % url
+
+
 def test_bulk_soft_delete_all_success(client):
     """批量软删薪资档案：全部成功并汇总。"""
     login(client, 'admin', 'admin123')
