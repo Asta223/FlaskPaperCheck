@@ -9,6 +9,8 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 
 **P3 增量（已交付完成）**：补齐经营闭环六模块——销售订单/发货单、采购订单/收货单、简单成本核算、薪资核算、独立质检单（IQC/IPQC/OQC）、库存盘点与调拨；同期落地 UI 设计系统（设计 token、表格规范、空状态统一、移动端抽屉导航、看板增强、工作台重组、表单防重复提交、长表格治理、品牌识别、聊天体验、打印样式）。详见 `docs/PRD-P3.md` 与 `docs/ARCHITECTURE-P3.md`。
 
+**帮助中心增量（已交付）**：新增「帮助中心 / 智能客服（本地检索）」——把用户操作手册整理成结构化 FAQ 条目，用户用大白话提问即可拿到答案卡片与相关推荐；检索采用标准库实现的中文 bigram 匹配，纯本地计算、不联网、不调用大模型、零新增依赖。管理员可在后台持续维护条目，删除与恢复沿用既有软删除/回收站体系。详见 `docs/PRD-FAQ-KnowledgeBase.md` 与 `docs/ARCHITECTURE-FAQ-KnowledgeBase.md`。
+
 **项目文档**（面向售前/实施/开发/运维/最终用户）：
 
 | 文档 | 读者 | 内容 |
@@ -39,7 +41,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - **单据列表备注列**：销售订单/发货单、采购订单/收货单、质检单、盘点单、调拨单、生产工单、出入库单等列表统一增加「备注」列（多数位于「操作」列左侧，生产工单/出入库单按原列序就近插入），方便区分同客户、同金额、同日期的相似单据；长备注显示前 24 字 + 省略号，`title` 悬浮可查看全文，特殊字符由 Jinja 自动转义。渲染统一收敛到 `_macros.html` 的 `remark_cell` 宏，空状态 `colspan` 同步更新；备注字段原本已存在，本次不新增字段、不做数据库迁移。
 - **单据列表备注查询**：上述单据列表的关键词查询框已把「备注」纳入搜索范围，提示同步更新为「订单号 / 客户名称 / 备注」等；生产工单、出入库单据原本只有状态/类型筛选，已补关键词查询框（工单号/产品/备注、单据号/物料/备注）。输入备注片段即可筛出对应单据，方便按区分标记快速定位。
 - 导航：桌面固定侧栏 + 移动端 offcanvas 抽屉共用同一份菜单（`_sidebar_menu.html`），查询/折叠用 class 事件委托兼容双容器、折叠状态 localStorage 共享；侧栏滚动位置同样写入 localStorage，切换页面后恢复到上次位置，不再每次点击菜单都回到顶部；支持 `Ctrl+K` 或 `/` 快捷聚焦页面查询；侧栏分组主色竖条 + 当前项左边框。
-- **菜单按业务流转顺序排列**（`app/utils/menu.py` 的 `MENU_REGISTRY`）：工作台 → 站内聊天（常用入口前置）→ 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）→ 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）→ 组织人事 → 考勤 → 薪资 → 文件资料 → 系统管理。组内同样按「基础档案 → 业务单据 → 查询统计」排列；新增菜单请按此口径插入。
+- **菜单按业务流转顺序排列**（`app/utils/menu.py` 的 `MENU_REGISTRY`）：工作台 → 站内聊天（常用入口前置）→ 帮助中心（咨询问答 / FAQ维护）→ 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）→ 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）→ 组织人事 → 考勤 → 薪资 → 文件资料 → 系统管理。组内同样按「基础档案 → 业务单据 → 查询统计」排列；新增菜单请按此口径插入。
 - 表单：错误字段红框（`render_field_errors`）+ 全局提交防重复（按钮置灰并显示“提交中…”）。
 - **档案页弹窗录入**：部门、单位、仓库、供应商、物料分类、客户、产品、工序、工艺路线、不良原因、薪资档案等维护页改为「列表页 + 居中 Modal 弹窗」——进入页面只看到查询区与列表，点「新增」或「编辑」才弹出录入表单，避免表单与列表平铺显得杂乱。机制：`base.html` 的 `{% block scripts %}`（位于 bootstrap 之后）通用脚本按 URL 参数 `?new=<key>` / `?edit_id=x` / `?conv_edit_id=x` 自动打开带 `data-form-modal` 的弹窗；表单仍在 DOM 中（CSRF 可抓取、服务端零路由改动），校验失败 redirect 后弹窗自然关闭并显示 flash。部门管理页右侧只保留只读详情，树节点名称本身即详情入口（`?dept_id=x`），不再重复渲染独立的「详情」按钮，行内仅保留编辑/子部门/删除；`新增根部门`/`+子部门` 走 `?new=department&parent_id=x`，编辑走 `?edit_id=x`；薪资档案无 `edit_id` 路由，由行按钮 JS 填表并切换 action；物料分类「+子分类」走 `?new=category&parent_id=x` 整页重载预选父级。新增档案页请沿用同一约定。
 - **树形结构美化**：部门树（含人员管理页左侧的部门筛选树）、文件分类树、物料分类树统一使用 `app.css` 的 `.factory-tree` 通用样式——节点行卡片化、层级缩进虚线引导、文件夹/部门/标签图标、选中态左侧品牌色竖条 + 浅底高亮；维护型树另有行内操作按钮组悬停显现（触屏常显），人员管理筛选树显示人数并高亮当前部门。沿用 `--factory-*` 设计 token，模板不写死颜色。新增树形页面请复用该样式类。
@@ -72,6 +74,43 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - **无新数据库迁移**：导入不新增表或字段（Alembic head 随后续 P3 模块推进，与本功能无关）。新增的 `system.import` 权限点由 `scripts/seed.py` 幂等写入 `permissions` 表并绑定到内置角色；部署脚本（Windows `deploy_env.bat` / Linux `deploy.sh`）第 6 步已执行 `seed.py`，全新部署和已上线环境重新执行 seed 后均会自动获得该权限，无需手工改库。
 - **可选配置**：新建账号初始密码可通过 `.env` 的 `IMPORT_DEFAULT_PASSWORD` 覆盖（默认 `123456`），未配置时不改变默认行为。
 
+## 帮助中心 / 智能客服（本地检索）
+
+系统内嵌一套 FAQ 知识库，把 `docs/用户操作手册.md` 提炼成结构化条目（内置 28 条种子）。用户用自然语言提问，系统从已审核条目中返回答案，不生成内容、不编造操作路径。检索核心是标准库实现的中文 bigram 匹配（NFKC 归一化 + 相邻两字词组 + 英文/数字整词），按问题 0.5 / 关键词 0.3 / 答案 0.2 计算相关度，进程内缓存词条 token。**纯本地计算，不联网、不调用 LLM / 向量库 / 分词库，零新增依赖**；`requirements.txt`、`app/static/vendor/`、`docs/COMPLIANCE.md` 零变更。
+
+### 权限点
+
+| 权限点 | 中文名 | 授予范围 | 说明 |
+|---|---|---|---|
+| `help.faq.view` | 帮助中心访问 | 全员（内置角色在 `scripts/seed.py` 中统一预置） | 可进入咨询页、使用悬浮面板与两个查询接口 |
+| `help.faq.manage` | FAQ知识库维护 | 仅 `superadmin`，由角色体系硬放行 | 内置角色不授予该权限，普通账号直接访问管理页返回 403 |
+
+菜单分组为【帮助中心】，下设【咨询问答】（`help.faq.view`）与【FAQ维护】（`help.faq.manage`），按权限自动过滤；位置紧跟【站内聊天】。
+
+### 使用说明
+
+1. **提问**：【帮助中心 → 咨询问答】(`/help/`) 顶部输入问题后点【提问】，也可按 `Enter` 或 `Ctrl+Enter` 提交；输入法组字时按 `Enter` 不会误提交。答案卡片展示问题、分类、纯文本正文（保留换行）、相似度百分比与命中理由，下方列出相关推荐。
+2. **热门与分类**：左侧按排序权重列出热门问题 Top-8，并提供按分类浏览；点热门问题或分类徽章即可直达对应内容。
+3. **悬浮入口**：登录后任意页面右下角有圆形咨询按钮，点击展开轻量面板，内含提问框、热门 3 条与【打开帮助中心】链接；面板内提问展示 Top-1 摘要与相似度，点【查看完整解答】跳转完整卡片。未登录页面不显示该入口。
+4. **无命中兜底**：知识库没有收录时展示固定话术与热门问题，不会空白，也不会发起任何外部请求或生成答案。
+
+### FAQ 维护
+
+1. 超级管理员进入【帮助中心 → FAQ维护】(`/help/admin/faqs`)，可按分类与启用状态查询，列表按创建时间倒序分页。
+2. 点【新增】或行内【编辑】打开弹窗表单，维护问题、答案、分类、关键词、排序权重和启用状态；问题不能重复，同一问题已存在时会给出提示。停用条目不进入检索与热门列表。
+3. 单条删除与勾选后的【批量删除】走同一套软删除处理：页面立即隐藏，数据库保留，操作写入操作日志；批量删除逐条执行并汇总“成功 N 条 / 失败 M 条”。
+4. 误删条目到【系统管理 → 回收站】(`/system/recycle`) 按“FAQ条目”类型查找并恢复；恢复后管理列表与帮助中心检索同时生效。
+
+### 种子脚本
+
+首次部署并迁移完成后执行一次：
+
+```bash
+venv\Scripts\python.exe scripts\seed_faq.py
+```
+
+脚本按问题判重：已存在的条目直接跳过，**不会覆盖管理员后续编辑过的答案、分类或权重**；重复执行不产生重复数据。时间字段由模型默认值提供，无需手工填写。示例账号执行 `scripts/seed.py` 后已具备帮助中心访问权限，FAQ 维护权限只给超级管理员。
+
 ## 技术栈
 
 - Flask 2.2+ 应用工厂 + Flask-SQLAlchemy + Flask-Login + Flask-WTF + Flask-Migrate
@@ -82,7 +121,8 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 
 - **合规结论**：全部依赖为 MIT / BSD / Apache / CC0 / ZPL 等宽松协议，**明确允许商用闭源与接单交付**，无 GPL/AGPL/LGPL 传染性协议、无 GLM/大模型组件。完整审计清单见 `docs/COMPLIANCE.md`。
 - **前端**：Bootstrap 5.3.0 + Bootstrap Icons（MIT / SIL OFL），本地放在 `app/static/vendor/`，无 CDN 外链、无数据外传。
-- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 586 passed。
+- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 614 passed。
+- **帮助中心合规口径**：FAQ 检索只用 Python 标准库（`unicodedata` / `re`），`requirements.txt`、`app/static/vendor/` 与 `docs/COMPLIANCE.md` 全部零变更；无外网请求、无大模型或向量库调用，内网离线可用。
 - **维护约定**：新增依赖只允许宽松协议，禁止 GPL/AGPL/SSPL 及大模型 SDK；改动依赖或前端 vendor 时必须同步更新 `docs/COMPLIANCE.md` 与本段。
 - **代码注释规范**：注释只描述"是什么/为什么"，不写开发阶段编号（`P0/P1/P2/P3`）、架构章节号或验收项编号；不保留纯装饰性分隔线，业务约束并入对应函数/类的 docstring；数据库字段的 `comment=` 文本是入库数据，按正常业务描述维护。已对全量源码做统一清理。
 
@@ -184,8 +224,11 @@ venv\Scripts\python.exe scripts\ensure_database.py
 venv\Scripts\python.exe -m flask db upgrade
 venv\Scripts\python.exe -m flask db current
 
-# 写入种子数据（幂等）
+# 写入基础种子数据（幂等）
 venv\Scripts\python.exe scripts\seed.py
+
+# 首次部署再写入帮助中心 FAQ 种子（幂等，不覆盖管理员编辑；重复执行可跳过）
+venv\Scripts\python.exe scripts\seed_faq.py
 
 # 启动服务（Waitress，与双击 run_system.bat 一致）
 venv\Scripts\python.exe start_server.py
@@ -294,7 +337,7 @@ DATABASE_URL=mysql+pymysql://root:123@127.0.0.1:3306/FactoryManagementSystem?cha
 
 ### 4. 数据库迁移
 
-迁移脚本已全部入库，仓库中是**一条线性迁移链**，当前 head 为 `9c0d1e2f3a4b`。日常部署只需 `upgrade`，**不要重复执行 `flask db migrate` 生成新脚本**。
+迁移脚本已全部入库，仓库中是**一条线性迁移链**，当前 head 为 `a2b3c4d5e6f7`。日常部署只需 `upgrade`，**不要重复执行 `flask db migrate` 生成新脚本**。
 
 已激活虚拟环境时：
 
@@ -340,7 +383,8 @@ venv\Scripts\python.exe -m flask db history
   → 6a7b8c9d0e1f  采购订单明细单位快照
   → 7a8b9c0d1e2f  销售订单明细单位快照
   → 8b9c0d1e2f3  发货明细产品口径发货数
-  → 9c0d1e2f3a4b  用户头像字段（head）
+  → 9c0d1e2f3a4b  用户头像字段
+  → a2b3c4d5e6f7  FAQ 条目表 faq_items（head）
 ```
 
 回滚（仅排障时使用，先备份数据库）：
@@ -372,7 +416,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 586 项，约 3 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 614 项，约 3 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -404,12 +448,12 @@ venv\Scripts\python.exe scripts\smoke_test.py
 ```
 app/
   __init__.py        # 应用工厂：蓝图注册、上下文注入、错误页
-  models/            # SQLAlchemy 模型（含 user/rbac/org/attendance/production/material/warehouse/partner/unit/file/chat/system 等）
+  models/            # SQLAlchemy 模型（含 user/rbac/org/attendance/production/material/warehouse/partner/unit/file/chat/system/help 等）
   forms/             # Flask-WTF 表单
-  routes/            # 蓝图（auth/main/hr/rbac/attendance/production/material/warehouse/files/chat/system/data_import/sales/purchase/cost/payroll/quality/stockops）
-  services/          # 业务事务（库存/考勤/聊天/日志/通知/导出/CSV-Excel 导入/批量删除注册服务）
+  routes/            # 蓝图（auth/main/hr/rbac/attendance/production/material/warehouse/files/chat/system/data_import/sales/purchase/cost/payroll/quality/stockops/help）
+  services/          # 业务事务（库存/考勤/聊天/日志/通知/导出/CSV-Excel 导入/批量删除注册服务/FAQ 本地检索）
   utils/             # 权限与菜单注册表/时间工具/数据权限范围/头像 URL 口径/统一分页与排序
-  templates/         # Jinja2 模板（全部继承 base.html）
+  templates/         # Jinja2 模板（全部继承 base.html，含 help/ 帮助中心模板）
 data/avatars/       # 用户头像文件（uuid+扩展名，默认目录，可由 AVATAR_FOLDER 覆盖）
 部署命令.txt        # 手工部署命令清单（Windows + Linux 两套，按顺序复制执行）
 deploy_env.bat      # Windows 双击部署：venv/依赖/.env/建库/迁移/种子，不启动服务
@@ -420,8 +464,9 @@ run_system.sh       # Linux/macOS 运行并尝试打开浏览器
 start.sh            # Linux/macOS 一键：先部署再运行
 start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
-scripts/seed.py      # 种子数据（幂等）
-migrations/          # 单一线性 Alembic 迁移链，head=9c0d1e2f3a4b
-tests/               # pytest 套件（当前 586 项，含看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 14 项、树形样式验证 4 项、弹窗录入验证 24 项、批量删除验证 10 项、分页基础设施 8 项、全站分页接入 8 项）
+scripts/seed.py      # 基础种子数据（幂等）
+scripts/seed_faq.py  # 帮助中心 FAQ 种子数据（按问题幂等，不覆盖编辑）
+migrations/          # 单一线性 Alembic 迁移链，head=a2b3c4d5e6f7
+tests/               # pytest 套件（当前 614 项，含看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 14 项、树形样式验证 4 项、弹窗录入验证 24 项、批量删除验证 10 项、分页基础设施 8 项、全站分页接入 8 项、FAQ/帮助中心验证 28 项（检索单测 12 + Web 集成 16））
 docs/                # PRD / 架构设计 / 类图与时序图
 ```

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from '_macros.html' import render_pagination, empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
+{% block title %}FAQ维护 - 工厂管理系统{% endblock %}
+{% block head %}
+<style>
+    .help-admin-page .factory-pagination { justify-content: center; flex-wrap: wrap; gap: .5rem; }
+</style>
+{% endblock %}
+{% block content %}
+{% set category_value = category | default(request.args.get('category', '')) %}
+{% set active_value = is_active | default(request.args.get('is_active', '')) %}
+{% set pager = pagination | default(items | default(faqs | default(None))) %}
+{% set rows = pager.items if pager else [] %}
+{% set editing = edit_item | default(edit_faq | default(None)) %}
+{% set is_new = show_new | default(false) %}
+{% set category_options = categories | default([]) %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-question-circle"></i> FAQ维护</h4>
+    <a class="btn btn-primary" href="{{ url_for('help.admin_list', new='faq') }}"><i class="bi bi-plus-lg"></i> 新增FAQ</a>
+</div>
+
+<div class="card shadow-sm help-admin-page">
+    <div class="card-body">
+        <form class="row g-2 mb-3" method="GET" action="{{ url_for('help.admin_list') }}">
+            <div class="col-md-3">
+                <select class="form-select" name="category" aria-label="分类">
+                    <option value="">全部分类</option>
+                    {% for cat in category_options %}
+                        <option value="{{ cat }}" {% if category_value == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="is_active" aria-label="启用状态">
+                    <option value="">全部状态</option>
+                    <option value="1" {% if active_value == '1' %}selected{% endif %}>启用</option>
+                    <option value="0" {% if active_value == '0' %}selected{% endif %}>停用</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-primary" type="submit">查询</button>
+            </div>
+            <div class="col-auto">
+                <a class="btn btn-outline-secondary" href="{{ url_for('help.admin_list') }}">重置</a>
+            </div>
+        </form>
+
+        {{ bulk_form_start('help_faq', label='批量删除FAQ',
+                           return_to=url_for('help.admin_list', category=category_value, is_active=active_value)) }}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>{{ bulk_check_all() }}</th>
+                    <th>问题</th>
+                    <th>分类</th>
+                    <th>权重</th>
+                    <th>启用状态</th>
+                    <th>创建时间</th>
+                    <th class="text-end">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for faq in rows %}
+                    <tr class="{% if not faq.is_active %}text-muted{% endif %}">
+                        <td>{{ bulk_checkbox(faq.id, faq.question) }}</td>
+                        <td class="fw-semibold">{{ faq.question }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ faq.category | default('通用') }}</span></td>
+                        <td>{{ faq.sort_weight }}</td>
+                        <td>{% if faq.is_active %}<span class="badge bg-success">启用</span>{% else %}<span class="badge bg-secondary">停用</span>{% endif %}</td>
+                        <td class="text-nowrap small">{{ faq.created_at | fmt_dt }}</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="{{ url_for('help.admin_list', edit_id=faq.id, category=category_value, is_active=active_value) }}">编辑</a>
+                            <button class="btn btn-sm btn-outline-warning" type="submit"
+                                    form="bulkForm-help_faq"
+                                    formaction="{{ url_for('help.admin_toggle', faq_id=faq.id) }}">{{ '启用' if not faq.is_active else '停用' }}</button>
+                            {{ bulk_row_delete('help_faq',
+                               url_for('help.admin_delete', faq_id=faq.id),
+                               '确认删除FAQ「%s」？可在回收站恢复。' % faq.question,
+                               label='删除') }}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7">{{ empty_state('暂无FAQ条目', '可点击右上角「新增FAQ」录入第一条解答。') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ bulk_form_end() }}
+        {{ render_pagination(pager, 'help.admin_list') if pager else '' }}
+    </div>
+</div>
+
+<div class="modal fade" id="faqModal" tabindex="-1" aria-labelledby="faqModalLabel" aria-hidden="true"
+     data-form-modal="faq" data-edit-param="edit_id" {% if is_new %}data-show-new="1"{% endif %}>
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="faqModalLabel">{{ '编辑FAQ' if editing else '新增FAQ' }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <form method="POST"
+                  action="{{ url_for('help.admin_edit', faq_id=editing.id) if editing else url_for('help.admin_new') }}">
+                <div class="modal-body">
+                    {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-12">
+                            {{ form.question.label(class="form-label") }}
+                            {{ form.question(class="form-control", placeholder="如 怎么打卡？") }}
+                            {% for err in form.question.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            {{ form.answer.label(class="form-label") }}
+                            {{ form.answer(class="form-control", rows=6, placeholder="纯文本录入，保留原有换行") }}
+                            {% for err in form.answer.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.category.label(class="form-label") }}
+                            {{ form.category(class="form-control", list="faqCategories", placeholder="如 考勤") }}
+                            <datalist id="faqCategories">
+                                {% for cat in category_options %}<option value="{{ cat }}"></option>{% endfor %}
+                            </datalist>
+                            {% for err in form.category.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.keywords.label(class="form-label") }}
+                            {{ form.keywords(class="form-control", placeholder="如 打卡、考勤、迟到") }}
+                            {% for err in form.keywords.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-4">
+                            {{ form.sort_weight.label(class="form-label") }}
+                            {{ form.sort_weight(class="form-control", type="number", min=0, max=100) }}
+                            {% for err in form.sort_weight.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-8 d-flex align-items-center">
+                            <div class="form-check">
+                                {{ form.is_active(class="form-check-input") }}
+                                {{ form.is_active.label(class="form-check-label") }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-text mt-2">排序权重用于热门问题排序与同分先后，不影响匹配相似度；停用条目不对用户展示。</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

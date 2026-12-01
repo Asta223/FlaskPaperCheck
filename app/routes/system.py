@@ -8,6 +8,7 @@ from app.models.attendance import AttendanceRecord
 from app.models.chat import ChatMessage
 from app.models.cost import CostRecord
 from app.models.file import FactoryFile, FileCategory
+from app.models.help import FaqItem
 from app.models.leave import LeaveRequest
 from app.models.material import Material, MaterialCategory
 from app.models.org import Department
@@ -76,6 +77,8 @@ def _describe(obj, type_key: str) -> str:
                           obj.leave_type)
     if type_key == 'chat_message':
         return '%s→%s：%s' % (obj.sender_id, obj.receiver_id, (obj.content or '')[:24])
+    if type_key == 'help_faq':
+        return obj.question
     if type_key == 'process':
         return '%s %s' % (obj.code, obj.name)
     if type_key == 'product':
@@ -120,6 +123,7 @@ RECYCLE_REGISTRY = {
     'attendance_record': (AttendanceRecord, '打卡记录', 'attendance', 'attendance_record', ()),
     'leave_request': (LeaveRequest, '请假申请', 'attendance', 'leave_request', ()),
     'chat_message': (ChatMessage, '聊天消息', 'chat', 'chat_message', ()),
+    'help_faq': (FaqItem, 'FAQ条目', 'help', 'help_faq', ('question',)),
 }
 
 

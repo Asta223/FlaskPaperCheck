@@ -1,0 +1,21 @@
+{# 单条解答卡片：问题、分类徽章、纯文本正文（保留换行）、相似度与命中理由。 #}
+{% set fm = faq.matched | default({}) %}
+{% set reasons = [] %}
+{% if fm.question %}{% set _ = reasons.append('问题「%s」' % (fm.question | join('、'))) %}{% endif %}
+{% if fm.keywords %}{% set _ = reasons.append('关键词「%s」' % (fm.keywords | join('、'))) %}{% endif %}
+{% if fm.answer %}{% set _ = reasons.append('答案「%s」' % (fm.answer | join('、'))) %}{% endif %}
+<div class="card shadow-sm help-faq-card {{ card_class | default('') }}">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <h5 class="mb-0 fw-bold help-faq-title">{{ faq.question }}</h5>
+            <span class="badge bg-primary-subtle text-primary">{{ faq.category | default('通用') }}</span>
+            {% if faq.score is defined %}
+                <span class="badge bg-light text-dark border">相似度 {{ ((faq.score * 100) | round) | int }}%</span>
+            {% endif %}
+        </div>
+        <div class="help-faq-answer" style="white-space: pre-wrap;">{{ faq.answer }}</div>
+        {% if reasons %}
+            <div class="text-muted small mt-3">命中：{{ reasons | join('、') }}</div>
+        {% endif %}
+    </div>
+</div>

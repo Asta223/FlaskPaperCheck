@@ -85,6 +85,10 @@ PERMISSION_REGISTRY = {
         'system.import': '数据导入',
         'system.recycle': '回收站管理',
     },
+    '帮助中心': {
+        'help.faq.view': '帮助中心访问',
+        'help.faq.manage': 'FAQ知识库维护',
+    },
 }
 
 # 全部权限码集合（由注册表推导，避免两处维护）

@@ -15,7 +15,8 @@ def _endpoint_available(endpoint: str) -> bool:
 # 排序口径（业务流转顺序）：
 #   工作台 → 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）
 #   → 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）
-#   → 组织人事 → 考勤 → 薪资 → 文件资料 → 系统管理。站内聊天紧随工作台之后（常用入口前置）。
+#   → 组织人事 → 考勤 → 薪资 → 文件资料 → 帮助中心（咨询问答/FAQ维护）→ 系统管理。
+# 站内聊天紧随工作台之后（常用入口前置），帮助中心紧随站内聊天之后。
 # 每组内部同样按「基础档案 → 业务单据 → 查询统计」排列，新增菜单请按此口径插入。
 MENU_REGISTRY = [
     {
@@ -29,6 +30,14 @@ MENU_REGISTRY = [
         'icon': 'bi-chat-dots',
         'endpoint': 'chat.index',
         'permission': None,
+    },
+    {
+        'name': '帮助中心',
+        'icon': 'bi-question-circle',
+        'children': [
+            {'name': '咨询问答', 'endpoint': 'help.index', 'permission': 'help.faq.view'},
+            {'name': 'FAQ维护', 'endpoint': 'help.admin_list', 'permission': 'help.faq.manage'},
+        ],
     },
     {
         'name': '销售管理',

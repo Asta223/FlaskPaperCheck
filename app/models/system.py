@@ -34,6 +34,7 @@ class OperationLog(db.Model):
         'warehouse': '物料仓库',
         'files': '文件管理',
         'chat': '站内聊天',
+        'help': '帮助中心',
         'rbac': '角色权限',
         'system': '系统管理',
     }

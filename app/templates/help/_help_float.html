@@ -1,0 +1,217 @@
+{# 全站悬浮咨询入口：仅由 base.html 已登录分支 include。 #}
+<div id="helpFloatWrap" class="help-float-wrap">
+    <style>
+        .help-float-wrap [hidden] { display: none !important; }
+        .help-float-btn {
+            position: fixed; right: 24px; bottom: 24px; z-index: 1030;
+            width: 56px; height: 56px; border-radius: 50%; border: 0;
+            display: flex; align-items: center; justify-content: center;
+            background: #0d6efd; color: #fff; font-size: 1.6rem;
+            box-shadow: 0 6px 18px rgba(13, 110, 253, .35); cursor: pointer;
+        }
+        .help-float-btn:hover { background: #0b5ed7; }
+        .help-float-panel {
+            position: fixed; right: 24px; bottom: 92px; z-index: 1030;
+            width: 320px; max-width: calc(100vw - 32px);
+            background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, .18); padding: 14px;
+        }
+        .help-float-panel .help-float-title { font-size: .95rem; font-weight: 600; }
+        .help-float-answer { white-space: pre-wrap; word-break: break-word; max-height: 130px; overflow-y: auto; }
+        .help-float-hot { border-top: 1px solid #f0f0f0; margin-top: 10px; padding-top: 8px; }
+        @media (max-width: 576px) {
+            .help-float-btn { width: 48px; height: 48px; right: 16px; bottom: 16px; font-size: 1.35rem; }
+            .help-float-panel { right: 16px; bottom: 72px; width: calc(100vw - 32px); }
+        }
+    </style>
+
+    <button type="button" id="helpFloatBtn" class="help-float-btn" aria-label="打开咨询面板"
+            aria-expanded="false" aria-controls="helpFloatPanel" title="咨询问答">
+        <i class="bi bi-question-circle"></i>
+    </button>
+
+    <div id="helpFloatPanel" class="help-float-panel" hidden>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="help-float-title"><i class="bi bi-question-circle text-primary"></i> 咨询问答</span>
+            <button type="button" class="btn-close" id="helpFloatClose" aria-label="关闭"></button>
+        </div>
+        <div class="input-group input-group-sm">
+            <input type="text" id="helpFloatInput" class="form-control" placeholder="输入你的问题" aria-label="输入你的问题">
+            <button type="button" id="helpFloatAsk" class="btn btn-primary px-3">提问</button>
+        </div>
+        <div id="helpFloatResult" class="mt-2" aria-live="polite"></div>
+        <div class="help-float-hot">
+            <div class="small text-muted mb-1">热门问题</div>
+            <div id="helpFloatHot"></div>
+        </div>
+        <div class="mt-3 pt-2 border-top text-end">
+            <a class="small text-decoration-none" href="{{ url_for('help.index') }}">打开帮助中心 <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+</div>
+
+{% macro help_float_scripts() %}
+<script>
+(function () {
+    var wrap = document.getElementById('helpFloatWrap');
+    var btn = document.getElementById('helpFloatBtn');
+    var panel = document.getElementById('helpFloatPanel');
+    var closeBtn = document.getElementById('helpFloatClose');
+    var input = document.getElementById('helpFloatInput');
+    var askBtn = document.getElementById('helpFloatAsk');
+    var resultBox = document.getElementById('helpFloatResult');
+    var hotBox = document.getElementById('helpFloatHot');
+    if (!wrap || !btn || !panel || !closeBtn || !input || !askBtn || !resultBox || !hotBox) { return; }
+
+    var centerUrl = {{ url_for('help.index') | tojson }};
+    var askUrl = {{ url_for('help.api_ask') | tojson }};
+    var hotUrl = {{ url_for('help.api_hot') | tojson }};
+    var fallback = {{ fallback_text | default(fallback | default('抱歉，知识库暂未收录该问题。建议：①换一种说法或输入关键词（如「迟到」「领料」）；②联系管理员补充；③前往对应业务模块查看。')) | tojson }};
+    var hotLoaded = false;
+
+    function clearBox(box) {
+        while (box.firstChild) { box.removeChild(box.firstChild); }
+    }
+
+    function makeLink(href, text, className) {
+        var a = document.createElement('a');
+        a.href = href;
+        a.textContent = text;
+        if (className) { a.className = className; }
+        return a;
+    }
+
+    function renderHot(items) {
+        clearBox(hotBox);
+        if (!items || !items.length) {
+            var empty = document.createElement('div');
+            empty.className = 'small text-muted';
+            empty.textContent = '暂无热门问题';
+            hotBox.appendChild(empty);
+            return;
+        }
+        items.slice(0, 3).forEach(function (item, index) {
+            var question = (item && item.question) ? item.question : String(item || '');
+            var href = centerUrl + '?q=' + encodeURIComponent(question);
+            hotBox.appendChild(makeLink(href, (index + 1) + '. ' + question,
+                'd-block small text-decoration-none text-reset py-1'));
+        });
+    }
+
+    function loadHot() {
+        if (hotLoaded) { return; }
+        hotLoaded = true;
+        fetch(hotUrl)
+            .then(function (resp) { return resp.json(); })
+            .then(function (json) {
+                if (json && json.code === 0 && Array.isArray(json.data)) { renderHot(json.data); }
+            })
+            .catch(function () { hotLoaded = false; });
+    }
+
+    function setOpen(open) {
+        panel.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) { loadHot(); input.focus(); }
+    }
+
+    function formatMatched(matched) {
+        if (!matched) { return ''; }
+        var parts = [];
+        if (Array.isArray(matched.question) && matched.question.length) {
+            parts.push('问题「' + matched.question.join('、') + '」');
+        }
+        if (Array.isArray(matched.keywords) && matched.keywords.length) {
+            parts.push('关键词「' + matched.keywords.join('、') + '」');
+        }
+        if (Array.isArray(matched.answer) && matched.answer.length) {
+            parts.push('答案「' + matched.answer.join('、') + '」');
+        }
+        return parts.length ? ('命中：' + parts.join('、')) : '';
+    }
+
+    function renderResult(json) {
+        clearBox(resultBox);
+        var data = (json && json.code === 0) ? json.data : null;
+        if (!data) {
+            var tip = document.createElement('div');
+            tip.className = 'small text-muted';
+            tip.textContent = fallback;
+            resultBox.appendChild(tip);
+            return;
+        }
+        var item = data.top1 || {};
+        if (typeof item === 'string') { item = { question: item }; }
+        var question = item.question || data.question || (input.value || '').trim();
+        var answer = item.answer || '';
+        var score = (data.score !== undefined && data.score !== null) ? data.score : item.score;
+        var matchedText = formatMatched(data.matched || item.matched);
+
+        var head = document.createElement('div');
+        head.className = 'small fw-semibold mb-1';
+        head.textContent = question;
+        resultBox.appendChild(head);
+
+        if (score !== undefined && score !== null) {
+            var scoreEl = document.createElement('div');
+            scoreEl.className = 'small text-muted mb-1';
+            scoreEl.textContent = '相似度 ' + Math.round(Number(score) * 100) + '%';
+            resultBox.appendChild(scoreEl);
+        }
+        if (matchedText) {
+            var matchedEl = document.createElement('div');
+            matchedEl.className = 'small text-muted mb-1';
+            matchedEl.textContent = matchedText;
+            resultBox.appendChild(matchedEl);
+        }
+        if (answer) {
+            var answerEl = document.createElement('div');
+            answerEl.className = 'small help-float-answer mb-2';
+            answerEl.textContent = answer.length > 120 ? (answer.slice(0, 120) + '…') : answer;
+            resultBox.appendChild(answerEl);
+        }
+        resultBox.appendChild(makeLink(centerUrl + '?q=' + encodeURIComponent(question),
+            '查看完整解答', 'small text-primary text-decoration-none'));
+    }
+
+    function restoreAskButton() {
+        askBtn.disabled = false;
+        askBtn.textContent = '提问';
+    }
+
+    function ask() {
+        var q = (input.value || '').trim();
+        if (!q) { input.focus(); return; }
+        askBtn.disabled = true;
+        askBtn.textContent = '提问中…';
+        fetch(askUrl + '?q=' + encodeURIComponent(q))
+            .then(function (resp) { return resp.json(); })
+            .then(function (json) { renderResult(json); restoreAskButton(); })
+            .catch(function () {
+                clearBox(resultBox);
+                var tip = document.createElement('div');
+                tip.className = 'small text-danger';
+                tip.textContent = '提问失败，请稍后重试。';
+                resultBox.appendChild(tip);
+                restoreAskButton();
+            });
+    }
+
+    btn.addEventListener('click', function () { setOpen(panel.hidden); });
+    closeBtn.addEventListener('click', function () { setOpen(false); });
+    askBtn.addEventListener('click', ask);
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.ctrlKey && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            ask();
+        }
+    });
+    document.addEventListener('click', function (e) {
+        if (!panel.hidden && !wrap.contains(e.target)) { setOpen(false); }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !panel.hidden) { setOpen(false); }
+    });
+})();
+</script>
+{% endmacro %}

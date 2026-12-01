@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+{% from 'help/_help_float.html' import help_float_scripts %}
+{% set help_float_access = namespace(allowed=false) %}
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,9 +22,11 @@
                     {% set crumb.group = item.name %}
                     {% set crumb.page = sub.name %}
                 {% endif %}
+                {% if sub.endpoint == 'help.index' %}{% set help_float_access.allowed = true %}{% endif %}
             {% endfor %}
         {% elif request.endpoint == item.endpoint %}
             {% set crumb.page = item.name %}
+            {% if item.endpoint == 'help.index' %}{% set help_float_access.allowed = true %}{% endif %}
         {% endif %}
     {% endfor %}
     <!-- 顶部栏：与侧栏同色，左侧导航区连成一体 -->
@@ -95,6 +99,10 @@
                 </div>
             </div>
             <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+            {% if help_float_access.allowed %}
+            {% include 'help/_help_float.html' %}
+            {% endif %}
 
             <!-- 主内容区 -->
             <main class="col-md-10 ms-sm-auto content px-4 py-3">
@@ -428,6 +436,9 @@
     }
 })();
 </script>
+{% if current_user.is_authenticated and help_float_access.allowed %}
+{{ help_float_scripts() }}
+{% endif %}
 {% endblock %}
 </body>
 </html>

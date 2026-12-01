@@ -12,6 +12,7 @@ from app.models.warehouse import Inventory, StockDocument, Warehouse
 from app.models.file import FactoryFile, FileCategory, file_role_visibility, \
     file_department_visibility
 from app.models.chat import ChatMessage, ConversationRead
+from app.models.help import FaqItem
 from app.models.system import OperationLog, Notification, StockWarningState
 from app.models.leave import LeaveRequest
 from app.models.ledger import StockLedger
@@ -36,6 +37,7 @@ __all__ = [
     'Warehouse', 'Inventory', 'StockDocument',
     'FileCategory', 'FactoryFile', 'file_role_visibility', 'file_department_visibility',
     'ChatMessage', 'ConversationRead',
+    'FaqItem',
     'OperationLog', 'Notification', 'StockWarningState',
     'LeaveRequest', 'StockLedger',
     'SalesOrder', 'SalesOrderItem', 'DeliveryNote', 'DeliveryNoteItem',
