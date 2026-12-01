@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P3 文件在线预览：txt/csv/docx/xlsx 内容级预览、编码兼容、上限与越权边界。"""
+"""文件在线预览：txt/csv/docx/xlsx 内容级预览、编码兼容、上限与越权边界。"""
 import io
 
 from conftest import get_csrf, login

@@ -1,6 +1,6 @@
 """工作台首页：统计卡片 + 进行中工单简表 + 快捷入口。
 
-P1 增量：纳入待审批请假数、库存预警未读消息数；统计卡片按数据权限收窄。
+统计卡片纳入待审批请假数、库存预警未读消息数，并按数据权限收窄。
 """
 from flask import Blueprint, render_template
 from flask_login import current_user, login_required
@@ -48,7 +48,7 @@ def index():
                          .count())
     unread = chat_service.unread_count(current_user.id)
 
-    # P1-09 库存预警未读消息数
+    # 库存预警未读消息数
     warning_unread = 0
     try:
         from app.services.notification_service import unread_warning_count
@@ -56,7 +56,7 @@ def index():
     except Exception:
         pass
 
-    # P1-01 待审批请假数（主管可见：本部门 pending，数据权限收窄）
+    # 待审批请假数（主管可见：本部门 pending，数据权限收窄）
     pending_leaves = None
     if has_permission(current_user, 'attendance.leave.approve'):
         scope = visible_department_ids(current_user)
@@ -65,7 +65,7 @@ def index():
             q = q.filter(LeaveRequest.department_id.in_(scope or [-1]))
         pending_leaves = q.count()
 
-    # 库存预警数：仅有库存查看权限时展示（P0 保留）
+    # 库存预警数：仅有库存查看权限时展示
     warn_count = None
     if has_permission(current_user, 'warehouse.view'):
         warn_count = (Inventory.query

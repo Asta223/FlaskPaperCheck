@@ -10,8 +10,6 @@ from app import db
 from app.models import FactoryFile, Role, User, WorkOrder
 
 
-# ---------------- CSRF 保护 ----------------
-
 def test_post_without_csrf_rejected_clock(client):
     login(client, 'admin', 'admin123')
     resp = client.post('/attendance/clock', data={'action': 'in'})
@@ -34,8 +32,6 @@ def test_post_without_csrf_rejected_order_status(client):
     assert resp.status_code == 400
 
 
-# ---------------- 非整数查询参数（不应 500） ----------------
-
 @pytest.mark.parametrize('url', [
     '/production/orders?page=abc',
     '/production/orders?leader_id=abc&status=zzz',
@@ -52,8 +48,6 @@ def test_non_integer_params_no_500(client, url):
     resp = client.get(url)
     assert resp.status_code == 200, '%s → %s' % (url, resp.status_code)
 
-
-# ---------------- 不存在的资源 ID（404/优雅处理，不应 500） ----------------
 
 @pytest.mark.parametrize('url', [
     '/production/orders/99999',
@@ -83,8 +77,6 @@ def test_chat_page_nonexistent_peer_graceful(client):
     assert resp.status_code in (200, 302, 404)
     assert resp.status_code != 500
 
-
-# ---------------- IDOR：文件可见范围 ----------------
 
 def _upload_as_admin(client, visibility='roles', role_ids=None):
     # 上传表单在独立页面，token 从 /files/upload 取（/files/ 页 token 为裸文本无 name 属性）
@@ -141,8 +133,6 @@ def test_upload_disallowed_extension_rejected(client):
     assert resp.status_code == 200  # 表单校验失败重新渲染
     assert FactoryFile.query.filter(FactoryFile.original_filename == 'evil.exe').count() == 0
 
-
-# ---------------- 表单缺字段 / 超长输入 ----------------
 
 def test_order_new_missing_fields_no_500(client):
     login(client, 'producer1', '123456')
@@ -204,8 +194,6 @@ def test_warehouse_doc_new_missing_fields_no_500(client):
                        follow_redirects=True)
     assert resp.status_code == 200
 
-
-# ---------------- 停用账号无法登录后的数据保留 ----------------
 
 def test_toggle_employee_blocks_login_keeps_data(client):
     """离职停用后：无法登录，但历史数据（考勤记录等）保留。"""

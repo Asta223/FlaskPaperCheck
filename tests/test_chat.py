@@ -24,8 +24,6 @@ def _send(client, receiver_id, content):
                        follow_redirects=True)
 
 
-# ---------------- 基本收发 ----------------
-
 def test_send_message_persisted(client):
     login(client, 'admin', 'admin123')
     leader = _leader()
@@ -66,8 +64,6 @@ def test_send_empty_content_rejected(client):
     assert resp.status_code == 200
     assert ChatMessage.query.count() == 0
 
-
-# ---------------- 未读与已读 ----------------
 
 def test_unread_api_and_mark_read(client):
     """发送方 admin → 接收方 leader1：未读数、增量拉取、已读标记全链路。"""
@@ -135,8 +131,6 @@ def test_conversation_list_unread_counts(client):
     assert partner['unread'] == 1
 
 
-# ---------------- IDOR / 数据隔离 ----------------
-
 def test_cannot_fetch_others_conversation(client):
     """staff1 无法通过 API 拉取 admin 与 leader1 之间的消息。"""
     admin, leader = _admin(), _leader()
@@ -148,8 +142,6 @@ def test_cannot_fetch_others_conversation(client):
     assert data['code'] == 0
     assert data['data']['messages'] == []  # 只会返回 staff1↔admin 的消息
 
-
-# ---------------- 边界输入 ----------------
 
 def test_send_content_over_limit_no_500(client):
     """超过 1000 字限制：应被表单校验拒绝而非 500/落库。"""

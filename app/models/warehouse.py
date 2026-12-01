@@ -46,7 +46,7 @@ class Inventory(db.Model):
 
 
 class StockDocument(SoftDeleteMixin, db.Model):
-    """出入库单据（P0：单物料/单）。doc_type ∈ {'in','out'}。"""
+    """出入库单据（单物料/单）。doc_type ∈ {'in','out'}。"""
     __tablename__ = 'stock_documents'
 
     DOC_TYPE_LABELS = {'in': '入库', 'out': '出库'}

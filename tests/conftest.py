@@ -72,8 +72,6 @@ def client(app_ctx):
     return app_ctx.test_client()
 
 
-# ---------------- 通用辅助 ----------------
-
 def get_csrf(client, url):
     """从指定页面抓取 CSRF token（同一会话内 token 通用）。"""
     resp = client.get(url)

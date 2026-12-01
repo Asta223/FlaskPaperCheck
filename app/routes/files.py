@@ -47,7 +47,7 @@ def _ancestor_dept_ids():
 def _visible_files_query():
     """按可见范围过滤的文件查询（唯一出口）：all ∪ 自己上传 ∪ 角色命中 ∪ 部门命中（含子部门）。
 
-    files.manage / superadmin 可见全部；其余 maintains P0 三支 + P1 departments 第三支。
+    files.manage / superadmin 可见全部；其余用户按上述四类条件过滤。
     """
     query = FactoryFile.query.filter_by(is_active=True)
     if has_permission(current_user, 'files.manage') or current_user.has_role('superadmin'):
@@ -69,7 +69,7 @@ def _visible_files_query():
 
 
 def _descendant_category_ids(cat_id: int) -> list:
-    """分类及其所有子孙分类 id（分类树检索，A5 类比）。"""
+    """分类及其所有子孙分类 id（用于分类树检索）。"""
     ids = [cat_id]
     frontier = [cat_id]
     while frontier:

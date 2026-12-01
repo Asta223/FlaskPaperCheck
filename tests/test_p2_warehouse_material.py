@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P2-2 增量测试：仓库档案完整 CRUD、物料档案库位字段。
+"""增量测试：仓库档案完整 CRUD、物料档案库位字段。
 
 覆盖需求：
 1. 仓库档案增删查改可逆（停用/启用、严格条件下彻底删除、搜索）；
@@ -18,8 +18,6 @@ def _new_warehouse(name='测试新仓', location='3号厂房'):
     db.session.commit()
     return w
 
-
-# ---------------- 仓库档案 CRUD ----------------
 
 def test_warehouse_create_edit_toggle_delete(client):
     login(client, 'keeper1', '123456')
@@ -94,8 +92,6 @@ def test_warehouse_search(client):
     assert resp.status_code == 200
     assert '搜索关键词仓XYZ'.encode() in resp.data
 
-
-# ---------------- 物料库位 ----------------
 
 def test_material_create_with_storage_location(client):
     login(client, 'keeper1', '123456')

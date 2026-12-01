@@ -27,8 +27,6 @@ def _make_order(product='测试产品', status='pending', order_no=None):
     return order
 
 
-# ---------------- 创建与单号 ----------------
-
 def test_create_order_via_route(client):
     login(client, 'producer1', '123456')
     leader = User.query.filter_by(username='leader1').first()
@@ -67,8 +65,6 @@ def test_order_no_auto_increment(client):
     o2 = WorkOrder.query.filter_by(product_name='单号递增产品').first()
     assert o2 is not None and o2.order_no != o1.order_no
 
-
-# ---------------- 工单状态机 ----------------
 
 def test_invalid_transition_pending_to_completed_rejected(client):
     order = _make_order(status='pending')
@@ -129,8 +125,6 @@ def test_invalid_status_value_rejected(client):
     assert WorkOrder.query.get(order.id).status == 'pending'
 
 
-# ---------------- 工序状态机 ----------------
-
 def _make_step(order, name='下料', seq=1, status='pending'):
     step = WorkOrderStep(work_order_id=order.id, name=name, seq=seq, status=status)
     db.session.add(step)
@@ -189,8 +183,6 @@ def test_step_delete_only_pending(client):
                 data={'csrf_token': token}, follow_redirects=True)
     assert WorkOrderStep.query.get(todo.id).is_deleted is True
 
-
-# ---------------- 看板 ----------------
 
 def test_board_groups_by_status(client):
     _make_order('WO20250109001', status='pending')

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""QA 独立验证：P1-13/14 聊天未读位点与 before_id 历史分页（含 P0 is_read 兼容）。"""
+"""聊天未读位点与 before_id 历史分页（含 is_read 兼容）。"""
 from conftest import login
 
 from app import db
@@ -23,7 +23,7 @@ def _send(sender_id, receiver_id, content):
 
 
 class TestQAUnreadSite:
-    """P1-14：未读按消息 id 位点精确计数，is_read 兼容 P0。"""
+    """未读按消息 id 位点精确计数，is_read 保持兼容。"""
 
     def test_unread_after_partial_read_with_interleaved_ids(self, client):
         """已读位点之后的新消息必须计未读：id 有间隔时不能拿条数当位点。"""
@@ -75,7 +75,7 @@ class TestQAUnreadSite:
 
 
 class TestQAHistoryPagination:
-    """P1-13：before_id 应返回紧邻上一页（最新 limit 条），与 after_id 互斥。"""
+    """before_id 应返回紧邻上一页（最新 limit 条），与 after_id 互斥。"""
 
     def test_before_id_returns_immediately_preceding_page(self, client):
         """35 条消息按 before_id=36、limit=10 取上一页 → 应为 id 26..35 升序。"""
@@ -113,7 +113,7 @@ class TestQAHistoryPagination:
         assert 'QA别的会话' not in contents
 
     def test_p0_after_id_semantics_preserved(self, app_ctx):
-        """P0 红线：默认 pair_messages 升序，after_id 增量语义不变。"""
+        """默认 pair_messages 升序，after_id 增量语义不变。"""
         admin, leader = _admin(), _leader()
         m1 = _send(admin.id, leader.id, 'QA-P0-1')
         m2 = _send(admin.id, leader.id, 'QA-P0-2')

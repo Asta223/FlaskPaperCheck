@@ -104,7 +104,7 @@ class QualityRecordForm(FlaskForm):
 
 
 def fill_department_choices(form) -> None:
-    """运行时填充：归属部门下拉（P1-04）。"""
+    """运行时填充：归属部门下拉。"""
     from app.models.org import Department
     depts = Department.query.filter_by(is_active=True).order_by(Department.sort_order).all()
     form.related_department_id.choices = [ZERO_CHOICE] + [(d.id, d.name) for d in depts]
@@ -244,7 +244,7 @@ class StepLaborForm(FlaskForm):
 
 
 class IssueForm(FlaskForm):
-    """工单领料表单（P1-05）：物料/仓库/数量。"""
+    """工单领料表单：物料/仓库/数量。"""
     warehouse_id = SelectField('仓库', coerce=int,
                                validators=[DataRequired(message='请选择仓库')])
     material_id = SelectField('物料', coerce=int,

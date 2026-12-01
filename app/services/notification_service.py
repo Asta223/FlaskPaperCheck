@@ -1,6 +1,6 @@
-"""站内通知服务（P1-09）：库存预警推送（去重 + 失败隔离）+ 未读聚合 + 标记已读。
+"""站内通知服务：库存预警推送（去重 + 失败隔离）+ 未读聚合 + 标记已读。
 
-去重（A4）：同一 (仓库, 物料) 在低位期间只推一次；回升后复位可再推。
+去重：同一 (仓库, 物料) 在低位期间只推一次；回升后复位可再推。
 并发兜底：StockWarningState 的 UNIQUE(warehouse_id, material_id) + IntegrityError 处理。
 失败隔离：push_stock_warning 内部捕获所有异常并记日志，绝不向上抛出影响库存主流程。
 """
@@ -14,7 +14,7 @@ from app.utils.time_utils import now
 
 
 def _keeper_user_ids() -> list:
-    """所有 keeper 角色用户 id（A9：默认推给全体仓管员）。"""
+    """所有 keeper 角色用户 id（默认推给全体仓管员）。"""
     from app.models.rbac import Role, role_permissions
     from app.models.user import user_roles
     rows = (db.session.query(User.id)

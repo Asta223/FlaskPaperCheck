@@ -52,8 +52,6 @@ def _render_taking_form(form, taking, rows, error=''):
                            unit_map={m.id: m.unit for m in materials})
 
 
-# ---------------- 盘点单 ----------------
-
 @bp.route('/takings')
 @login_required
 @permission_required('warehouse.view')
@@ -179,8 +177,6 @@ def taking_delete(taking_id):
     flash(message, 'success' if ok else 'danger')
     return redirect(url_for('stockops.taking_list'))
 
-
-# ---------------- 调拨单 ----------------
 
 @bp.route('/transfers')
 @login_required

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P2-3 删除测试（已改为软删除）：所有用户可新增数据支持删除并在回收站恢复。
+"""删除测试（已改为软删除）：所有用户可新增数据支持删除并在回收站恢复。
 
 覆盖设计约束：
 - 无引用的错误数据可删除（页面隐藏、数据库保留），回收站可恢复；
@@ -49,8 +49,6 @@ def _warehouse(name='测试仓库'):
     db.session.commit()
     return w
 
-
-# ---------------- 组织人事 / 权限 ----------------
 
 def test_employee_hard_delete_without_refs(client):
     """新建的错误员工账号无业务引用 → 可彻底删除。"""
@@ -122,8 +120,6 @@ def test_role_hard_delete_builtin_and_custom(client):
     assert db.session.get(Role, custom.id).is_deleted is True
 
 
-# ---------------- 生产 ----------------
-
 def test_process_hard_delete_referenced_rejected(client):
     """被工单步骤引用的工序拒绝硬删；未引用的可删。"""
     login(client, 'admin', 'admin123')
@@ -168,8 +164,6 @@ def test_order_hard_delete_with_step_rejected(client):
     assert r2.status_code == 302
     assert db.session.get(WorkOrder, empty.id).is_deleted is True
 
-
-# ---------------- 物料 / 仓库 ----------------
 
 def test_material_and_category_hard_delete(client):
     """无引用物料/分类可硬删；有库存的物料拒绝。"""
@@ -235,8 +229,6 @@ def test_document_delete_rejected_when_stock_consumed(client):
     inv = Inventory.query.filter_by(warehouse_id=w.id, material_id=m.id).first()
     assert inv.quantity == 0
 
-
-# ---------------- 文件 / 考勤 / 请假 / 聊天 ----------------
 
 def test_file_and_category_hard_delete(client):
     """文件记录可软删（磁盘文件保留）；有文件引用的分类拒绝删除。"""

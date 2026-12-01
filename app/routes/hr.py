@@ -1,6 +1,6 @@
 """人员与部门管理路由：员工 CRUD + 离职停用；部门树 CRUD + 负责人。
 
-P1 数据权限（部门主管只看本部门）预留统一查询出口 base_employee_query()。
+员工列表统一走 base_employee_query()，按部门收窄（部门主管只看本部门）。
 """
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -24,12 +24,10 @@ bp = Blueprint('hr', __name__, url_prefix='/hr')
 
 
 def base_employee_query():
-    """员工列表统一查询出口（P1 数据权限只改此处）。"""
+    """员工列表统一查询出口，注入部门数据权限。"""
     from app.utils.data_scope import apply_dept_scope
     return apply_dept_scope(User.query, User.department_id, current_user)
 
-
-# ---------------- 员工管理 ----------------
 
 @bp.route('/employees')
 @login_required
@@ -61,7 +59,7 @@ def employee_list():
 @login_required
 @permission_required('system.export')
 def employee_export_csv():
-    """导出当前筛选员工 CSV（P1-16）：复用 base_employee_query + 数据权限，无密码哈希。"""
+    """导出当前筛选员工 CSV：复用 base_employee_query + 数据权限，无密码哈希。"""
     from app.services.csv_specs import EMPLOYEE_HEADERS
     from app.services.export_service import export_csv as _export_csv, guard_export_or_redirect
     from app.services.log_service import log_operation
@@ -234,8 +232,6 @@ def employee_delete(user_id):
     flash(message, 'success' if ok else 'danger')
     return redirect(url_for('hr.employee_list'))
 
-
-# ---------------- 部门管理 ----------------
 
 @bp.route('/departments')
 @login_required

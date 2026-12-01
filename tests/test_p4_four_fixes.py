@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P4 增量测试：回收站硬删除、工序表单 action、工序占用锁、进行中工序禁删。"""
+"""增量测试：回收站硬删除、工序表单 action、工序占用锁、进行中工序禁删。"""
 from conftest import get_csrf, login
 
 from app import db
@@ -23,8 +23,6 @@ def _order(order_no, status='pending'):
     db.session.commit()
     return o
 
-
-# ---------------- 回收站硬删除 ----------------
 
 def test_recycle_purge_physically_deletes_and_logs(client):
     """管理员回收站彻底删除：数据库物理移除 + purge 操作日志。"""
@@ -78,8 +76,6 @@ def test_recycle_purge_requires_permission(client):
     assert resp.status_code == 403
 
 
-# ---------------- 工序表单 ----------------
-
 def test_process_form_posts_to_correct_route(client):
     """新增/编辑表单的 action 指向各自 POST 路由，不再 405。"""
     login(client, 'producer1', '123456')
@@ -106,8 +102,6 @@ def test_process_form_posts_to_correct_route(client):
     assert resp2.status_code == 200
     assert '编辑成功'.encode() in resp2.data
 
-
-# ---------------- 工序占用锁 ----------------
 
 def test_process_locked_by_unfinished_order(client):
     """未完结工单引用的工序禁止编辑、停用、删除；完结后解锁。"""
@@ -143,8 +137,6 @@ def test_process_locked_by_unfinished_order(client):
     }, follow_redirects=True)
     assert '完结后可改'.encode() in resp2.data
 
-
-# ---------------- 进行中工单工序禁删 ----------------
 
 def test_in_progress_order_steps_cannot_delete(client):
     """进行中工单的工序（即使待开始）也不允许删除。"""

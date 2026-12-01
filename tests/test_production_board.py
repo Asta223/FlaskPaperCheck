@@ -108,8 +108,6 @@ def test_board_long_remark_truncated_with_full_title(client):
     assert '…' in html, '卡片上应显示截断省略号'
 
 
-# ---------------- 右侧饼图（独立验证：渲染 / 占比 / 空态 / 边界 / 同源）----------------
-
 _LEGEND_RE = re.compile(
     r'board-pie-dot--(\w+)".*?'
     r'board-pie-legend-label">([^<]+)</span>.*?'

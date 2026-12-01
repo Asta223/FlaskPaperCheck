@@ -26,8 +26,6 @@ PERMISSION_PROTECTED = [
 ]
 
 
-# ---------------- 未登录 ----------------
-
 def test_unauthenticated_redirect_to_login(client):
     resp = client.get('/')
     assert resp.status_code == 302
@@ -40,8 +38,6 @@ def test_unauthenticated_all_protected_redirect(client):
         assert resp.status_code == 302, url
         assert '/auth/login' in resp.headers['Location'], url
 
-
-# ---------------- 无权限 403 ----------------
 
 def test_staff_no_permission_403(client):
     """staff1（打卡/查考勤/看文件）访问人事、RBAC、生产、物料、仓库等路由应 403。"""
@@ -67,16 +63,12 @@ def test_post_route_permission_403(client):
     assert WorkOrder.query.get(order.id).status == 'pending'
 
 
-# ---------------- superadmin 放行 ----------------
-
 def test_superadmin_bypass_all(client):
     login(client, 'admin', 'admin123')
     for url, _perm in PERMISSION_PROTECTED:
         resp = client.get(url)
         assert resp.status_code == 200, 'superadmin 应放行: %s (got %s)' % (url, resp.status_code)
 
-
-# ---------------- 最小权限角色可达/不可达 ----------------
 
 def test_staff_allowed_routes_200(client):
     login(client, 'staff1', '123456')
@@ -103,8 +95,6 @@ def test_leader_scope(client):
     assert client.get('/warehouse/docs').status_code == 403
     assert client.get('/rbac/roles').status_code == 403
 
-
-# ---------------- 菜单按权限过滤 ----------------
 
 def _menu_names(user):
     from app.utils.menu import get_current_menu
@@ -159,8 +149,6 @@ def test_context_menu_empty_for_anonymous(client):
     resp = client.get('/auth/login')
     assert resp.status_code == 200
 
-
-# ---------------- 权限查询健壮性 ----------------
 
 def test_user_without_role_has_no_permissions(client):
     """无任何角色的用户：非免权限路由全部 403。"""

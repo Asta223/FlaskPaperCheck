@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P1-04 部门数据权限测试：leader 本部门+子部门、superadmin 全量、篡改参数静默收窄。"""
+"""部门数据权限测试：leader 本部门+子部门、superadmin 全量、篡改参数静默收窄。"""
 from conftest import login
 
 from app import db
@@ -20,7 +20,7 @@ def _staff():
 
 
 def test_visible_dept_ids_leader_includes_children(app_ctx):
-    """leader 可见部门 = 本部门 + 全部子孙（A5）。"""
+    """leader 可见部门 = 本部门 + 全部子孙。"""
     leader = _leader()
     prod = Department.query.filter_by(name='生产部').first()
     child = Department(name='装配二车间', parent_id=prod.id, sort_order=1)
@@ -38,7 +38,7 @@ def test_visible_dept_ids_superadmin_none(app_ctx):
 
 
 def test_visible_dept_ids_staff_none(app_ctx):
-    """普通员工（非 leader）返回 None（维持 P0，不因缺 view_all 而越权）。"""
+    """普通员工（非 leader）返回 None，不因缺 view_all 而越权。"""
     with app_ctx.test_request_context('/'):
         assert visible_department_ids(_staff()) is None
 

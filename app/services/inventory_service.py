@@ -3,11 +3,8 @@
 出库前 with_for_update() 行锁校验余量（MySQL InnoDB 生效；SQLite 单写者天然串行），
 不足则抛 InsufficientStockError 并整体回滚。
 
-P1 增量（零回归约束）：
-- 事务内同 commit 追加 StockLedger 流水（库存/单据/流水三者原子）；
-- commit 成功后触发库存预警推送（try/except 隔离，失败不回滚单据）；
-- 领料场景可经 work_order_log 参数在同事务内追加工单 OperationLog（三步原子）。
-  以上均为新增可选参数/内部行为，P0 既有调用签名与返回值语义完全不变。
+事务内同 commit 追加 StockLedger 流水（库存/单据/流水三者原子）；commit 成功后触发
+库存预警推送（失败隔离，不回滚单据）；领料场景可经 work_order_log 参数同事务追加工单日志。
 """
 from app import db
 from app.models.ledger import StockLedger
@@ -143,7 +140,7 @@ def apply_stock_document(doc_type: str, warehouse_id: int, material_id: int, qua
 
     Args:
         work_order_log: 可选，领料场景的同事务工单日志配置
-            {'order_id': int, 'summary': str, 'operator_id': int}。P0 调用方无需传。
+            {'order_id': int, 'summary': str, 'operator_id': int}。
     """
     if doc_type not in ('in', 'out'):
         raise InventoryServiceError('单据类型非法')
@@ -210,7 +207,7 @@ def apply_stock_document(doc_type: str, warehouse_id: int, material_id: int, qua
         db.session.add(doc)
         db.session.flush()  # 取 doc.id，流水用 doc.doc_no（无需 id，但确保单据先落库顺序）
 
-        # P1-15：出入库单据留痕（与业务同事务，失败操作不会走到此处）
+        # 出入库单据留痕（与业务同事务，失败操作不会走到此处）
         from app.services.log_service import log_operation
         log_operation(
             module='warehouse', action='create', target_type='stock_document',
@@ -225,7 +222,7 @@ def apply_stock_document(doc_type: str, warehouse_id: int, material_id: int, qua
             operator_id=created_by,
         )
 
-        # P1-07：同事务生成不可变流水（含变动前后余额）
+        # 同事务生成不可变流水（含变动前后余额）
         ledger = StockLedger(
             doc_no=doc.doc_no,
             doc_type=doc_type,

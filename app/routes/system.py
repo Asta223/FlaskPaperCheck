@@ -1,4 +1,4 @@
-"""系统通用路由（第 11 蓝图）：操作日志、回收站、批量删除统一入口。"""
+"""系统通用路由：操作日志、回收站、批量删除统一入口。"""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import select

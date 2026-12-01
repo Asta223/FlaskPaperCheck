@@ -1,6 +1,6 @@
 """薪资服务：按考勤/请假数据 + 薪资档案生成月度薪资单（计算口径集中在此）。
 
-口径（docs/ARCHITECTURE-P3.md）：
+口径：
 - 应出勤日 workdays = 当月周一~周五天数（time_utils.workdays_in_month，无节假日表）；
 - 出勤天数 attendance_days = 当月有未删除打卡记录的工作日数（去重 work_date）；
 - 请假天数 leave_days = 当月已批准请假（LeaveRequest.status='approved'）的 days 之和；

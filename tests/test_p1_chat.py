@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P1 聊天测试：ConversationRead 位点精确未读、before_id 历史分页、与 after_id 共存。"""
+"""聊天测试：ConversationRead 位点精确未读、before_id 历史分页、与 after_id 共存。"""
 from conftest import get_csrf, login
 
 from app import db
@@ -19,8 +19,6 @@ def _send(admin_id, leader_id, content):
     db.session.add(ChatMessage(sender_id=admin_id, receiver_id=leader_id, content=content))
     db.session.commit()
 
-
-# ---------------- P1-14 未读位点精确计数 ----------------
 
 def test_unread_by_message_count_not_conversation(client):
     """离线收到 N 条 → 角标精确 N（按条数，非会话数）。"""
@@ -47,7 +45,7 @@ def test_mark_read_upserts_site(client):
     site = ConversationRead.query.filter_by(user_id=leader.id, peer_id=admin.id).first()
     assert site is not None and site.last_read_message_id > 0
     assert chat_service.unread_count(leader.id) == 0
-    # is_read 语义保留兼容 P0
+    # is_read 语义保留兼容
     assert ChatMessage.query.filter_by(receiver_id=leader.id, is_read=False).count() == 0
 
 
@@ -74,8 +72,6 @@ def test_multi_peer_unread_grouped(client):
     um = chat_service.unread_by_peer(leader.id)
     assert um.get(admin.id) == 1 and um.get(staff.id) == 1
 
-
-# ---------------- P1-13 before_id 历史分页 ----------------
 
 def test_before_id_loads_earlier_page(app_ctx):
     """before_id 取更早一页（id 升序），不含等于/大于 before_id 的消息。"""
@@ -108,7 +104,7 @@ def test_before_id_api_and_has_more(client):
 
 
 def test_after_id_default_behavior_preserved(app_ctx):
-    """P0 红线：pair_messages 默认返回全部（升序），after_id 增量不变。"""
+    """pair_messages 默认返回全部（升序），after_id 增量不变。"""
     admin, leader = _admin(), _leader()
     _send(admin.id, leader.id, 'x1')
     _send(admin.id, leader.id, 'x2')
@@ -133,10 +129,8 @@ def test_before_id_not_mix_other_peer(client):
     assert 'from staff' not in contents
 
 
-# ---------------- QA Bug1 回归：位点 vs 条数 ----------------
-
 def test_unread_after_partial_read_with_interleaved_ids(client):
-    """QA-Bug1：id 被其他消息拉开时，未读必须按 id>site 计数而非条数-site。"""
+    """id 被其他消息拉开时，未读必须按 id>site 计数而非条数-site。"""
     admin, leader = _admin(), _leader()
     _send(admin.id, leader.id, 'm1')                    # id=1 admin→leader
     for i in range(5):                                  # id=2..6 leader→admin（拉开间隔）
@@ -151,10 +145,8 @@ def test_unread_after_partial_read_with_interleaved_ids(client):
     assert chat_service.unread_by_peer(leader.id).get(admin.id) == 1
 
 
-# ---------------- QA Bug2 回归：before_id 窗口侧 ----------------
-
 def test_before_id_returns_immediately_preceding_page(client):
-    """QA-Bug2：before_id=36&limit=10 应返回紧邻的 id=26..35，不跳页。"""
+    """before_id=36&limit=10 应返回紧邻的 id=26..35，不跳页。"""
     admin, leader = _admin(), _leader()
     for i in range(35):
         _send(admin.id, leader.id, 'm%d' % (i + 1))     # id=1..35

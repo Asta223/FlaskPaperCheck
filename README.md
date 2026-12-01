@@ -72,6 +72,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - **前端**：Bootstrap 5.3.0 + Bootstrap Icons（MIT / SIL OFL），本地放在 `app/static/vendor/`，无 CDN 外链、无数据外传。
 - **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 581 passed。
 - **维护约定**：新增依赖只允许宽松协议，禁止 GPL/AGPL/SSPL 及大模型 SDK；改动依赖或前端 vendor 时必须同步更新 `docs/COMPLIANCE.md` 与本段。
+- **代码注释规范**：注释只描述"是什么/为什么"，不写开发阶段编号（`P0/P1/P2/P3`）、架构章节号或验收项编号；不保留纯装饰性分隔线，业务约束并入对应函数/类的 docstring；数据库字段的 `comment=` 文本是入库数据，按正常业务描述维护。已对全量源码做统一清理。
 
 ## 部署与运行（Windows / Linux / macOS）
 

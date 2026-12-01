@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""QA 独立验证：P1-01/02/03 请假审批、迟到早退边界、月度统计。"""
+"""请假审批、迟到早退边界、月度统计。"""
 from datetime import date, datetime
 
 import pytest
@@ -35,11 +35,11 @@ def _make_leave(status='pending', start=None, end=None, applicant=None, departme
 
 
 class TestQALateEarlyBoundary:
-    """P1-02：宽限阈值 09:15 / 17:45 的精确边界与落库语义。"""
+    """宽限阈值 09:15 / 17:45 的精确边界与落库语义。"""
 
     @pytest.mark.parametrize('check_in,expected_late', [
         (datetime(2025, 1, 6, 9, 15), 0),
-        (datetime(2025, 1, 6, 9, 16), 16),  # 分钟数按超过 09:00 班次起点计（架构 §③）
+        (datetime(2025, 1, 6, 9, 16), 16),  # 分钟数按超过 09:00 班次起点计
         (datetime(2025, 1, 6, 9, 0), 0),
     ])
     def test_check_in_boundary(self, app_ctx, check_in, expected_late):
@@ -105,7 +105,7 @@ class TestQALateEarlyBoundary:
 
 
 class TestQALeaveApproval:
-    """P1-01：审批状态机终态、越权 403、审批字段与日志落库。"""
+    """审批状态机终态、越权 403、审批字段与日志落库。"""
 
     def test_illegal_state_transition_rejected(self, client):
         """终态不可二次审批；非法 decision 被拒；状态不被改写。"""

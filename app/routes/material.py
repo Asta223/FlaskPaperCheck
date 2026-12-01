@@ -15,8 +15,6 @@ from app.utils.permissions import permission_required
 bp = Blueprint('material', __name__, url_prefix='/material')
 
 
-# ---------------- 物料分类 ----------------
-
 @bp.route('/categories')
 @login_required
 @permission_required('material.manage')
@@ -98,8 +96,6 @@ def category_purge(cat_id):
     """兼容旧入口：与 /delete 同为软删除。"""
     return category_delete(cat_id)
 
-
-# ---------------- 物料档案 ----------------
 
 @bp.route('/list')
 @login_required

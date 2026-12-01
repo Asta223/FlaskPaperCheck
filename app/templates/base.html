@@ -213,7 +213,7 @@
             });
 
             // 分组标题主色竖条：当前展开分组高亮（视觉增强，不改语义）
-            // P0-9：Ctrl+K / '/' 快捷聚焦菜单查询（光标不在输入框时生效）
+            // Ctrl+K / '/' 快捷聚焦菜单查询（光标不在输入框时生效）
             document.addEventListener('keydown', function (e) {
                 var tag = (e.target.tagName || '').toLowerCase();
                 if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) { return; }
@@ -242,7 +242,7 @@
                 });
             }
 
-            // P0-3：移动端 offcanvas 关闭时清除抽屉态（遮罩由 Bootstrap 管理显隐）
+            // 移动端 offcanvas 关闭时清除抽屉态（遮罩由 Bootstrap 管理显隐）
             var offcanvas = document.getElementById('mobileSidebar');
             var backdrop = document.getElementById('sidebarBackdrop');
             if (offcanvas) {
@@ -289,7 +289,7 @@
             window.syncBulkForm(form);
         });
 
-        // P1-7：表单防重复提交（submit 事件在 confirm 通过之后触发；按钮置灰并改文案）
+        // 表单防重复提交（submit 事件在 confirm 通过之后触发；按钮置灰并改文案）
         document.addEventListener('submit', function (e) {
             var form = e.target;
             if (!form || form.tagName !== 'FORM') { return; }
@@ -317,7 +317,7 @@
                     if (json && json.code === 0) {
                         var badge = document.getElementById('chatBadge');
                         if (!badge) { return; }
-                        // P1 角标 = 聊天未读 + 库存预警未读（服务端聚合 total）
+                        // 角标 = 聊天未读 + 库存预警未读（服务端聚合 total）
                         var n = json.data.total != null ? json.data.total : (json.data.count || 0);
                         badge.textContent = n > 99 ? '99+' : String(n);
                         badge.classList.toggle('d-none', n === 0);

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P1 系统通用测试：权限点注册、角色矩阵、操作日志只读筛选、CSV 导出（BOM/白名单/上限/留痕）。"""
+"""系统通用测试：权限点注册、角色矩阵、操作日志只读筛选、CSV 导出（BOM/白名单/上限/留痕）。"""
 from conftest import get_csrf, login
 
 from app import db
@@ -15,8 +15,6 @@ NEW_PERMS = [
     'system.import',
 ]
 
-
-# ---------------- P1 权限点 + 菜单 ----------------
 
 def test_new_permissions_registered(client):
     """新增权限点在注册表唯一声明。"""
@@ -48,8 +46,6 @@ def test_menu_system_log_hidden_for_staff(client):
     resp = client.get('/')
     assert '操作日志'.encode() not in resp.data
 
-
-# ---------------- P1-15 操作日志 ----------------
 
 def test_login_writes_operation_log(client):
     """登录成功写一条 OperationLog(login)。"""
@@ -106,8 +102,6 @@ def test_operation_log_readonly_no_delete_route(client):
     assert resp.status_code in (404, 405)
 
 
-# ---------------- P1-16 CSV 导出 ----------------
-
 def test_employee_export_bom_and_no_password(client):
     """员工导出：UTF-8 BOM、无 password_hash、含手机邮箱原值、留痕。"""
     login(client, 'admin', 'admin123')
@@ -154,10 +148,8 @@ def test_export_row_limit(app_ctx):
     assert raised
 
 
-# ---------------- QA Bug5/6 回归：操作日志完整性 ----------------
-
 def test_employee_create_and_edit_are_logged(client):
-    """QA-Bug5：员工新建/编辑/停用均写 OperationLog(hr/employee)。"""
+    """员工新建/编辑/停用均写 OperationLog(hr/employee)。"""
     login(client, 'admin', 'admin123')
     token = get_csrf(client, '/hr/employees/new')
     resp = client.post('/hr/employees/new', data={
@@ -181,7 +173,7 @@ def test_employee_create_and_edit_are_logged(client):
 
 
 def test_stock_document_in_out_is_logged(client):
-    """QA-Bug6：普通出入库单据（非领料）也写 OperationLog(warehouse/stock_document)。"""
+    """普通出入库单据（非领料）也写 OperationLog(warehouse/stock_document)。"""
     from app.models import Material, Warehouse
     from app.services.inventory_service import apply_stock_document
 

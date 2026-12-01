@@ -1,4 +1,4 @@
-"""P1 库存流水模型：StockLedger（不可变审计流水）。"""
+"""库存流水模型：StockLedger（不可变审计流水）。"""
 from app import db
 from app.utils.time_utils import now
 

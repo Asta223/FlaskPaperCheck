@@ -12,7 +12,7 @@ file_role_visibility = db.Table(
     db.Column('role_id', db.Integer, db.ForeignKey('roles.id'), primary_key=True),
 )
 
-# 文件-部门 可见范围 多对多关联表（P1-10）
+# 文件-部门 可见范围 多对多关联表
 file_department_visibility = db.Table(
     'file_department_visibility',
     db.Column('file_id', db.Integer, db.ForeignKey('factory_files.id'), primary_key=True),

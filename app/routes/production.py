@@ -1,7 +1,4 @@
-"""生产进度路由：工单 CRUD、工序流转、进度看板、工单领料、工单操作日志。
-
-P1 数据权限：base_order_query() 单一出口注入部门过滤（related_department_id 为空回退负责人部门）。
-"""
+"""生产进度路由：工单 CRUD、工序流转、进度看板、工单领料、工单操作日志。"""
 from collections import defaultdict
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
@@ -125,11 +122,9 @@ def detail_redirect(order_id):
     return redirect(url_for('production.order_detail', order_id=order_id, tab=tab))
 
 
-# ---------------- 工序档案（P2：主数据统一维护，工单只能引用）----------------
-
 UNFINISHED_ORDER_STATUSES = ('pending', 'in_progress')
 
-# L1 计划结果提示（flash 与操作日志共用，避免两处文案分叉）
+# 计划结果提示（flash 与操作日志共用，避免两处文案分叉）
 PLAN_RESULT_MESSAGES = {
     'auto': '已按交期自动倒排',
     'manual': '已保存人工计划日期',
@@ -181,7 +176,7 @@ def _guard_process_locked(process, action, flash_message=True):
 @login_required
 @permission_required('production.view')
 def process_list():
-    """工序档案列表：新增/编辑同页表单（与物料分类一致的交互）。"""
+    """工序档案列表：统一维护主数据，工单只能引用；新增/编辑同页表单。"""
     edit_id = request.args.get('edit_id', type=int)
     process = db.session.get(Process, edit_id) if edit_id else None
     form = ProcessForm(obj=process) if process else ProcessForm()
@@ -261,9 +256,9 @@ def process_toggle(process_id):
 
 
 def base_order_query():
-    """工单列表统一查询出口（P1 数据权限只改此处）。
+    """工单列表统一查询出口。
 
-    department 口径（A5）：coalesce(related_department_id, 负责人部门) IN scope。
+    department 口径：coalesce(related_department_id, 负责人部门) IN scope。
     """
     query = WorkOrder.query
     scope = visible_department_ids(current_user)
@@ -343,8 +338,6 @@ def process_delete(process_id):
     return redirect(url_for('production.process_list'))
 
 
-# ---------------- 产品档案与 BOM（单层用料清单，工单/路线只引用不手输）----------------
-
 def _duplicate_product(code, name, exclude_id=None):
     """产品编号/名称唯一性只校验未删除记录（与工序/路线口径一致）。"""
     query = Product.query.filter((Product.code == code) | (Product.name == name))
@@ -382,7 +375,7 @@ def _save_bom_items(product):
 @login_required
 @permission_required('production.view')
 def product_list():
-    """产品档案列表 + 新增/编辑同页表单（含 BOM 用料明细）。"""
+    """产品档案列表 + 新增/编辑同页表单；BOM 为单层用料清单，工单与路线只引用不手输。"""
     edit_id = request.args.get('edit_id', type=int)
     product = db.session.get(Product, edit_id) if edit_id else None
     form = ProductForm(obj=product)
@@ -492,8 +485,6 @@ def product_delete(product_id):
     return redirect(url_for('production.product_list'))
 
 
-# ---------------- 客户档案（工单的下单方，名称写快照）----------------
-
 def _duplicate_partner(model, code, name, exclude_id=None):
     """客户/供应商编码或名称唯一性只校验未删除记录。"""
     query = model.query.filter((model.code == code) | (model.name == name))
@@ -506,7 +497,7 @@ def _duplicate_partner(model, code, name, exclude_id=None):
 @login_required
 @permission_required('production.view')
 def customer_list():
-    """客户档案列表 + 新增/编辑同页表单。"""
+    """客户档案列表 + 新增/编辑同页表单；客户名称在工单中写快照。"""
     edit_id = request.args.get('edit_id', type=int)
     customer = db.session.get(Customer, edit_id) if edit_id else None
     form = CustomerForm(obj=customer)
@@ -598,8 +589,6 @@ def customer_delete(customer_id):
     return redirect(url_for('production.customer_list'))
 
 
-# ---------------- 工艺路线（工序组：工单新建时可一键批量生成工序）----------------
-
 def _duplicate_route(code, name, exclude_id=None):
     """路线编码/名称唯一性只校验未删除记录（与工序口径一致）。"""
     query = ProcessRoute.query.filter(
@@ -639,7 +628,7 @@ def _save_route_items(route):
 @login_required
 @permission_required('production.view')
 def process_route_list():
-    """工艺路线列表 + 新增/编辑同页表单。"""
+    """工艺路线列表 + 新增/编辑同页表单；路线是工序组，新建工单时可一键生成工序。"""
     edit_id = request.args.get('edit_id', type=int)
     route = db.session.get(ProcessRoute, edit_id) if edit_id else None
     form = ProcessRouteForm(obj=route) if route else ProcessRouteForm()
@@ -761,13 +750,11 @@ def process_route_delete(route_id):
     return redirect(url_for('production.process_route_list'))
 
 
-# ---------------- 不良原因主数据（P2-6：工单质量记录只能引用）----------------
-
 @bp.route('/defect-reasons')
 @login_required
 @permission_required('production.view')
 def defect_reason_list():
-    """不良原因列表：新增/编辑同页表单（仅管理权限者可见表单）。"""
+    """不良原因主数据列表：工单质量记录只能引用；新增/编辑同页表单。"""
     edit_id = request.args.get('edit_id', type=int)
     reason = db.session.get(DefectReason, edit_id) if edit_id else None
     form = DefectReasonForm(obj=reason) if reason else DefectReasonForm()
@@ -893,7 +880,7 @@ def order_new():
                                    route_product_map=route_product_map)
         manual_start = form.plan_start_date.data
         manual_end = form.plan_end_date.data
-        # L1 覆盖判定：两个计划日期只要有一个非空即视为人工，此时两个都必须填
+        # 覆盖判定：两个计划日期只要有一个非空即视为人工，此时两个都必须填
         if (manual_start is None) != (manual_end is None):
             flash('人工指定计划日期时，计划开工日与计划完工日必须同时填写；'
                   '两个都留空则由系统按交期自动倒排', 'danger')
@@ -969,7 +956,7 @@ def order_edit(order_id):
     """编辑工单基础信息。"""
     order = db.get_or_404(WorkOrder, order_id)
     form = WorkOrderForm(obj=order)
-    # L1：自动工单的计划日期不回填表单，仅以只读占位提示展示当前值（架构 §5）
+    # 自动工单的计划日期不回填表单，仅以只读占位提示展示当前值
     if request.method == 'GET' and not order.plan_manual:
         form.plan_start_date.data = None
         form.plan_end_date.data = None
@@ -1078,7 +1065,7 @@ def order_detail(order_id):
                .filter_by(target_type='work_order', target_id=order.id)
                .order_by(OperationLog.created_at.desc(), OperationLog.id.desc())
                .limit(100).all())
-    # L1 计划展示：状态聚合 + 无法倒排时的可读提示
+    # 计划展示：状态聚合 + 无法倒排时的可读提示
     plan = plan_status(order)
     plan_hint = ''
     if not order.due_date:
@@ -1219,7 +1206,7 @@ def step_new(order_id):
             remark=form.remark.data or '',
         )
         db.session.add(step)
-        # L1 高危点：新建工单时还没有工序，工序变更后必须重算，否则计划日期永远为空
+        # 新建工单时还没有工序，工序变更后必须重算，否则计划日期永远为空
         db.session.flush()  # 先落库，确保 order.steps 关系包含刚添加的工序
         if not order.plan_manual:
             apply_plan(order)  # 人工覆盖的工单不改写计划日期
@@ -1378,8 +1365,6 @@ def step_delete(step_id):
     return detail_redirect(order_id)
 
 
-# ---------------- 工单领料（P1-05 / P2-03 余量显示 + 强校验）----------------
-
 @bp.route('/api/stock')
 @login_required
 @permission_required('production.issue')
@@ -1410,7 +1395,7 @@ def api_stock():
 @login_required
 @permission_required('production.issue')
 def order_issue(order_id):
-    """领料：复用库存事务（出库+流水+工单日志三步原子）。已完成/已验收工单禁止。"""
+    """领料：校验库存余量并强校验，复用库存事务（出库+流水+工单日志三步原子）；已完成/已验收工单禁止。"""
     order = db.get_or_404(WorkOrder, order_id)
     if order.status not in ('pending', 'in_progress'):
         flash('工单已%s，不能领料' % WorkOrder.STATUS_LABELS.get(order.status, order.status),
@@ -1423,7 +1408,7 @@ def order_issue(order_id):
         flash('领料表单校验失败', 'danger')
         return detail_redirect(order.id)
 
-    # P2-03 前置清晰提示：事务内仍有行锁强校验（防并发），此处只为给出可读反馈
+    # 前置提示：事务内仍有行锁强校验（防并发），此处只为给出可读反馈
     from app.models.material import Material
     from app.models.warehouse import Warehouse
     warehouse = db.session.get(Warehouse, form.warehouse_id.data)

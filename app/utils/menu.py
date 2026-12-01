@@ -1,6 +1,6 @@
 """左侧导航菜单注册表 + 按权限过滤。
 
-约定（架构文档共享知识 §3）：新增菜单项只改 MENU_REGISTRY，不改 base.html。
+约定：新增菜单项只改 MENU_REGISTRY，不改 base.html。
 """
 from flask import current_app
 
@@ -12,7 +12,7 @@ def _endpoint_available(endpoint: str) -> bool:
     return bool(endpoint) and endpoint in current_app.view_functions
 
 # 菜单结构：{'name','icon','endpoint','permission'} 或 {'name','icon','children':[...]}
-# 排序口径（业务流转顺序，2026-11-24 调整）：
+# 排序口径（业务流转顺序）：
 #   工作台 → 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）
 #   → 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）
 #   → 组织人事 → 考勤 → 薪资 → 文件资料 → 系统管理。站内聊天紧随工作台之后（常用入口前置）。

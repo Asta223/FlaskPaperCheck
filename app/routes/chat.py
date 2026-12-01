@@ -163,7 +163,7 @@ def api_messages():
                          'earliest_id': earliest_id, 'has_more': has_more},
                 'message': 'ok'}
 
-    # P0 默认分支：after_id 增量，保持原行为（limit 200 默认）
+    # 默认分支：按 after_id 增量返回新消息
     msgs = chat_service.pair_messages(current_user.id, peer_id, after_id=after_id)
     last_id = msgs[-1].id if msgs else after_id
     return {'code': 0,

@@ -255,7 +255,7 @@
             }).catch(function () { alert('删除失败，请重试'); });
         });
 
-        // P1-13：加载更早消息（before_id），追加到顶部并保持滚动位置
+        // 加载更早消息（before_id），追加到顶部并保持滚动位置
         var earliestId = parseInt(box.dataset.earliestId, 10) || 0;
         var hasMore = box.dataset.hasMore === '1';
         var loadBtn = document.getElementById('loadMoreBtn');

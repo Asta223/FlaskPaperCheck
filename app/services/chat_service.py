@@ -1,11 +1,6 @@
 """站内聊天服务：未读位点（ConversationRead）、会话列表、已读标记、分页消息。
 
-P0 兼容红线（不可破坏）：
-- pair_messages(user, peer, after_id, limit) 默认行为与返回不变（按 id 升序，limit 默认 200）；
-- mark_read 仍把 is_read 更新为 True，未读消息 is_read=False 语义保留；
-- 老数据用 is_read=True 的最大 id 初始化位点（迁移已完成，运行时缺省位点=0）。
-
-P1 增量：未读计数改用持久化位点按条数精确计算；pair_messages 增 before_id 加载更早页。
+未读计数基于持久化位点按条数精确计算；pair_messages 支持 before_id 加载更早页。
 """
 from sqlalchemy import func, or_
 
@@ -110,7 +105,7 @@ def unread_summary(user_id: int, limit: int = 20) -> dict:
             'last_message': (latest.get(peer_id, '') or '')[:50],
         })
 
-    # P1-09 顶部角标聚合：聊天未读 + 库存预警未读
+    # 顶部角标聚合：聊天未读 + 库存预警未读
     warning_unread = 0
     try:
         from app.services.notification_service import unread_warning_count
@@ -163,7 +158,7 @@ def conversation_list(user_id: int) -> list:
 
 
 def mark_read(user_id: int, peer_id: int) -> None:
-    """标记 peer→user 的消息为已读：写位点 + 保留 is_read 语义（兼容 P0）。"""
+    """标记 peer→user 的消息为已读：写位点 + 保留 is_read 语义。"""
     max_id = db.session.query(func.max(ChatMessage.id)).filter(
         ChatMessage.sender_id == peer_id, ChatMessage.receiver_id == user_id).scalar() or 0
     _set_site(user_id, peer_id, max_id)
@@ -174,9 +169,9 @@ def mark_read(user_id: int, peer_id: int) -> None:
 
 def pair_messages(user_id: int, peer_id: int, after_id: int = 0, limit: int = 200,
                   before_id: int = None) -> list:
-    """与某对方的双方消息（P0：id>after_id 升序；P1：before_id 加载更早页）。
+    """与某对方的双方消息（id>after_id 升序，before_id 加载更早页）。
 
-    - before_id 缺省：保持 P0 行为（id>after_id，升序，limit 默认 200）。
+    - before_id 缺省：id>after_id，升序，limit 默认 200。
     - before_id 提供：取 id<before_id 的最近 limit 条（先倒序取再反转），返回升序，
       供前端追加到顶部。与 after_id 互斥（before_id 优先）。
     """

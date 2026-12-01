@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""QA 独立验证：P1-05/06/07/08/09 库存流水、领料原子性、关联与预警。"""
+"""库存流水、领料原子性、关联与预警。"""
 from conftest import get_csrf, login
 
 from app import db
@@ -19,7 +19,7 @@ def _keeper():
 
 
 class TestQAStockLedger:
-    """P1-07：流水前后余额、不可变、失败零落库。"""
+    """流水前后余额、不可变、失败零落库。"""
 
     def test_ledger_balances_and_no_mutating_routes(self, client):
         wh, mat = _wh_mat()
@@ -71,7 +71,7 @@ class TestQAStockLedger:
 
 
 class TestQAIssueLink:
-    """P1-05/06/08：领料三步原子 + 工单/单据双向可查。"""
+    """领料三步原子 + 工单/单据双向可查。"""
 
     def test_issue_is_atomic_and_bidirectionally_queryable(self, client):
         wh, mat = _wh_mat()
@@ -119,7 +119,7 @@ class TestQAIssueLink:
 
 
 class TestQAStockWarning:
-    """P1-09：去重状态机、失败隔离、角标聚合。"""
+    """去重状态机、失败隔离、角标聚合。"""
 
     def test_low_high_low_cycle_via_real_documents(self, app_ctx):
         wh, mat = _wh_mat()

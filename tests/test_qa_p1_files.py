@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""QA 独立验证：P1-10/11/12 文件部门可见（含子部门）、检索、预览鉴权。"""
+"""文件部门可见（含子部门）、检索、预览鉴权。"""
 import os
 from datetime import timedelta
 
@@ -53,7 +53,7 @@ def _make_file(name, visibility='all', depts=None, roles=None, category_id=None,
 
 
 class TestQAFileDepartmentVisibility:
-    """P1-10：部门可见含子部门，列表与下载鉴权必须一致。"""
+    """部门可见含子部门，列表与下载鉴权必须一致。"""
 
     def test_child_dept_user_sees_parent_authorized_file_in_list(self, client):
         """授权父部门的文件：子部门用户应可在列表看到并下载。"""
@@ -94,7 +94,7 @@ class TestQAFileDepartmentVisibility:
         assert client.get('/files/%d/preview_file' % rec.id).status_code == 403
 
     def test_legacy_all_and_roles_still_work(self, client):
-        """P0 兼容：all 全员可见；roles 命中角色可见、未命中不可见。"""
+        """all 全员可见；roles 命中角色可见、未命中不可见。"""
         from app.models.rbac import Role
         staff_role = Role.query.filter_by(code='staff').first()
         keeper_role = Role.query.filter_by(code='keeper').first()
@@ -111,7 +111,7 @@ class TestQAFileDepartmentVisibility:
 
 
 class TestQAFileSearchPreview:
-    """P1-11/12：检索受可见性约束、分类递归、分页、内联预览。"""
+    """检索受可见性约束、分类递归、分页、内联预览。"""
 
     def test_keyword_and_category_filter_scoped_and_paginated(self, client):
         """关键词+分类树组合过滤，越权文件不入结果，分页正确。"""

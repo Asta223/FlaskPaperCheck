@@ -1,6 +1,6 @@
 """统一时间工具：全项目一律通过 now() 取当前时间。
 
-约定（架构文档共享知识 §4）：所有时间字段统一存本地时间
+约定：所有时间字段统一存本地时间
 （Asia/Shanghai，naive datetime），禁止散落 datetime.now()/utcnow()。
 展示用 Jinja 过滤器 fmt_dt / fmt_date（在应用工厂中注册）。
 """
@@ -54,15 +54,14 @@ def month_range(year: int, month: int):
 
 
 def workdays_in_month(year: int, month: int) -> list:
-    """该月全部工作日（P0 简化：周一~周五，无节假日表）。"""
+    """该月全部工作日（简化：周一~周五，无节假日表）。"""
     first, _ = month_range(year, month)
     days_in_month = calendar.monthrange(year, month)[1]
     days = [date(year, month, d) for d in range(1, days_in_month + 1)]
     return [d for d in days if d.weekday() < 5]
 
 
-# ---------------- L1 轻量排产：工作日工具（纯函数，无 app context）----------------
-# 口径（架构 §3.3）：仅周一~周五为工作日，不引入节假日/调休；
+# 口径：仅周一~周五为工作日，不引入节假日/调休；
 # 全部只依赖 date/timedelta，便于直接单测。
 
 def is_workday(d: date) -> bool:

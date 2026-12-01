@@ -1,10 +1,6 @@
 """考勤统计服务：迟到/早退判定落库、请假豁免、月度与部门汇总聚合。
 
-P0 基线：周一~周五为工作日（无节假日表）；缺卡=应出勤工作日无打卡记录。
-P1 增量：
-- evaluate_record()：打卡落库那一刻判定迟到/早退（读 config 阈值），历史不回溯；
-- 请假豁免：统计时按「已批准请假区间覆盖工作日」排除缺卡/迟到早退判定，不改写原始打卡；
-- department_summary()：部门（含子部门）成员月度汇总，数据权限在路由层收窄。
+工作日为周一~周五（无节假日表）；缺卡=应出勤工作日无打卡记录。
 """
 from datetime import date, datetime, time, timedelta
 
@@ -46,7 +42,7 @@ def is_workday(day) -> bool:
 def evaluate_record(record: AttendanceRecord) -> AttendanceRecord:
     """在打卡写入时判定迟到/早退并落库（不 commit，由调用方随业务提交）。
 
-    规则（A2）：工作日签到晚于 09:15 → late_minutes>0；签退早于 17:45 → early_leave_minutes>0；
+    规则：工作日签到晚于 09:15 → late_minutes>0；签退早于 17:45 → early_leave_minutes>0；
     非工作日不判。day_status 用逗号分隔短码（可组合 late,early）。
     """
     late_minutes = 0
@@ -102,7 +98,7 @@ def approved_leave_dates(user_id: int, year: int, month: int) -> set:
 
 
 def monthly_stats(user, year: int, month: int) -> dict:
-    """某用户某月统计（保留 P0 返回键，新增 P1 计数键）。
+    """某用户某月统计。
 
     返回额外键：
     - late_days / early_days：迟到/早退次数（按分钟字段计数，排除已批准请假日）；
@@ -151,7 +147,7 @@ def monthly_stats(user, year: int, month: int) -> dict:
                 early_days += 1
         elif record is None:
             absent_days += 1
-        # 有记录但缺签退：仍算出勤（P0 从简）
+        # 有记录但缺签退：仍算出勤
 
     return {
         'user': user,

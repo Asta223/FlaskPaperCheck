@@ -1,10 +1,10 @@
-"""P1 系统通用模型：OperationLog（统一日志）、Notification（站内消息）、StockWarningState（预警去重）。"""
+"""系统通用模型：OperationLog（统一日志）、Notification（站内消息）、StockWarningState（预警去重）。"""
 from app import db
 from app.utils.time_utils import now
 
 
 class OperationLog(db.Model):
-    """统一操作日志：一表双用（全局日志 P1-15 + 工单日志 P1-06）。
+    """统一操作日志：一表双用（全局日志 + 工单日志）。
 
     target_type/target_id 为多态描述（无 FK），覆盖工单/员工/单据/请假等目标。
     日志只读：全项目仅 log_service.log_operation() 追加，无编辑/删除路由。
@@ -98,7 +98,7 @@ class Notification(db.Model):
 class StockWarningState(db.Model):
     """库存预警去重状态：UNIQUE(warehouse_id, material_id)。
 
-    低位只推一次；回升复位 is_low=False 后再次跌破可再推（A4）。
+    低位只推一次；回升复位 is_low=False 后再次跌破可再推。
     """
     __tablename__ = 'stock_warning_states'
     __table_args__ = (

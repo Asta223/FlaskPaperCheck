@@ -28,8 +28,6 @@ from app.utils.time_utils import today
 bp = Blueprint('warehouse', __name__, url_prefix='/warehouse')
 
 
-# ---------------- 供应商档案（入库单的送货方）----------------
-
 def _duplicate_supplier(code, name, exclude_id=None):
     query = Supplier.query.filter((Supplier.code == code) | (Supplier.name == name))
     if exclude_id:
@@ -41,6 +39,7 @@ def _duplicate_supplier(code, name, exclude_id=None):
 @login_required
 @permission_required('warehouse.view')
 def supplier_list():
+    """供应商档案：入库单的送货方，名称在单据中写快照。"""
     edit_id = request.args.get('edit_id', type=int)
     supplier = db.session.get(Supplier, edit_id) if edit_id else None
     form = SupplierForm(obj=supplier)
@@ -130,8 +129,6 @@ def supplier_delete(supplier_id):
     flash(message, 'success' if ok else 'danger')
     return redirect(url_for('warehouse.supplier_list'))
 
-
-# ---------------- 计量单位档案与换算 ----------------
 
 def _duplicate_unit(code, name, exclude_id=None):
     query = Unit.query.filter((Unit.code == code) | (Unit.name == name))
@@ -376,8 +373,6 @@ def unit_conversion_delete(conv_id):
     return redirect(url_for('warehouse.unit_list'))
 
 
-# ---------------- 仓库档案 ----------------
-
 @bp.route('/warehouses')
 @login_required
 @permission_required('warehouse.manage')
@@ -495,8 +490,6 @@ def warehouse_delete(warehouse_id):
     return redirect(url_for('warehouse.warehouse_list'))
 
 
-# ---------------- 出入库单据 ----------------
-
 @bp.route('/api/units')
 @login_required
 @permission_required('warehouse.manage')
@@ -597,8 +590,6 @@ def doc_delete(doc_id):
     return redirect(url_for('warehouse.doc_list'))
 
 
-# ---------------- 库存查询 ----------------
-
 @bp.route('/inventory')
 @login_required
 @permission_required('warehouse.view')
@@ -641,8 +632,6 @@ def set_threshold(inv_id):
     return redirect(url_for('warehouse.inventory'))
 
 
-# ---------------- 库存流水（P1-07）----------------
-
 @bp.route('/ledger')
 @login_required
 @permission_required('warehouse.ledger.view')
@@ -678,8 +667,6 @@ def ledger():
                            .order_by(Warehouse.id).all(),
                            type_labels=StockLedger.DOC_TYPE_LABELS)
 
-
-# ---------------- CSV 导出（P1-16）----------------
 
 @bp.route('/inventory/export.csv')
 @login_required
@@ -727,8 +714,6 @@ def export_inventory_csv():
     db.session.commit()
     return _export_csv(INVENTORY_HEADERS, rows, 'inventory')
 
-
-# ---------------- 预警消息已读（P1-09）----------------
 
 @bp.route('/notifications/<int:notif_id>/read', methods=['POST'])
 @login_required

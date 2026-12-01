@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P1 考勤测试：迟到/早退判定落库、请假申请审批状态机、请假豁免、部门汇总数据权限。"""
+"""考勤测试：迟到/早退判定落库、请假申请审批状态机、请假豁免、部门汇总数据权限。"""
 from datetime import date, datetime, time
 
 from conftest import get_csrf, login
@@ -20,8 +20,6 @@ def _leader():
 def _admin():
     return User.query.filter_by(username='admin').first()
 
-
-# ---------------- P1-02 迟到/早退判定落库 ----------------
 
 def test_evaluate_late_and_early_codes(app_ctx):
     """09:20 签到记迟到20分钟；17:30 签退记早退30分钟；day_status 组合短码。"""
@@ -79,8 +77,6 @@ def test_clock_persists_late_minutes(client):
     stored = AttendanceRecord.query.filter_by(user_id=staff.id, work_date=date(2025, 1, 6)).first()
     assert stored.late_minutes == 25 and stored.day_status == 'late'
 
-
-# ---------------- P1-01 请假申请与审批 ----------------
 
 def _post_leave(client, start, end, ltype='事假'):
     token = get_csrf(client, '/attendance/leave/new')
@@ -171,8 +167,6 @@ def test_approved_leave_exempt_from_absent_and_late(app_ctx):
     assert stats['absent_days'] == 18
     assert stats['leave_days'] == 5
 
-
-# ---------------- P1-03 部门汇总数据权限 ----------------
 
 def test_monthly_dept_summary_scoped(client):
     """主管篡改 dept_id 到非管辖部门 → 静默收窄为空，不 500、不越权。"""

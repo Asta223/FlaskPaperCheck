@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""QA 独立验证：P1-04 部门数据权限隔离（不复用工程师用例）。
+"""部门数据权限隔离。
 
 覆盖：递归子部门、篡改 dept_id/user_id 静默收窄、superadmin 全量、
 工单归属 coalesce(related_department_id, 负责人部门)、跨部门审批 403。

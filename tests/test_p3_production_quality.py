@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P3 生产工单优化：计划态锁定工序执行、质量记录、不良原因主数据。"""
+"""生产工单优化：计划态锁定工序执行、质量记录、不良原因主数据。"""
 from conftest import get_csrf, login
 
 from app import db
@@ -38,8 +38,6 @@ def _csrf_detail(client, order):
         return get_csrf(client, '/production/orders/%d' % order.id)
     return get_csrf(client, '/production/orders/new')
 
-
-# ---------------- 状态守卫 ----------------
 
 def test_pending_order_blocks_step_execution(client):
     """待开始是计划态：工序流转/工时修正在页面隐藏、直接 POST 也被拒。"""
@@ -104,8 +102,6 @@ def test_finished_order_blocks_step_execution(client):
         assert db.session.get(WorkOrderStep, step.id).status == 'pending'
 
 
-# ---------------- 质量记录 ----------------
-
 def test_quality_record_calculates_rates_and_validates(client):
     """良率/不良率由服务端计算；不良品必须有主数据原因；数量必须自洽。"""
     order = _order('in_progress')
@@ -167,8 +163,6 @@ def test_quality_record_only_for_active_orders(client):
         db.session.expire_all()
         assert db.session.get(WorkOrder, order.id).output_qty == 0
 
-
-# ---------------- 不良原因主数据 ----------------
 
 def test_defect_reason_crud_toggle_soft_delete_and_restore(client):
     """主数据可增删改查/启停；被引用时拒绝删除；软删后可从回收站恢复。"""

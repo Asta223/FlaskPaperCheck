@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P1 文件测试：部门可见（含子部门）、检索受可见约束、图片/PDF 内联预览、越权 403。"""
+"""文件测试：部门可见（含子部门）、检索受可见约束、图片/PDF 内联预览、越权 403。"""
 import io
 
 from conftest import get_csrf, login
@@ -27,8 +27,6 @@ def _upload(client, filename, visibility, depts=None, roles=None, ext='.txt'):
     assert resp.status_code == 200
     return FactoryFile.query.filter_by(original_filename=filename + ext).first()
 
-
-# ---------------- P1-10 部门可见 ----------------
 
 def test_department_visibility_allows_and_denies(client):
     """指定生产部可见：staff1（生产部）可下载；keeper1（仓储部）403。"""
@@ -86,8 +84,6 @@ def test_departments_not_in_list(client):
     assert 'secret_prod'.encode() not in resp.data
 
 
-# ---------------- P1-11 检索 ----------------
-
 def test_keyword_search_only_visible(client):
     """关键词检索：仅返回可见且名称命中的文件。"""
     login(client, 'admin', 'admin123')
@@ -102,8 +98,6 @@ def test_keyword_search_only_visible(client):
     resp2 = client.get('/files/?keyword=机密')
     assert '机密图纸'.encode() not in resp2.data
 
-
-# ---------------- P1-12 预览 ----------------
 
 def test_preview_image_inline(client):
     """图片预览页 200 且内联文件流 Content-Disposition 为 inline。"""
@@ -148,10 +142,8 @@ def test_preview_forbidden_403(client):
     assert resp.status_code == 403
 
 
-# ---------------- QA Bug3 回归：列表与 can_view 口径一致 ----------------
-
 def test_child_dept_user_sees_parent_authorized_file_in_list(client):
-    """QA-Bug3A：文件授权父部门，子部门用户列表可见且可下载（含子部门）。"""
+    """文件授权父部门，子部门用户列表可见且可下载（含子部门）。"""
     prod = _dept('生产部')
     child = Department(name='装配三车间', parent_id=prod.id, sort_order=2)
     db.session.add(child)
@@ -168,7 +160,7 @@ def test_child_dept_user_sees_parent_authorized_file_in_list(client):
 
 
 def test_parent_dept_user_does_not_see_child_authorized_file(client):
-    """QA-Bug3B：文件授权子部门，父部门用户列表不可见且下载 403（不向上扩散）。"""
+    """文件授权子部门，父部门用户列表不可见且下载 403（不向上扩散）。"""
     prod = _dept('生产部')
     child = Department(name='质检班组', parent_id=prod.id, sort_order=3)
     db.session.add(child)
@@ -183,7 +175,7 @@ def test_parent_dept_user_does_not_see_child_authorized_file(client):
 
 
 def test_category_new_form_submits_csrf_token(client):
-    """回归：新增分类弹窗必须渲染隐藏 csrf_token 字段，否则提交报 400。"""
+    """新增分类弹窗必须渲染隐藏 csrf_token 字段，否则提交报 400。"""
     login(client, 'admin', 'admin123')
     page = client.get('/files/')
     assert page.status_code == 200

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P2 增量测试：工序主数据、工单工序下拉引用、消耗工时、领料余量校验。
+"""增量测试：工序主数据、工单工序下拉引用、消耗工时、领料余量校验。
 
 覆盖需求：
 1. 工序档案独立维护（新建/唯一性/停用/权限），工单只能下拉引用已维护工序；
@@ -31,8 +31,6 @@ def _order():
     db.session.commit()
     return o
 
-
-# ---------------- 工序档案 ----------------
 
 def test_process_list_shows_seeded_processes(client):
     login(client, 'producer1', '123456')
@@ -85,8 +83,6 @@ def test_process_manage_permission_required(client):
     assert Process.query.filter_by(code='OP97').first() is None
 
 
-# ---------------- 工单工序下拉引用 ----------------
-
 def test_step_form_uses_process_dropdown(client):
     login(client, 'producer1', '123456')
     o = _order()
@@ -133,12 +129,10 @@ def test_step_new_rejects_disabled_process(client):
     assert WorkOrderStep.query.filter_by(work_order_id=o.id).count() == 0
 
 
-# ---------------- 消耗工时 ----------------
-
 def test_step_completion_auto_calculates_labor_hours(client):
     login(client, 'producer1', '123456')
     o = _order()
-    o.status = 'in_progress'  # P2-6：只有进行中工单可执行工序流转
+    o.status = 'in_progress'  # 只有进行中工单可执行工序流转
     db.session.commit()
     step = WorkOrderStep(work_order_id=o.id, name='工时测试', seq=1)
     db.session.add(step)
@@ -202,8 +196,6 @@ def test_order_detail_shows_total_hours(client):
     assert '3.75' in html  # 1.5 + 2.25
 
 
-# ---------------- 领料余量与强校验 ----------------
-
 def _ensure_inventory(qty=100):
     w = Warehouse.query.filter_by(is_active=True).first()
     m = Material.query.filter_by(is_active=True).first()
@@ -256,8 +248,6 @@ def test_issue_succeeds_within_stock(client):
     db.session.expire_all()
     assert db.session.get(Inventory, row.id).quantity == 12
 
-
-# ---------------- 审批范围 ----------------
 
 def test_production_has_no_approval_flow(client):
     """生产侧只有状态流转，不引入审批；人事请假审批保持。"""

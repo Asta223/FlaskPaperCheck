@@ -21,8 +21,6 @@ def _wh_mat():
     return wh, mat
 
 
-# ---------------- 服务层：入库/出库 ----------------
-
 def test_in_creates_and_accumulates(app_ctx):
     wh, mat = _wh_mat()
     d1 = apply_stock_document('in', wh.id, mat.id, 50, handler_id=1, created_by=1)
@@ -69,8 +67,6 @@ def test_out_without_inventory_record_rejected(app_ctx):
     assert Inventory.query.filter_by(material_id=mat2.id).first() is None
 
 
-# ---------------- 服务层：参数校验 ----------------
-
 def test_invalid_doc_type(app_ctx):
     wh, mat = _wh_mat()
     with pytest.raises(InventoryServiceError):
@@ -101,8 +97,6 @@ def test_invalid_warehouse_or_material(app_ctx):
     with pytest.raises(InventoryServiceError):
         apply_stock_document('in', wh.id, mat2.id, 1, handler_id=1, created_by=1)
 
-
-# ---------------- 单据号与约束 ----------------
 
 def test_doc_no_sequential_and_unique(app_ctx):
     """连续提交单据：单号自增且唯一（重复提交防护的基础）。"""
@@ -139,8 +133,6 @@ def test_related_order_id_zero_becomes_none(client):
     assert doc is not None
     assert doc.related_order_id is None, 'related_order_id=0 应规范化为 NULL'
 
-
-# ---------------- 路由层（仓管员身份） ----------------
 
 def test_route_in_out_flow(client):
     login(client, 'keeper1', '123456')

@@ -90,8 +90,6 @@ def _save_order_items(order) -> str:
     return ''
 
 
-# ---------------- 采购订单 ----------------
-
 @bp.route('/orders')
 @login_required
 @permission_required('purchase.view')
@@ -198,8 +196,6 @@ def order_delete(order_id):
     flash(message, 'success' if ok else 'danger')
     return redirect(url_for('purchase.order_list'))
 
-
-# ---------------- 收货单 ----------------
 
 @bp.route('/receipts')
 @login_required

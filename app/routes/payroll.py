@@ -21,8 +21,6 @@ from app.utils.time_utils import now
 bp = Blueprint('payroll', __name__, url_prefix='/payroll')
 
 
-# ---------------- 薪资档案 ----------------
-
 @bp.route('/profiles')
 @login_required
 @permission_required('payroll.view')
@@ -97,8 +95,6 @@ def profile_delete(profile_id):
     flash(message, 'success' if ok else 'danger')
     return redirect(url_for('payroll.profile_list'))
 
-
-# ---------------- 月度薪资单 ----------------
 
 @bp.route('/records')
 @login_required

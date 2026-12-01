@@ -12,7 +12,6 @@ from app.models.warehouse import Inventory, StockDocument, Warehouse
 from app.models.file import FactoryFile, FileCategory, file_role_visibility, \
     file_department_visibility
 from app.models.chat import ChatMessage, ConversationRead
-# P1 新增模型
 from app.models.system import OperationLog, Notification, StockWarningState
 from app.models.leave import LeaveRequest
 from app.models.ledger import StockLedger

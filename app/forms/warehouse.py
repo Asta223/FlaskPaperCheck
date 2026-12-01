@@ -45,7 +45,7 @@ class WarehouseForm(FlaskForm):
 
 
 class StockDocForm(FlaskForm):
-    """出入库单据表单（P0：单物料/单）。"""
+    """出入库单据表单（单物料/单）。"""
     doc_type = SelectField('单据类型', choices=[('in', '入库'), ('out', '出库')],
                            validators=[DataRequired(message='请选择单据类型')])
     warehouse_id = SelectField('仓库', coerce=int,

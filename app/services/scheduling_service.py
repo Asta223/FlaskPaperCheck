@@ -1,6 +1,6 @@
 """L1 轻量排产服务：倒排计算、人工覆盖与超期/开工预警判定。
 
-设计约束（架构文档 §4）：
+设计约束：
 - 全部为模块级函数，显式传参、today 可注入；
 - 不 import 任何 app.models，通过 duck typing 读取 order/step 属性，
   保证零 app context 亦可单测；
@@ -19,7 +19,7 @@ TERMINAL_STATUSES = ('completed', 'accepted')
 def sum_standard_hours(order) -> float:
     """汇总工单参考工时总量（小时）：Σ 未删除工序行的 standard_hours × 工单数量。
 
-    口径见架构 §3.1 / §10：Process.standard_hours 为"单件单工序"参考工时，
+    Process.standard_hours 为"单件单工序"参考工时，
     总量必须与产量成正比；WorkOrderStep.labor_hours 是完工实耗，不作计划输入。
 
     采用 duck typing：order.steps / step.process / order.quantity 均通过 getattr
@@ -73,7 +73,7 @@ def calculate_plan(due_date, hours_total, capacity=None):
 def apply_plan(order, manual_start=None, manual_end=None) -> str:
     """唯一写库入口：按自动/人工模式写入计划字段（不 commit）。
 
-    人工/自动判定采用架构 §5 口径：两个日期任一非空即视为人工覆盖。
+    人工/自动判定：两个日期任一非空即视为人工覆盖。
     路由层负责"人工必须两个都填"的校验与本函数之前的 flash 中止。
 
     Returns:

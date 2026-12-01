@@ -13,8 +13,6 @@ def _staff():
     return User.query.filter_by(username='staff1').first()
 
 
-# ---------------- 打卡路由 ----------------
-
 def test_all_roles_can_clock(client):
     """全员打卡：admin + 五种内置业务角色均可访问打卡页并成功签到。"""
     accounts = [('admin', 'admin123'), ('leader1', '123456'), ('keeper1', '123456'),
@@ -75,8 +73,6 @@ def test_checkout_after_checkin_and_repeat(client):
                        follow_redirects=True)
     assert '今日已签退'.encode() in resp.data
 
-
-# ---------------- 月度统计（2025-01 共 23 个工作日） ----------------
 
 def _set_user(user, hire_date=None, leave_date=None, is_active=True):
     user.hire_date = hire_date
@@ -147,8 +143,6 @@ def test_monthly_stats_record_without_checkin_neither_attend_nor_absent(app_ctx)
     assert stats['attend_days'] == 0
     assert stats['absent_days'] == 22  # 23 - 1（该日有记录）
 
-
-# ---------------- 数据权限边界 ----------------
 
 def test_records_user_id_ignored_without_view_all(client):
     """无 view_all 权限的员工传 user_id 应被忽略（防 IDOR），只看自己。"""

@@ -91,8 +91,6 @@ def _save_order_items(order) -> str:
     return ''
 
 
-# ---------------- 销售订单 ----------------
-
 @bp.route('/orders')
 @login_required
 @permission_required('sales.view')
@@ -201,8 +199,6 @@ def order_delete(order_id):
     flash(message, 'success' if ok else 'danger')
     return redirect(url_for('sales.order_list'))
 
-
-# ---------------- 发货单 ----------------
 
 def _delivery_order_payload(order_ids) -> dict:
     """给新建页 JS 用的订单未发明细（含 BOM 默认出库物料与单件用量）。"""
@@ -445,8 +441,6 @@ def delivery_delete(delivery_id):
     flash(message, 'success' if ok else 'danger')
     return redirect(url_for('sales.delivery_list'))
 
-
-# ---------------- 回收站钩子 ----------------
 
 def on_restore_delivery(delivery: DeliveryNote) -> None:
     """回收站恢复发货单回调（由 system.recycle 调用）。"""

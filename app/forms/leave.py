@@ -1,4 +1,4 @@
-"""P1 请假表单：申请（类型/起止/事由）、审批（意见）。"""
+"""请假表单：申请（类型/起止/事由）、审批（意见）。"""
 from datetime import timedelta
 
 from flask_wtf import FlaskForm

@@ -34,7 +34,7 @@ class BomItem(SoftDeleteMixin, db.Model):
     """BOM 用料明细：产品→物料→单件用量（一层，不做多级 BOM）。
 
     unit 是建档时从物料档案复制的**单位快照**，物料后续改单位不会误读历史用量。
-    第一版只作为标准用料参考视图：不自动生成领料单、不扣减库存、不做齐套检查。
+    当前只作为标准用料参考视图：不自动生成领料单、不扣减库存、不做齐套检查。
     明细随产品整体物理替换；软删/恢复产品时同步标记，避免已删产品占用物料引用。
     """
     __tablename__ = 'bom_items'
@@ -179,7 +179,7 @@ class WorkOrder(SoftDeleteMixin, db.Model):
         'in_progress': 'completed',
         'completed': 'accepted',
     }
-    # L1 优先级标签：表单 choices 与模板渲染共用（本期仅展示/排序，不参与倒排）
+    # L1 优先级标签：表单 choices 与模板渲染共用（当前仅展示/排序，不参与倒排）
     PRIORITY_LABELS = {'high': '高', 'normal': '普通', 'low': '低'}
 
     id = db.Column(db.Integer, primary_key=True)
@@ -208,7 +208,7 @@ class WorkOrder(SoftDeleteMixin, db.Model):
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, comment='创建人')
     created_at = db.Column(db.DateTime, nullable=False, default=now, comment='创建时间')
 
-    # P2-6 质量记录：进行中/已完成工单回填；成品数量=良品+不良，良率/不良率入库保存
+    # 质量记录：进行中/已完成工单回填；成品数量=良品+不良，良率/不良率入库保存
     output_qty = db.Column(db.Integer, nullable=False, default=0,
                            comment='成品数量（实际产出，良品+不良）')
     good_qty = db.Column(db.Integer, nullable=False, default=0, comment='合格数量')

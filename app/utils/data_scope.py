@@ -1,10 +1,10 @@
-"""部门数据权限收窄（P1-04）：仅注入读查询出口，与功能权限取交集。
+"""部门数据权限收窄：仅注入读查询出口，与功能权限取交集。
 
-约定（架构 §7.3）：
+约定：
 - visible_department_ids(user) -> list[int] | None：None=不收窄；结果缓存 flask.g。
   - superadmin → None（完全豁免）；
-  - leader 角色且命中 Department.leader_id → 该部门及全部子孙 id（A5）；
-  - 其他角色 → None（维持 P0 现状，不因缺少 view_all 而越权）。
+  - leader 角色且命中 Department.leader_id → 该部门及全部子孙 id；
+  - 其他角色 → None（不因缺少 view_all 而越权）。
 - apply_dept_scope(query, column, user)：向 query 追加 column IN scope（scope=None 原样返回）。
 - is_scoped_leader(user)：是否为受数据权限约束的主管。
 """

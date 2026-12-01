@@ -21,8 +21,6 @@ def _new_product(code, name):
     return p
 
 
-# ---------------- 客户档案 ----------------
-
 def test_customer_crud_unique_and_soft_delete(client):
     login(client, 'admin', 'admin123')
     token = get_csrf(client, '/production/customers')
@@ -75,8 +73,6 @@ def test_customer_permission(client):
                        data={'csrf_token': token}).status_code == 403
 
 
-# ---------------- 供应商档案 ----------------
-
 def test_supplier_crud_and_permission(client):
     login(client, 'admin', 'admin123')
     token = get_csrf(client, '/warehouse/suppliers')
@@ -98,8 +94,6 @@ def test_supplier_crud_and_permission(client):
     login(client, 'staff1', '123456')
     assert client.get('/warehouse/suppliers').status_code == 403
 
-
-# ---------------- 工单关联客户 ----------------
 
 def test_order_links_customer_snapshot(client):
     login(client, 'admin', 'admin123')
@@ -133,8 +127,6 @@ def test_order_links_customer_snapshot(client):
     db.session.expire_all()
     assert db.session.get(WorkOrder, order.id).customer_name == '快照客户'
 
-
-# ---------------- 入库单关联供应商 ----------------
 
 def test_inbound_doc_links_supplier(client):
     from app.utils.time_utils import now

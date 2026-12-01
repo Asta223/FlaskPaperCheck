@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""QA 独立验证：P1-15/16 操作日志完整性、CSV 导出约束、负面/安全边界。"""
+"""操作日志完整性、CSV 导出约束、负面/安全边界。"""
 import csv
 import io
 
@@ -31,7 +31,7 @@ def _make_user(username, name, dept_id, phone=None, email=None):
 
 
 class TestQAExport:
-    """P1-16：BOM、字段白名单、原值、上限、数据权限与筛选、留痕。"""
+    """BOM、字段白名单、原值、上限、数据权限与筛选、留痕。"""
 
     def test_employee_csv_bom_headers_and_original_contact(self, client):
         wh = Department.query.filter_by(name='仓储部').first()
@@ -98,10 +98,10 @@ class TestQAExport:
 
 
 class TestQAOperationLogCompleteness:
-    """P1-15/06：关键操作必须留痕，工单日志只读且多维筛选正确。"""
+    """关键操作必须留痕，工单日志只读且多维筛选正确。"""
 
     def test_employee_create_and_edit_are_logged(self, client):
-        """人员新建/编辑属于 P1-15 明列关键操作，应写 OperationLog。"""
+        """人员新建/编辑属于关键操作，应写 OperationLog。"""
         login(client, 'admin', 'admin123')
         token = get_csrf(client, '/hr/employees/new')
         resp = client.post('/hr/employees/new', data={
@@ -118,7 +118,7 @@ class TestQAOperationLogCompleteness:
         assert created >= 1, '新建员工必须留痕'
 
     def test_stock_document_in_out_is_logged(self, client):
-        """出入库单据属于 P1-15 明列关键操作，应写 OperationLog。"""
+        """出入库单据属于关键操作，应写 OperationLog。"""
         from app.services.inventory_service import apply_stock_document
         from app.models import Material, StockDocument
         wh = Warehouse.query.filter_by(name='原材料仓').first()

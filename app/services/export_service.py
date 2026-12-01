@@ -1,7 +1,7 @@
-"""通用 CSV 导出服务（P1-16）。
+"""通用 CSV 导出服务。
 
 - UTF-8 BOM（Excel 中文不乱码），文件名含导出日期；
-- 字段白名单由调用方显式声明（禁含 password_hash）；手机号/邮箱原值导出（A1）；
+- 字段白名单由调用方显式声明（禁含 password_hash）；手机号/邮箱原值导出；
 - 单次上限 MAX_EXPORT_ROWS，超出抛 ExportLimitError；
 - 导出行为由调用方成功后 log_operation(action='export') 留痕（本服务不触碰权限与日志，
   保持纯函数式、便于复用各列表 base_query 的结果）。

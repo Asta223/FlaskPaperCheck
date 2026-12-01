@@ -23,8 +23,6 @@ UNIT = '箱'          # 非默认单位（Material.unit 默认为「个」）—
 QTY = 10
 
 
-# ---------------- 测试数据构造 ----------------
-
 def _material(code='MUNIT01', name='单位测试物料', unit=UNIT):
     m = Material(code=code, name=name, spec='QA-SPEC', unit=unit)
     db.session.add(m)
@@ -67,8 +65,6 @@ def _doc(w, m, qty=QTY, order=None):
     return d
 
 
-# ---------------- HTML 提取辅助 ----------------
-
 def _issue_table(html):
     """截取工单详情「物料领用」卡片，避免误命中页面其它表格。"""
     assert '物料领用（关联出库单）' in html, '工单详情缺少物料领用区块'
@@ -100,8 +96,6 @@ def _qty_cell(seg):
     raise AssertionError('未找到 6 列的领用表格数据行: %s' % seg[:600])
 
 
-# ---------------- 1. 领用表格：非默认单位真实渲染 ----------------
-
 def test_order_detail_issue_table_shows_actual_material_unit(client):
     """经真实领料路由产生出库单后，数量列须显示「10 箱」而非写死「个」。"""
     # Arrange
@@ -129,8 +123,6 @@ def test_order_detail_issue_table_shows_actual_material_unit(client):
     assert cell == '%d %s' % (QTY, UNIT), '数量列期望「%d %s」，实际「%s」' % (QTY, UNIT, cell)
     assert '10 个' not in seg, '仍残留写死的默认单位「个」'
 
-
-# ---------------- 2. 弹窗 label id + api_stock 单位字段 ----------------
 
 def test_issue_modal_label_and_stock_api_unit(client):
     """弹窗 label 需有 id 且 JS 联动；api_stock 成功/失败分支均返回 unit。"""
@@ -173,8 +165,6 @@ def test_issue_modal_label_and_stock_api_unit(client):
     assert r3.get_json()['ok'] is False
     assert r3.get_json()['unit'] == ''
 
-
-# ---------------- 3. 空值兜底 ----------------
 
 def test_order_detail_issue_table_empty_unit_fallback(client):
     """物料 unit 为空字符串时，数量列只显示数字，不留孤立空格/None。"""
@@ -224,8 +214,6 @@ def test_order_detail_issue_table_deleted_material_fallback(client):
     assert 'None' not in seg and 'undefined' not in seg, '物料为 None 时页面出现 None/undefined'
     assert '10 箱' not in seg, '物料已软删不应再带出单位'
 
-
-# ---------------- 4. 出入库单列表 ----------------
 
 def test_warehouse_doc_list_shows_unit_and_header(client):
     """出入库单列表数量列须带真实单位，表头改为「数量(单位)」。"""

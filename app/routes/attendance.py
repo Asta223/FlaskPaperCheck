@@ -1,7 +1,6 @@
 """考勤路由：打卡（含迟到判定落库）、个人记录、月度统计、部门汇总、请假申请与审批。
 
-P1 数据权限：新增 base_attendance_query()/base_user_query() 单一出口，注入部门 IN 过滤；
-写操作（审批）显式校验目标部门在管辖范围内，否则 403。
+数据权限按部门过滤；写操作（审批）显式校验目标部门在管辖范围内，否则 403。
 """
 from datetime import datetime
 
@@ -28,15 +27,15 @@ from app.utils.time_utils import now, today
 bp = Blueprint('attendance', __name__, url_prefix='/attendance')
 
 
-# ---------------- 数据权限单一出口（P1-04）----------------
+# 数据权限单一出口
 
 def base_user_query():
-    """可选员工 query：注入部门数据权限（P1 唯一出口）。"""
+    """可选员工 query：注入部门数据权限。"""
     return apply_dept_scope(User.query.filter_by(is_active=True), User.department_id, current_user)
 
 
 def base_attendance_query():
-    """打卡记录 query：按记录所属人的部门注入数据权限（P1 唯一出口）。"""
+    """打卡记录 query：按记录所属人的部门注入数据权限。"""
     query = AttendanceRecord.query
     scope = visible_department_ids(current_user)
     if scope is None:
@@ -45,8 +44,6 @@ def base_attendance_query():
     allowed_ids = db.session.query(User.id).filter(User.department_id.in_(scope or [-1]))
     return query.filter(AttendanceRecord.user_id.in_(allowed_ids))
 
-
-# ---------------- 打卡 ----------------
 
 @bp.route('/clock', methods=['GET', 'POST'])
 @login_required
@@ -205,13 +202,11 @@ def _selectable_users():
     return base_user_query().order_by(User.employee_no).all()
 
 
-# ---------------- 请假申请与审批（P1-01）----------------
-
 @bp.route('/export/csv')
 @login_required
 @permission_required('system.export')
 def export_csv():
-    """导出考勤汇总 CSV（P1-16）：复用数据权限收窄 + 当前年月/部门筛选。"""
+    """导出考勤汇总 CSV：复用数据权限收窄 + 当前年月/部门筛选。"""
     from app.services.csv_specs import ATTENDANCE_HEADERS
     from app.services.export_service import guard_export_or_redirect, export_csv as _export_csv
 

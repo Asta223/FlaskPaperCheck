@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P1 仓库—生产联动测试：库存流水、领料三步原子、单据关联工单、工单日志、预警去重。"""
+"""仓库—生产联动测试：库存流水、领料三步原子、单据关联工单、工单日志、预警去重。"""
 from conftest import get_csrf, login
 
 from app import db
@@ -24,8 +24,6 @@ def _producer():
 def _find_order():
     return WorkOrder.query.first()
 
-
-# ---------------- P1-07 库存流水 ----------------
 
 def test_ledger_created_with_document(app_ctx):
     """出入库单据提交时同事务生成流水，含变动前后余额。"""
@@ -58,8 +56,6 @@ def test_ledger_page_200(client):
     resp = client.get('/warehouse/ledger')
     assert resp.status_code == 200
 
-
-# ---------------- P1-05 领料 + P1-06 工单日志 ----------------
 
 def test_issue_creates_out_doc_ledger_and_log(client):
     """领料：出库单(related_order_id)+流水+工单日志三步原子。"""
@@ -118,8 +114,6 @@ def test_issue_forbidden_on_completed_order(client):
     assert StockDocument.query.filter_by(related_order_id=order.id).count() == 0
 
 
-# ---------------- P1-08 单据关联工单 ----------------
-
 def test_related_order_stored(client):
     """出库单选择关联工单 → related_order_id 保存；NULL 兼容。"""
     wh, mat = _wh_mat()
@@ -135,8 +129,6 @@ def test_related_order_stored(client):
     doc = StockDocument.query.filter_by(related_order_id=order.id, doc_type='out').first()
     assert doc is not None, '出库单应保存 related_order_id'
 
-
-# ---------------- P1-09 预警去重 + 失败隔离 ----------------
 
 def test_warning_dedup_and_reset(app_ctx):
     """低位只推一次；回升复位；再跌破可再推。"""
@@ -191,10 +183,8 @@ def test_warning_does_not_block_document(client):
         notif_mod.push_stock_warning = original
 
 
-# ---------------- QA Bug4 回归：流水关联工单可查 ----------------
-
 def test_issue_is_atomic_and_bidirectionally_queryable(client):
-    """QA-Bug4：领料流水 related_order 关系可读，页面显示工单号链接。"""
+    """领料流水 related_order 关系可读，页面显示工单号链接。"""
     wh, mat = _wh_mat()
     apply_stock_document('in', wh.id, mat.id, 100, 1, 1)
     order = _find_order()

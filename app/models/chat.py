@@ -40,10 +40,10 @@ class ChatMessage(SoftDeleteMixin, db.Model):
 
 
 class ConversationRead(db.Model):
-    """会话已读位点（P1-14）：UNIQUE(user_id, peer_id) 持久化最后已读消息 id。
+    """会话已读位点：UNIQUE(user_id, peer_id) 持久化最后已读消息 id。
 
     未读计数按 id > last_read_message_id 精确计算，支持多设备/多标签（位点服务端持久化）。
-    is_read 字段保留兼容 P0 数据语义。
+    is_read 字段保留兼容历史数据语义。
     """
     __tablename__ = 'conversation_reads'
     __table_args__ = (
