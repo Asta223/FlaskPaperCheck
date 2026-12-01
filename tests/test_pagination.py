@@ -87,3 +87,4 @@ def test_pagination_macro_renders_size_select_and_custom_input(app_ctx):
     assert 'value="1"' in html
     assert 'recycle_page=' in html
     assert 'module=hr' in html
+    assert 'class="factory-page-nav"' in html, '页码区应有独立类以便居中布局'
