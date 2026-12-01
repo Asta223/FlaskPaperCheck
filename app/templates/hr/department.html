@@ -30,7 +30,6 @@
                                     {% if not node.dept.is_active %}<span class="badge bg-secondary">已停用</span>{% endif %}
                                     {% if node.dept.leader %}<span class="tree-meta">负责人：{{ node.dept.leader.display_name() }}</span>{% endif %}
                                     <span class="tree-actions">
-                                        <a class="btn btn-sm btn-outline-secondary py-0 px-1" href="{{ url_for('hr.departments', dept_id=node.dept.id) }}">详情</a>
                                         <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', edit_id=node.dept.id) }}">编辑</a>
                                         <a class="btn btn-sm btn-outline-primary py-0 px-1" href="{{ url_for('hr.departments', new='department', parent_id=node.dept.id) }}">+子部门</a>
                                         {{ bulk_row_delete('department',

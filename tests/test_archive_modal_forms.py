@@ -63,6 +63,14 @@ def test_department_form_lives_inside_modal(client):
     assert '编辑部门' in html and html.index('编辑部门') > modal_at
 
 
+def test_department_tree_has_no_duplicate_detail_button(client):
+    """树节点名称已可切换右侧详情，不再重复渲染独立的详情按钮。"""
+    login(client, 'admin', 'admin123')
+    html = client.get('/hr/departments').get_data(as_text=True)
+    assert 'class="tree-label" href="/hr/departments?dept_id=' in html
+    assert '>详情</a>' not in html
+
+
 @pytest.mark.parametrize('url,new_key,modal_key,has_edit', PAGES)
 def test_archive_new_param_does_not_break(client, url, new_key, modal_key, has_edit):
     """?new=<key> 只驱动前端弹窗，服务端仍正常返回 200。"""

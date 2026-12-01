@@ -29,7 +29,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 - 导航：桌面固定侧栏 + 移动端 offcanvas 抽屉共用同一份菜单（`_sidebar_menu.html`），查询/折叠用 class 事件委托兼容双容器、折叠状态 localStorage 共享；支持 `Ctrl+K` 或 `/` 快捷聚焦页面查询；侧栏分组主色竖条 + 当前项左边框。
 - **菜单按业务流转顺序排列**（`app/utils/menu.py` 的 `MENU_REGISTRY`）：工作台 → 站内聊天（常用入口前置）→ 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）→ 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）→ 组织人事 → 考勤 → 薪资 → 文件资料 → 系统管理。组内同样按「基础档案 → 业务单据 → 查询统计」排列；新增菜单请按此口径插入。
 - 表单：错误字段红框（`render_field_errors`）+ 全局提交防重复（按钮置灰并显示“提交中…”）。
-- **档案页弹窗录入**：部门、单位、仓库、供应商、物料分类、客户、产品、工序、工艺路线、不良原因、薪资档案等维护页改为「列表页 + 居中 Modal 弹窗」——进入页面只看到查询区与列表，点「新增」或「编辑」才弹出录入表单，避免表单与列表平铺显得杂乱。机制：`base.html` 的 `{% block scripts %}`（位于 bootstrap 之后）通用脚本按 URL 参数 `?new=<key>` / `?edit_id=x` / `?conv_edit_id=x` 自动打开带 `data-form-modal` 的弹窗；表单仍在 DOM 中（CSRF 可抓取、服务端零路由改动），校验失败 redirect 后弹窗自然关闭并显示 flash。部门管理页右侧只保留只读详情，`新增根部门`/`+子部门` 走 `?new=department&parent_id=x`，编辑走 `?edit_id=x`；薪资档案无 `edit_id` 路由，由行按钮 JS 填表并切换 action；物料分类「+子分类」走 `?new=category&parent_id=x` 整页重载预选父级。新增档案页请沿用同一约定。
+- **档案页弹窗录入**：部门、单位、仓库、供应商、物料分类、客户、产品、工序、工艺路线、不良原因、薪资档案等维护页改为「列表页 + 居中 Modal 弹窗」——进入页面只看到查询区与列表，点「新增」或「编辑」才弹出录入表单，避免表单与列表平铺显得杂乱。机制：`base.html` 的 `{% block scripts %}`（位于 bootstrap 之后）通用脚本按 URL 参数 `?new=<key>` / `?edit_id=x` / `?conv_edit_id=x` 自动打开带 `data-form-modal` 的弹窗；表单仍在 DOM 中（CSRF 可抓取、服务端零路由改动），校验失败 redirect 后弹窗自然关闭并显示 flash。部门管理页右侧只保留只读详情，树节点名称本身即详情入口（`?dept_id=x`），不再重复渲染独立的「详情」按钮，行内仅保留编辑/子部门/删除；`新增根部门`/`+子部门` 走 `?new=department&parent_id=x`，编辑走 `?edit_id=x`；薪资档案无 `edit_id` 路由，由行按钮 JS 填表并切换 action；物料分类「+子分类」走 `?new=category&parent_id=x` 整页重载预选父级。新增档案页请沿用同一约定。
 - **树形结构美化**：部门树（含人员管理页左侧的部门筛选树）、文件分类树、物料分类树统一使用 `app.css` 的 `.factory-tree` 通用样式——节点行卡片化、层级缩进虚线引导、文件夹/部门/标签图标、选中态左侧品牌色竖条 + 浅底高亮；维护型树另有行内操作按钮组悬停显现（触屏常显），人员管理筛选树显示人数并高亮当前部门。沿用 `--factory-*` 设计 token，模板不写死颜色。新增树形页面请复用该样式类。
 - **用户头像**：个人资料页（`个人资料` 菜单 → 右上角用户）支持上传头像，图片限 PNG/JPG/JPEG/GIF/WebP、最大 2MB；上传后写操作日志，再次上传自动删除旧文件。头像文件单独存 `data/avatars/`（与文件管理的 `data/uploads/` 隔离），数据库 `users.avatar` 只存 `uuid + 扩展名`；读取走 `/auth/avatar/<filename>`，仅登录用户可访问且文件名严格白名单，阻断路径穿越与非图片文件。未上传或历史脏数据由 `app/utils/avatar.py` 统一回退到本地静态默认头像 `app/static/avatar-default.svg`（无外部 CDN）。**聊天页展示头像**：最近会话列表、同事列表、会话标题与每条消息气泡均显示发送人头像；消息轮询 API 的 `sender_avatar` 字段由服务端给出，动态加载消息同样带头像。迁移 `9c0d1e2f3a4b` 只加一个可空列；`AVATAR_FOLDER` 可由 `.env` 覆盖，默认 `data/avatars`。
 - **全量批量删除**：所有原本提供行级删除的页面（人员/部门/考勤/请假/角色/薪资档案与薪资单/生产档案/工单与工序/销售/采购/盘点调拨/仓库与出入库/物料与分类/质检/文件与分类/聊天会话与消息/回收站）都增加勾选框、全选框与「批量删除」按钮。统一入口 `/system/bulk-delete` 由 `app/services/bulk_delete_service.py` 管理 33 类注册 handler：**单条与批量共用同一 handler**，因此引用守卫、库存冲销、订单回写、日志与软删除语义完全一致；批量逐条执行、**部分成功并汇总**（成功 N 条/失败 M 条，失败原因逐条 danger 提示），不会因一条失败中断整批。回收站「彻底删除」为物理删除，批量值用 `type_key:id` 复合格式并二次确认；聊天会话批量移除仅隐藏本端入口，消息批量撤回仅发送人本人有效。模板统一使用 `_bulk_delete.html` 宏与 base.html 的全选/勾选 JS，行内单条按钮通过 `form`/`formaction` 关联外层批量表单，避免嵌套 form。
@@ -70,7 +70,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 
 - **合规结论**：全部依赖为 MIT / BSD / Apache / CC0 / ZPL 等宽松协议，**明确允许商用闭源与接单交付**，无 GPL/AGPL/LGPL 传染性协议、无 GLM/大模型组件。完整审计清单见 `docs/COMPLIANCE.md`。
 - **前端**：Bootstrap 5.3.0 + Bootstrap Icons（MIT / SIL OFL），本地放在 `app/static/vendor/`，无 CDN 外链、无数据外传。
-- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 578 passed。
+- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 579 passed。
 - **维护约定**：新增依赖只允许宽松协议，禁止 GPL/AGPL/SSPL 及大模型 SDK；改动依赖或前端 vendor 时必须同步更新 `docs/COMPLIANCE.md` 与本段。
 
 ## 部署与运行（Windows / Linux / macOS）
@@ -359,7 +359,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 578 项，约 3 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 579 项，约 3 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -409,6 +409,6 @@ start_server.py     # Waitress 服务入口（端口等参数见 .env）
 scripts/ensure_database.py  # 按 .env 确保数据库存在（SQLite 跳过）
 scripts/seed.py      # 种子数据（幂等）
 migrations/          # 单一线性 Alembic 迁移链，head=9c0d1e2f3a4b
-tests/               # pytest 套件（当前 578 项，含看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 11 项、树形样式验证 4 项、弹窗录入验证 23 项、批量删除验证 9 项、分页基础设施 8 项、全站分页接入 7 项）
+tests/               # pytest 套件（当前 579 项，含看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 11 项、树形样式验证 4 项、弹窗录入验证 24 项、批量删除验证 9 项、分页基础设施 8 项、全站分页接入 7 项）
 docs/                # PRD / 架构设计 / 类图与时序图
 ```
