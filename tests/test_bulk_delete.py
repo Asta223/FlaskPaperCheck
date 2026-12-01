@@ -57,15 +57,15 @@ def test_every_delete_page_has_bulk_controls(client):
         assert 'data-bulk-submit' in html, '%s 缺少批量删除按钮' % url
 
 
-def test_every_delete_page_has_visible_select_all_button(client):
-    """全选控件必须可见：批量操作区按钮 + 表头带文字的全选框。"""
+def test_every_delete_page_has_visible_select_all_and_unified_label(client):
+    """表头全选文字可见，且不再重复渲染独立的全选本页按钮；删除按钮统一文案。"""
     login(client, 'admin', 'admin123')
     for url in BULK_PAGES:
         html = client.get(url).get_data(as_text=True)
-        assert 'data-bulk-select-all-button' in html, '%s 缺少全选按钮' % url
-        assert 'data-bulk-select-all-text' in html, '%s 缺少全选按钮文案节点' % url
-        assert '全选本页' in html, '%s 缺少全选按钮文案' % url
         assert '<span>全选</span>' in html, '%s 表头全选框缺少可见文字' % url
+        assert 'data-bulk-select-all-button' not in html, '%s 仍存在冗余的全选本页按钮' % url
+        assert '全选本页' not in html, '%s 仍存在全选本页文案' % url
+        assert '批量删除销售订单' not in html and '批量删除分类' not in html, '%s 批量按钮文案未统一' % url
 
 
 def test_bulk_soft_delete_all_success(client):
