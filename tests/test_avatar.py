@@ -2,6 +2,7 @@
 """个人头像上传与聊天头像展示回归测试。"""
 import base64
 import io
+import os
 import re
 
 import pytest
@@ -10,7 +11,7 @@ from app import db
 from app.models.chat import ChatMessage
 from app.models.user import User
 from app.utils.avatar import default_avatar_url, is_avatar_filename
-from conftest import get_csrf, login
+from conftest import PROJECT_ROOT, get_csrf, login
 
 PNG_1X1 = base64.b64decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2VpwAAAAASUVORK5CYII='
@@ -140,6 +141,50 @@ def test_avatar_url_falls_back_for_legacy_user(app_ctx):
     assert default_avatar_url().endswith('/static/avatar-default.svg')
     admin.avatar = '../../config.py'
     assert admin.avatar and not is_avatar_filename(admin.avatar)
+
+
+def _topbar_html(html):
+    """截取顶栏区域，避免页面其他位置的同名图标干扰断言。"""
+    match = re.search(r'<nav class="navbar navbar-light factory-topbar.*?</nav>', html, re.S)
+    assert match, '页面未渲染顶栏'
+    return match.group(0)
+
+
+def test_topbar_menu_avatar_css_specificity():
+    """菜单头像选择器与顶栏头像同特异性且后置，确保 40px 与粗边框生效。"""
+    css_path = os.path.join(PROJECT_ROOT, 'app', 'static', 'app.css')
+    with open(css_path, encoding='utf-8') as handle:
+        css = handle.read()
+    selectors = [s.strip() for s in re.findall(
+        r'^([^{}]*\.topbar-avatar--menu[^{}]*)\{', css, re.M)]
+    assert selectors == ['.navbar.factory-topbar .topbar-avatar--menu']
+    small = css.index('.navbar.factory-topbar .topbar-avatar {')
+    large = css.index('.navbar.factory-topbar .topbar-avatar--menu {')
+    assert small < large
+
+
+def test_topbar_shows_default_avatar_without_upload(client, avatar_dir):
+    """无头像用户的顶栏按钮与下拉菜单都回退默认头像，不再显示通用图标。"""
+    login(client, 'admin', 'admin123')
+    html = client.get('/').data.decode('utf-8')
+    topbar = _topbar_html(html)
+    assert topbar.count('/static/avatar-default.svg') == 2
+    assert 'bi-person-circle' not in topbar
+    assert 'class="topbar-avatar"' in topbar
+    assert 'class="topbar-avatar topbar-avatar--menu"' in topbar
+    assert 'topbar-user-menu-name' in topbar
+    assert '个人信息' in topbar and '退出登录' in topbar
+
+
+def test_topbar_shows_uploaded_avatar(client, avatar_dir):
+    """已上传头像的用户在顶栏按钮与下拉菜单中展示自己的头像。"""
+    login(client, 'admin', 'admin123')
+    _upload(client, get_csrf(client, '/auth/profile'))
+    avatar = _current_user().avatar
+    topbar = _topbar_html(client.get('/').data.decode('utf-8'))
+    assert topbar.count('/auth/avatar/' + avatar) == 2
+    assert '/static/avatar-default.svg' not in topbar
+    assert 'bi-person-circle' not in topbar
 
 
 def test_chat_shows_avatars_and_api_carries_sender_avatar(client, avatar_dir):
