@@ -30,6 +30,16 @@ def test_menu_search_ui_is_rendered_for_admin(client):
     assert 'resetSearch' in html
 
 
+def test_sidebar_scroll_position_is_restored(client):
+    """切换页面后菜单滚动位置不回顶：脚本读写 localStorage 中的 scrollTop。"""
+    login(client, 'admin', 'admin123')
+    html = client.get('/').get_data(as_text=True)
+    assert 'factorySidebarScrollTop' in html
+    assert 'sidebarEl.scrollTop' in html
+    assert 'beforeunload' in html
+    assert 'requestAnimationFrame' in html
+
+
 def test_rbac_menu_items_moved_to_system_group():
     groups = {item['name']: item for item in MENU_REGISTRY}
     org_names = [c['name'] for c in groups['组织人事']['children']]
