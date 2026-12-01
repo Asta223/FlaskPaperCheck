@@ -189,3 +189,17 @@ def test_api_read_non_int_peer_id(client):
     login(client, 'admin', 'admin123')
     resp = client.post('/chat/api/read', json={'peer_id': 'abc'})
     assert resp.status_code != 500
+
+
+def test_enter_send_uses_request_submit(client):
+    """回车发送走 requestSubmit，避开 SubmitField name="submit" 遮蔽原生 form.submit。"""
+    login(client, 'admin', 'admin123')
+    leader = _leader()
+    resp = client.get('/chat/?peer_id=%d' % leader.id)
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    assert 'name="submit"' in html
+    assert "e.key === 'Enter'" in html
+    assert '!e.ctrlKey && !e.shiftKey && !e.isComposing' in html
+    assert 'input.form.requestSubmit()' in html
+    assert 'input.form.submit()' not in html

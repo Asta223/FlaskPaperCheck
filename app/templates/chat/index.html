@@ -292,13 +292,19 @@
             });
         }
 
-        // Enter 发送 / Ctrl+Enter 换行
+        // Enter 发送 / Ctrl+Enter、Shift+Enter 换行；输入法组字确认时不发送
         var input = document.getElementById('chatInput');
         if (input) {
             input.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' && !e.ctrlKey && !e.shiftKey) {
+                if (e.key === 'Enter' && !e.ctrlKey && !e.shiftKey && !e.isComposing) {
                     e.preventDefault();
-                    input.form.submit();
+                    // SubmitField 的 name="submit" 会遮蔽原生 form.submit，
+                    // 用 requestSubmit() 正常触发 submit 事件与防重复提交拦截器。
+                    if (typeof input.form.requestSubmit === 'function') {
+                        input.form.requestSubmit();
+                    } else {
+                        input.form.querySelector('[type="submit"]').click();
+                    }
                 }
             });
         }
