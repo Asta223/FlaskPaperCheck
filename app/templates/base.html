@@ -388,6 +388,32 @@
 {% endif %}
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
 <script>
+// 会话安全：sessionStorage 是标签页私有的，关闭标签页或浏览器会自动清除。
+// 已登录页面若找不到本标签的会话标记（说明是关闭后重新进入、或浏览器恢复了会话），
+// 即使服务端会话 Cookie 仍在，也主动登出，确保每次重新进入都必须重新登录。
+(function () {
+    {% if config.SESSION_TAB_BINDING %}
+    var SESSION_KEY = 'factory_tab_session';
+    {% if current_user.is_authenticated %}
+    try {
+        if (!sessionStorage.getItem(SESSION_KEY)) {
+            window.location.replace('{{ url_for("auth.logout", reason="tab") }}');
+            return;
+        }
+    } catch (e) {
+        // 隐私模式下 sessionStorage 不可用时，退回服务端浏览器会话级 Cookie 保护
+    }
+    {% else %}
+    var loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+        loginForm.addEventListener('submit', function () {
+            try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {}
+        });
+    }
+    {% endif %}
+    {% endif %}
+})();
+
 // 全站分页：每页条数下拉与自定义输入联动，构造 URL 跳转并记住用户选择。
 // 不使用 form，避免与列表页的批量删除表单嵌套。
 (function () {

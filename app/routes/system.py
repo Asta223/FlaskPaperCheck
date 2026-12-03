@@ -1,5 +1,5 @@
 """系统通用路由：操作日志、回收站、批量删除统一入口。"""
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
@@ -36,6 +36,7 @@ from app.services.config_i18n import config_text as ct
 from app.services.inventory_service import InsufficientStockError, restore_stock_document
 from app.services.soft_delete_service import purge_record, restore_record
 from app.utils.delete_guard import USER_PURGE_TABLES, find_references, format_references
+from app.utils.i18n_context import t
 from app.utils.pagination import paginate_items, paginate_latest
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
@@ -541,3 +542,108 @@ def bulk_delete():
         if not ok:
             flash(message, 'danger')
     return redirect(back)
+
+
+@bp.route('/archive')
+@login_required
+@permission_required('system.archive.manage')
+def archive_index():
+    """数据归档后台：查看终态数据、可归档量与已归档记录。"""
+    from app.services import archive_service
+    key = request.args.get('key', 'work_order')
+    if key not in archive_service.ARCHIVE_RULES:
+        key = 'work_order'
+    days = request.args.get('days', type=int) or archive_service.default_days()
+    rows = archive_service.overview(days)
+    archived = (archive_service.archived_query(key)
+                .order_by(archive_service.ARCHIVE_RULES[key]['model'].archived_at.desc())
+                .limit(200).all())
+
+    def label_of(record):
+        for attribute in ('order_no', 'inspection_no', 'name', 'period', 'work_date'):
+            if hasattr(record, attribute):
+                return getattr(record, attribute)
+        return '#%s' % record.id
+
+    archived_view = [{'id': item.id, 'label': label_of(item),
+                      'archived_at': item.archived_at} for item in archived]
+    return render_template('system/archive.html', rows=rows, key=key,
+                           keys=archive_service.ARCHIVE_RULES, days=days,
+                           archived=archived_view)
+
+
+@bp.route('/archive/apply', methods=['POST'])
+@login_required
+@permission_required('system.archive.manage')
+def archive_apply():
+    """归档符合条件的终态记录。"""
+    from app.services import archive_service
+    key = request.form.get('key', '')
+    days = request.form.get('days', type=int) or archive_service.default_days()
+    ids = request.form.getlist('ids')
+    try:
+        count = archive_service.apply_archive(key, ids, days, current_user.id)
+    except (KeyError, ValueError) as exc:
+        flash(t('归档操作失败：') + str(exc), 'danger')
+    else:
+        flash(t('已归档 %s 条记录，默认查询不再显示；可在本页恢复。') % count, 'success')
+    return redirect(url_for('system.archive_index', key=key, days=days))
+
+
+@bp.route('/archive/restore', methods=['POST'])
+@login_required
+@permission_required('system.archive.manage')
+def archive_restore():
+    """恢复单条归档记录。"""
+    from app.services import archive_service
+    key = request.form.get('key', '')
+    record_id = request.form.get('record_id', type=int)
+    days = request.form.get('days', type=int) or archive_service.default_days()
+    try:
+        restored = archive_service.restore(key, record_id, current_user.id)
+    except (KeyError, ValueError, TypeError) as exc:
+        flash(t('恢复失败：') + str(exc), 'danger')
+    else:
+        flash(t('已恢复该记录') if restored else t('未找到该归档记录'),
+              'success' if restored else 'warning')
+    return redirect(url_for('system.archive_index', key=key, days=days))
+
+
+@bp.route('/archive/restore-batch', methods=['POST'])
+@login_required
+@permission_required('system.archive.manage')
+def archive_restore_batch():
+    """批量恢复选中的归档记录；逐条判定失败项并汇总提示。"""
+    from app.services import archive_service
+    key = request.form.get('key', '')
+    days = request.form.get('days', type=int) or archive_service.default_days()
+    ids = request.form.getlist('ids')
+    try:
+        restored, failed = archive_service.restore_many(key, ids, current_user.id)
+    except (KeyError, ValueError, TypeError) as exc:
+        flash(t('批量恢复失败：') + str(exc), 'danger')
+    else:
+        if restored:
+            message = t('已批量恢复 %d 条归档记录') % restored
+            if failed:
+                message += t('，%d 条未恢复（编号无效或已不在归档区）') % failed
+            flash(message, 'warning' if failed else 'success')
+        else:
+            flash(t('未找到可恢复的归档记录'), 'warning')
+    return redirect(url_for('system.archive_index', key=key, days=days))
+
+
+@bp.route('/health')
+@login_required
+@permission_required('system.log.view')
+def health():
+    """运行状态：并发闸门、限流计数与授权状态，供管理员现场排障。"""
+    from flask import jsonify
+    from app.utils.overload import guard
+    from app.services import license_service
+    payload = guard.metrics()
+    payload['license'] = {
+        'enforced': bool(current_app.config.get('LICENSE_ENFORCE', False)),
+        'read_only': license_service.current_status()['read_only'],
+    }
+    return jsonify(payload)

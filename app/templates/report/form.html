@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑报表' if report else '新建报表' }} - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">{{ '编辑报表' if report else '新建报表' }}</h4>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('report.report_list') }}">返回列表</a>
+</div>
+
+<form method="post" id="reportForm">
+    {{ form.hidden_tag() }}
+    <div class="card shadow-sm mb-3">
+        <div class="card-header">基本信息</div>
+        <div class="card-body row g-3">
+            <div class="col-md-5">
+                <label class="form-label">{{ form.name.label.text }}</label>
+                {{ form.name(class='form-control') }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">{{ form.base_table.label.text }}</label>
+                {{ form.base_table(class='form-select', id='baseTable') }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">{{ form.max_rows.label.text }}</label>
+                {{ form.max_rows(class='form-control') }}
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">{{ form.description.label.text }}</label>
+                {{ form.description(class='form-control') }}
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>关联表</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addJoin"><i class="bi bi-plus-lg"></i> 添加关联表</button>
+        </div>
+        <div class="card-body" id="joinRows">
+            <p class="small text-muted mb-0">选择主表之外的表，并指定两表的关联字段；不填关联表时仅查询主表。</p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>展示字段</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addField"><i class="bi bi-plus-lg"></i> 添加字段</button>
+        </div>
+        <div class="card-body" id="fieldRows"></div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>条件</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addFilter"><i class="bi bi-plus-lg"></i> 添加条件</button>
+        </div>
+        <div class="card-body" id="filterRows"></div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>排序</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addSort"><i class="bi bi-plus-lg"></i> 添加排序</button>
+        </div>
+        <div class="card-body" id="sortRows"></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+</form>
+
+<template id="joinTpl">
+    <div class="row g-2 mb-2 align-items-end report-row">
+        <div class="col-md-3"><label class="form-label small">关联表</label><select name="join_table" class="form-select form-select-sm table-select"></select></div>
+        <div class="col-md-3"><label class="form-label small">左侧表</label><select name="join_left_table" class="form-select form-select-sm table-select"></select></div>
+        <div class="col-md-2"><label class="form-label small">左侧字段</label><select name="join_left_col" class="form-select form-select-sm column-select"></select></div>
+        <div class="col-md-2"><label class="form-label small">右侧字段</label><select name="join_right_col" class="form-select form-select-sm column-select"></select></div>
+        <div class="col-md-1"><label class="form-label small">方式</label><select name="join_type" class="form-select form-select-sm"><option value="inner">内连接</option><option value="left">左连接</option></select></div>
+        <div class="col-md-1"><button type="button" class="btn btn-sm btn-outline-danger w-100 remove-row">×</button></div>
+    </div>
+</template>
+<template id="fieldTpl">
+    <div class="row g-2 mb-2 align-items-end report-row">
+        <div class="col-md-3"><label class="form-label small">数据表</label><select name="field_table" class="form-select form-select-sm table-select"></select></div>
+        <div class="col-md-3"><label class="form-label small">字段</label><select name="field_col" class="form-select form-select-sm column-select"></select></div>
+        <div class="col-md-4"><label class="form-label small">列标题（可空）</label><input name="field_alias" class="form-control form-control-sm" maxlength="60"></div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-outline-danger w-100 remove-row">×</button></div>
+    </div>
+</template>
+<template id="filterTpl">
+    <div class="row g-2 mb-2 align-items-end report-row">
+        <div class="col-md-3"><label class="form-label small">数据表</label><select name="filter_table" class="form-select form-select-sm table-select"></select></div>
+        <div class="col-md-2"><label class="form-label small">字段</label><select name="filter_col" class="form-select form-select-sm column-select"></select></div>
+        <div class="col-md-2"><label class="form-label small">条件</label><select name="filter_op" class="form-select form-select-sm"><option value="eq">等于</option><option value="ne">不等于</option><option value="like">包含</option><option value="gt">大于</option><option value="ge">大于等于</option><option value="lt">小于</option><option value="le">小于等于</option><option value="in">属于(逗号分隔)</option><option value="null">为空/不为空</option></select></div>
+        <div class="col-md-3"><label class="form-label small">值</label><input name="filter_value" class="form-control form-control-sm"></div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-outline-danger w-100 remove-row">×</button></div>
+    </div>
+</template>
+<template id="sortTpl">
+    <div class="row g-2 mb-2 align-items-end report-row">
+        <div class="col-md-4"><label class="form-label small">数据表</label><select name="sort_table" class="form-select form-select-sm table-select"></select></div>
+        <div class="col-md-4"><label class="form-label small">字段</label><select name="sort_col" class="form-select form-select-sm column-select"></select></div>
+        <div class="col-md-2"><label class="form-label small">方向</label><select name="sort_dir" class="form-select form-select-sm"><option value="asc">升序</option><option value="desc">降序</option></select></div>
+        <div class="col-md-2"><button type="button" class="btn btn-sm btn-outline-danger w-100 remove-row">×</button></div>
+    </div>
+</template>
+
+<script>
+(function () {
+    const tables = {{ tables|tojson }};
+    const byName = {};
+    tables.forEach(function (item) { byName[item.name] = item; });
+    const ops = {
+        add: function (tplId, hostId, values) {
+            const host = document.getElementById(hostId);
+            const row = document.getElementById(tplId).content.firstElementChild.cloneNode(true);
+            row.querySelectorAll('.table-select').forEach(function (sel) {
+                tables.forEach(function (item) {
+                    const option = document.createElement('option');
+                    option.value = item.name;
+                    option.textContent = item.label;
+                    sel.appendChild(option);
+                });
+            });
+            row.addEventListener('change', function (event) {
+                if (!event.target.classList.contains('table-select')) return;
+                const group = event.target.closest('.report-row');
+                const col = group.querySelector('.column-select');
+                if (col) fillColumns(col, event.target.value);
+            });
+            const remove = row.querySelector('.remove-row');
+            if (remove) remove.addEventListener('click', function () { row.remove(); });
+            host.appendChild(row);
+            if (values) {
+                Object.keys(values).forEach(function (name) {
+                    const field = row.querySelector('[name="' + name + '"]');
+                    if (!field) return;
+                    if (field.tagName === 'SELECT') {
+                        if (field.classList.contains('table-select')) {
+                            field.value = values[name];
+                            field.dispatchEvent(new Event('change'));
+                        } else {
+                            field.dataset.pending = values[name];
+                        }
+                    } else {
+                        field.value = values[name];
+                    }
+                });
+                const colTableMap = {
+                    join_left_col: 'join_left_table', join_right_col: 'join_table',
+                    field_col: 'field_table', filter_col: 'filter_table',
+                    sort_col: 'sort_table'
+                };
+                row.querySelectorAll('.column-select').forEach(function (col) {
+                    const tableField = colTableMap[col.name];
+                    const tableSelect = tableField ? row.querySelector('[name="' + tableField + '"]') : null;
+                    if (tableSelect && col.dataset.pending) {
+                        fillColumns(col, tableSelect.value, col.dataset.pending);
+                    }
+                });
+            }
+            return row;
+        }
+    };
+    function fillColumns(select, tableName, selected) {
+        select.innerHTML = '';
+        const item = byName[tableName];
+        if (!item) return;
+        item.columns.forEach(function (column) {
+            const option = document.createElement('option');
+            option.value = column.name;
+            option.textContent = column.label;
+            if (column.name === selected) option.selected = true;
+            select.appendChild(option);
+        });
+    }
+    const definition = {{ (definition or {})|tojson }};
+    window.addEventListener('DOMContentLoaded', function () {
+        (definition.joins || []).forEach(function (item) {
+            ops.add('joinTpl', 'joinRows', {
+                join_table: item.table,
+                join_left_table: item.left_table,
+                join_left_col: item.left_column,
+                join_right_col: item.right_column,
+                join_type: item.type
+            });
+        });
+        (definition.fields || []).forEach(function (item) {
+            ops.add('fieldTpl', 'fieldRows', {
+                field_table: item.table, field_col: item.column, field_alias: item.alias
+            });
+        });
+        (definition.filters || []).forEach(function (item) {
+            ops.add('filterTpl', 'filterRows', {
+                filter_table: item.table, filter_col: item.column,
+                filter_op: item.op, filter_value: item.value
+            });
+        });
+        (definition.sorts || []).forEach(function (item) {
+            ops.add('sortTpl', 'sortRows', {
+                sort_table: item.table, sort_col: item.column, sort_dir: item.dir
+            });
+        });
+        document.getElementById('addJoin').addEventListener('click', function () {
+            const row = ops.add('joinTpl', 'joinRows', null);
+            const selects = row.querySelectorAll('.table-select');
+            if (selects[0]) selects[0].value = document.getElementById('baseTable').value;
+            if (selects[1]) selects[1].value = document.getElementById('baseTable').value;
+            selects.forEach(function (sel) { sel.dispatchEvent(new Event('change')); });
+        });
+        document.getElementById('addField').addEventListener('click', function () { ops.add('fieldTpl', 'fieldRows', null); });
+        document.getElementById('addFilter').addEventListener('click', function () { ops.add('filterTpl', 'filterRows', null); });
+        document.getElementById('addSort').addEventListener('click', function () { ops.add('sortTpl', 'sortRows', null); });
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from '_macros.html' import empty_state, render_pagination %}
+{% block title %}标签模板 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">标签模板</h4>
+    <div>
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('label.print_labels') }}"><i class="bi bi-printer"></i> 打印标签</a>
+        {% if 'label.manage' in current_user|perm_codes %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('label.template_new') }}"><i class="bi bi-plus-lg"></i> 新建模板</a>
+        {% endif %}
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr>
+                <th>模板名称</th><th>业务对象</th><th>编码类型</th><th>展示字段</th><th>标签尺寸</th><th>默认</th><th class="text-end">操作</th>
+            </tr></thead>
+            <tbody>
+            {% for template in pagination.items %}
+                <tr>
+                    <td><strong>{{ template.name }}</strong>{% if template.title %}<div class="small text-muted">{{ template.title }}</div>{% endif %}</td>
+                    <td>{{ source_labels.get(template.source_type, template.source_type) }}</td>
+                    <td>{{ template.barcode_label }}</td>
+                    <td class="small">{{ template.field_keys|replace('"', '') }}</td>
+                    <td>{{ template.width_mm }}×{{ template.height_mm }}mm</td>
+                    <td>{% if template.is_default %}<span class="badge bg-success">默认</span>{% endif %}</td>
+                    <td class="text-end">
+                        {% if 'label.manage' in current_user|perm_codes %}
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('label.template_edit', template_id=template.id) }}">编辑</a>
+                        <form method="post" action="{{ url_for('label.template_delete', template_id=template.id) }}" class="d-inline" onsubmit="return confirm('确认删除模板「{{ template.name }}」？可在回收站恢复。');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7">{{ empty_state('暂无标签模板') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="mt-3">{{ render_pagination(pagination, 'label.template_list') }}</div>
+{% endblock %}

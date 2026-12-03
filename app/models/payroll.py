@@ -7,7 +7,7 @@
 - 薪资记录软删后不出现在列表，可在回收站恢复。
 """
 from app import db
-from app.models.mixins import SoftDeleteMixin
+from app.models.mixins import ArchiveMixin, SoftDeleteMixin
 from app.utils.time_utils import now
 
 
@@ -36,7 +36,7 @@ class SalaryProfile(SoftDeleteMixin, db.Model):
         return '<SalaryProfile u=%s base=%s>' % (self.user_id, self.monthly_base)
 
 
-class SalaryRecord(SoftDeleteMixin, db.Model):
+class SalaryRecord(SoftDeleteMixin, ArchiveMixin, db.Model):
     """月度薪资单：一人一月一条。"""
     __tablename__ = 'salary_records'
     __table_args__ = (

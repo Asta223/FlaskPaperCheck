@@ -309,6 +309,8 @@ def test_chat_message_delete_only_sender(client):
     assert r1.status_code == 403
     assert db.session.get(ChatMessage, msg.id) is not None
     login(client, 'admin', 'admin123')
+    # 登出后 CSRF token 重新签发，切换账号后必须重新获取，不能复用旧 token
+    token = get_csrf(client, '/attendance/leave/new')
     r2 = client.post('/chat/messages/%d/delete' % msg.id, data={'csrf_token': token})
     assert r2.status_code == 200
     assert r2.get_json()['code'] == 0

@@ -1,7 +1,7 @@
 # 数据库设计说明书
 
 > 适用对象：开发、DBA、实施运维  
-> 适用版本：当前仓库代码（Alembic 单线性迁移链 head = `e6f7a8b9c0d1`）  
+> 适用版本：当前仓库代码（Alembic 单线性迁移链 head = `e2f3a4b5c6d7`）  
 > 编写依据：本项目 `README.md`、`config.py`、`app/models/`、`migrations/versions/`、`app/utils/permissions.py`、`scripts/seed.py` 等真实源码。本文只描述代码中确实存在的表、字段、约束与命令。
 
 ---
@@ -35,7 +35,7 @@ CREATE DATABASE IF NOT EXISTS FactoryManagementSystem
 | 优先级 | 配置 | 生成结果 / 说明 |
 |---|---|---|
 | 1（最高） | `DATABASE_URL` | 直接作为 `SQLALCHEMY_DATABASE_URI` 使用，例：`mysql+pymysql://root:123@127.0.0.1:3306/FactoryManagementSystem?charset=utf8mb4` |
-| 2 | `DB_ENGINE=sqlite` | `sqlite:///<项目根>/factory_mgmt.db` |
+| 2 | `DB_ENGINE=sqlite` | `sqlite:///项目根目录/factory_mgmt.db` |
 | 3 | `DB_ENGINE=mysql` 或任一 `DB_*` 分项存在 | `mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4` |
 | 4（兜底） | 无任何 `DB_*` 且无 `.env` | 自动 `DB_ENGINE=sqlite`，保证零配置也能连上本地库 |
 
@@ -95,10 +95,16 @@ migrations/
   → b3c4d5e6f7a8  国际化词条表
   → c4d5e6f7a8b9  考勤规则单例配置
   → d5e6f7a8b9c0  班次档案与员工班次
-  → e6f7a8b9c0d1  加班申请单（head）
+  → e6f7a8b9c0d1  加班申请单 overtime_requests
+  → f7a8b9c0d1e2  密码安全与登录失败字段（users 5 列）
+  → a8b9c0d1e2f3  软件授权 license_records / license_payments
+  → b9c0d1e2f3a4  自定义报表 custom_reports
+  → c0d1e2f3a4b5  标签打印模板 label_templates
+  → d1e2f3a4b5c6  200 并发查询索引（13 个普通索引）
+  → e2f3a4b5c6d7  数据归档 archived_at（8 张表）（head）
 ```
 
-**当前 head：`e6f7a8b9c0d1`**（`migrations/versions/e6f7a8b9c0d1_overtime_requests.py`，新增 `overtime_requests` 表）。完整链共 29 个 revision，单线无分支；`flask db heads` 只应输出一个 head。
+**当前 head：`e2f3a4b5c6d7`**（`migrations/versions/e2f3a4b5c6d7_archived_at.py`，给 8 张终态业务表增加归档标记）。完整链共 36 个 revision，单线无分支；`flask db heads` 只应输出一个 head。
 
 ### 2.3 建表顺序要点
 
@@ -113,7 +119,7 @@ migrations/
 ```bash
 flask db upgrade       # 升级到 head（日常部署只需此命令）
 flask db current       # 查看当前库版本
-flask db heads         # 查看 head（应为 e6f7a8b9c0d1）
+flask db heads         # 查看 head（应为 e2f3a4b5c6d7）
 flask db history       # 查看完整迁移链
 flask db downgrade <目标 revision>   # 回滚（仅排障，先备份数据库）
 ```
@@ -310,7 +316,7 @@ flask db downgrade <目标 revision>   # 回滚（仅排障，先备份数据库
 | `created_by` / `created_at` | Integer FK / DateTime | 否 | 无 / `now()` | 创建人 / 创建时间 |
 | `output_qty` / `good_qty` / `defect_qty` | Integer | 否 | 0 | 成品/良品/不良数量（良品+不良=成品） |
 | `yield_rate` / `defect_rate` | Float | 否 | 0 | 良率/不良率（%），服务端计算 |
-| `defect_reason_id` | Integer FK | 是 | 无 | 不良原因（不良>0 时必填） |
+| `defect_reason_id` | Integer FK | 是 | 无 | 不良原因（不良数量大于 0 时必填） |
 | `quality_remark` | String(500) | 否 | `''` | 质量备注 |
 | `quality_recorded_at` / `quality_recorded_by` | DateTime / Integer FK | 是 | 无 | 质量记录时间/人 |
 
@@ -335,7 +341,7 @@ flask db downgrade <目标 revision>   # 回滚（仅排障，先备份数据库
 | `doc_no` | String(32) | 否 | 无 | 单据号 `IN/OUT` 前缀，数据库唯一 |
 | `doc_type` | String(8) | 否 | 无 | `in=入库 / out=出库` |
 | `warehouse_id` / `material_id` | Integer FK | 否 | 无 | 仓库 / 物料 |
-| `quantity` | Integer | 否 | 无 | 折算后基本单位数量（>0） |
+| `quantity` | Integer | 否 | 无 | 折算后基本单位数量（大于 0） |
 | `handler_id` / `created_by` | Integer FK | 否 | 无 | 经手人 / 创建人 |
 | `related_order_id` | Integer FK | 是 | 无 | 关联工单（领料用） |
 | `supplier_id` | Integer FK | 是 | 无 | 关联供应商（入库常用） |
@@ -580,7 +586,7 @@ mysql -uroot -p --default-character-set=utf8mb4 \
 恢复后执行校验：
 
 ```bash
-flask db current     # 应显示 e6f7a8b9c0d1，与 alembic_version 一致
+flask db current     # 应显示 e2f3a4b5c6d7，与 alembic_version 一致
 python scripts/seed.py   # 幂等补全权限点/角色/账号（不会覆盖已有业务数据）
 python scripts/smoke_test.py  # 注意该脚本强制 DB_ENGINE=sqlite，见第 7.4 节
 ```
@@ -599,7 +605,7 @@ cp factory_mgmt.db factory_mgmt.db.bak
 
 1. **库名大小写**：MySQL 在 Linux 上库名/表名大小写敏感，在 Windows 上通常不敏感；`.env` 中 `DB_NAME=FactoryManagementSystem` 必须与现场建库名**完全一致**，否则报 `Unknown database` 或 `Table doesn't exist`。
 2. **编码**：建库、备份、恢复统一 `utf8mb4` / `utf8mb4_unicode_ci`，连接串带 `?charset=utf8mb4`，避免中文乱码。
-3. **版本一致**：`alembic_version` 必须与 head `e6f7a8b9c0d1` 一致；不要手工改该表，也不要对已应用 revision 重新生成脚本。
+3. **版本一致**：`alembic_version` 必须与 head `e2f3a4b5c6d7` 一致；不要手工改该表，也不要对已应用 revision 重新生成脚本。
 4. **软删数据也在备份内**：备份包含 `is_deleted=1` 的历史行与回收站可恢复数据；彻底删除（`purge`）后不可恢复，需靠备份找回。
 5. **文件与头像不在数据库**：数据库只存文件名（文件 `stored_filename`、头像 `avatar`），实际文件位于 `data/uploads/` 与 `data/avatars/`（可由 `.env` 的 `UPLOAD_FOLDER` / `AVATAR_FOLDER` 覆盖）。**备份必须同时打包这两个目录**，否则恢复后文件/头像打不开。
 6. **冒烟脚本强制 SQLite**：`scripts/smoke_test.py` 第 8 行直接 `os.environ['DB_ENGINE']='sqlite'`，按“单次/新库”设计；它验证的是 SQLite 路径，不能替代对生产 MySQL 的验证。生产验证请按部署手册的验证清单逐项检查。
@@ -610,7 +616,7 @@ cp factory_mgmt.db factory_mgmt.db.bak
 
 ### 8.1 表结构来源
 
-发布包不带数据库文件，表结构由 `migrations/` 全量迁移脚本建立：现场执行 `flask db upgrade` 后得到当前 head `e6f7a8b9c0d1` 的完整 schema。当前模型元数据共 57 张表（含多对多关联表），正式库建议 MySQL 5.5+ / utf8mb4；SQLite 仅供开发验证，跨版本约束变更处不支持 ALTER。
+发布包不带数据库文件，表结构由 `migrations/` 全量迁移脚本建立：现场执行 `flask db upgrade` 后得到当前 head `e2f3a4b5c6d7` 的完整 schema。当前模型元数据共 61 张表（含多对多关联表），正式库建议 MySQL 5.5+ / utf8mb4；SQLite 仅供开发验证，跨版本约束变更处不支持 ALTER。
 
 ### 8.2 系统管理初始化数据
 
@@ -618,13 +624,13 @@ cp factory_mgmt.db factory_mgmt.db.bak
 
 | 表 | 初始化内容 | 实测新增 |
 |---|---|---|
-| `permissions` | 来自 `PERMISSION_REGISTRY` 的权限点 | 48 |
+| `permissions` | 来自 `PERMISSION_REGISTRY` 的权限点 | 55 |
 | `roles` / `role_permissions` | 10 个内置角色及权限矩阵 | 10 |
 | `users` | 仅 `admin` 超管（初始密码 admin123，首登改密） | 1 |
 | `shifts` | 白班、夜班档案 | 1 次播种调用 |
 | `attendance_configs` | 单例考勤规则，按 `config.py` 默认值建行 | 1 |
-| `translation_entries` | 内置词条 + 页面采集词条 | 2005 |
-| `faq_items` | 操作手册 SOP 问答（18 分类） | 73 |
+| `translation_entries` | 内置词条 + 页面采集词条 | 2397 |
+| `faq_items` | 操作手册 SOP 问答（21 分类） | 79 |
 
 重复执行时新增数均为 0；FAQ 按问题判重，不覆盖管理员编辑过的答案。
 
@@ -643,3 +649,27 @@ cp factory_mgmt.db factory_mgmt.db.bak
 | `scripts/seed_faq.py` / `scripts/seed_i18n.py` | 单独补 FAQ / 字典（已包含在 seed_system 中） | 否 |
 
 发布包构建：`python scripts/build_release.py`，产物在 `dist/`，源码、迁移与系统初始化脚本齐全，不含 `.env`、数据库文件、备份与任何业务数据。
+
+
+## 本轮新增表与字段
+
+| 对象 | 变更 | 说明 |
+|---|---|---|
+| `license_records` | 新表 | 许可编号、客户、类型（perpetual/monthly）、机器码、签发/到期日、模块、并发上限、合同/已收金额、状态、签名、已见最大日期 |
+| `license_payments` | 新表 | 分期付款流水（期间、金额、登记时间、操作人） |
+| `custom_reports` | 新表 | 报表定义：主表、关联/字段/条件/排序 JSON、最大行数、创建人，支持软删除 |
+| `label_templates` | 新表 | 标签模板：业务对象、编码类型、标题、字段 JSON、尺寸、字号、默认标记，支持软删除 |
+| `users` | 5 个新列 | `password_changed_at` / `failed_login_count` / `locked_until` / `last_login_at` / `last_login_ip` |
+| 8 张终态业务表 | `archived_at` | 工单/销售/采购/质检/请假/加班/薪资/考勤，默认查询排除归档行 |
+| 13 个索引 | 性能优化 | 高频状态+时间、编码、日期与外键组合索引，兼容 MySQL 5.5 |
+
+密码策略与登录失败机制的状态落在 `users` 的上述 5 列，策略阈值（最小长度、有效期、失败次数、锁定时长）由 `config.py` 环境变量配置，不新增表。过载保护（并发上限、IP 限流分桶）为进程内计数器，同样不落库；管理员通过 `/system/health` 查看。
+
+归档过滤与软删除过滤同在 `app/models/mixins.py` 的 `do_orm_execute` 事件中；需要查看归档行时加 `.execution_options(include_archived=True)`。
+
+
+## 表数据分类口径
+
+- 系统管理/基础配置表（初始化后保留）：`users`、`roles`、`permissions`、`role_permissions`、`user_roles`、`departments`、`shifts`、`attendance_configs`、`cost_configs`、`units`、`material_categories`、`file_categories`、`defect_reasons`、`warehouses`、`translation_entries`、`faq_items`、`license_records`、`license_payments`、`operation_logs`、`custom_reports`、`label_templates`。
+- 业务数据表（发布包初始化或现场清理后必须为空）：其余 40 张表，包括工单/工序、考勤、请假加班、销售采购、库存流水与盘点调拨、成本薪资、质检、文件可见性、聊天与通知等；软删除记录也包含在内，回收站不单独保留业务行。
+- 口径由 `scripts/seed_system.py::BUSINESS_TABLES` 与 `scripts/reset_business_data.py::KEEP_TABLES/CLEAR_ORDER` 共同维护，两边必须一致。

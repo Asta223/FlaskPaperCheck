@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}标签预览 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h4 class="mb-0">标签预览（{{ labels|length }} 个）</h4>
+    <div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> 打印</button>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('label.print_labels', source_type=source_type) }}">返回选择</a>
+    </div>
+</div>
+
+<div class="label-sheet">
+    {% for label in labels %}
+    <div class="label-card" style="width:{{ template.width_mm }}mm;height:{{ template.height_mm }}mm;font-size:{{ template.font_size }}px">
+        <div class="label-title">{{ label.title }}</div>
+        <div class="label-fields">
+            {% for field_label, value in label.fields %}
+            <div class="label-field"><span class="label-key">{{ field_label }}：</span><span>{{ value }}</span></div>
+            {% endfor %}
+        </div>
+        <div class="label-code">{{ label.svg|safe }}</div>
+        <div class="label-value">{{ label.barcode_value }}</div>
+    </div>
+    {% endfor %}
+</div>
+<style>
+.label-sheet { display:flex; flex-wrap:wrap; gap:4mm; align-items:flex-start; }
+.label-card { border:1px dashed #999; padding:2mm; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden; page-break-inside:avoid; }
+.label-title { font-weight:700; text-align:center; border-bottom:1px solid #333; margin-bottom:1mm; }
+.label-fields { flex:1; overflow:hidden; }
+.label-field { line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.label-key { color:#555; }
+.label-code { text-align:center; margin-top:1mm; }
+.label-code svg { max-width:100%; width:{{ (template.width_mm - 6) }}mm; height:auto; max-height:{{ (template.height_mm // 2) }}mm; }
+.label-code svg.segno { width:{{ (template.height_mm // 2) }}mm; height:{{ (template.height_mm // 2) }}mm; }
+.label-value { text-align:center; font-family:monospace; font-size:0.85em; }
+@media print {
+    .label-card { border-style:solid; border-color:#000; }
+    body { background:#fff; }
+}
+</style>
+{% endblock %}

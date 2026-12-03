@@ -10,7 +10,7 @@
                     <h4 class="mt-2 mb-0">工厂管理系统</h4>
                     <small class="text-muted">账号由管理员统一创建，如无账号请联系管理员</small>
                 </div>
-                <form method="POST">
+                <form method="POST" id="loginForm">
                     {{ form.hidden_tag() }}
                     <div class="mb-3">
                         {{ form.username.label(class="form-label") }}

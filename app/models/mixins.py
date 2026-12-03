@@ -42,6 +42,31 @@ def _soft_delete_mappers():
             yield mapper
 
 
+class ArchiveMixin:
+    """可归档模型混入类：终态业务数据移出默认查询，但仍可按需取回。"""
+
+    archived_at = db.Column(db.DateTime, nullable=True, index=True,
+                            comment='归档时间：默认查询自动排除，归档后台可恢复')
+
+    def archive(self):
+        """标记为归档。"""
+        from app.utils.time_utils import now
+        self.archived_at = now()
+        return self
+
+    def unarchive(self):
+        """从归档恢复到默认查询。"""
+        self.archived_at = None
+        return self
+
+
+def _archivable_mappers():
+    """返回所有带 archived_at 列的 ORM mapper。"""
+    for mapper in list(db.Model.registry.mappers):
+        if 'archived_at' in mapper.columns:
+            yield mapper
+
+
 @event.listens_for(Session, 'do_orm_execute')
 def _exclude_soft_deleted(execute_state):
     """全局过滤：除显式 include_deleted 外，所有 ORM 查询排除已删除记录。"""
@@ -52,5 +77,12 @@ def _exclude_soft_deleted(execute_state):
     for mapper in _soft_delete_mappers():
         execute_state.statement = execute_state.statement.options(
             with_loader_criteria(mapper, lambda cls: cls.is_deleted.is_(False),
+                                 include_aliases=True)
+        )
+    if execute_state.execution_options.get('include_archived'):
+        return
+    for mapper in _archivable_mappers():
+        execute_state.statement = execute_state.statement.options(
+            with_loader_criteria(mapper, lambda cls: cls.archived_at.is_(None),
                                  include_aliases=True)
         )

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """国际化测试：本地翻译服务、Jinja 编译期包装、语言切换、字典管理 CRUD 与权限。"""
 import re
+from pathlib import Path
 
 from conftest import get_csrf, login
 
@@ -327,3 +328,79 @@ def test_status_labels_translated_without_fragment_mix(client):
     assert 'View Operation Logs' in logs or 'Operation Logs' in logs
     board = client.get('/production/board?lang=en').get_data(as_text=True)
     assert '待开始' not in board and 'Not Started' in board
+
+
+def test_new_module_pages_translate_static_text(client):
+    """授权/报表/标签/归档页面的静态文案随语言切换。"""
+    _reset_cache()
+    login(client, 'admin', 'admin123')
+    checks = {
+        '/system/license/': (('License Management', 'Current License', 'Download Machine Code'),
+                             ('授权管理', '当前授权', '下载机器码')),
+        '/report/': (('Custom Reports', 'New Report', 'Report Management'),
+                     ('自定义报表', '新建报表', '报表管理')),
+        '/label/': (('Label Printing', 'Print Labels', 'Label Templates'),
+                    ('标签打印', '打印标签', '标签模板')),
+        '/system/archive': (('Data Archiving', 'Archive Overview', 'Bulk Restore'),
+                            ('数据归档', '归档总览', '批量恢复')),
+    }
+    for url, (expected, forbidden) in checks.items():
+        body = client.get(url + '?lang=en').get_data(as_text=True)
+        for text in expected:
+            assert text in body, '%s 缺少英文文案: %s' % (url, text)
+        visible = re.sub(r'data-(?:menu-name|collapse-name)="[^"]*"', '', body)
+        for bad in forbidden:
+            assert bad not in visible, '%s 仍显示中文: %s' % (url, bad)
+
+
+def test_new_module_runtime_messages_translated():
+    """运行时 flash/异常文案由字典统一翻译，不依赖模板层包装。"""
+    _reset_cache()
+    assert translate('许可导入成功，授权状态已更新', 'en') == 'License imported; status updated'
+    assert translate('报表已保存', 'ja') == 'レポートを保存しました'
+    assert translate('请先选择要打印的记录', 'ko') == '인쇄할 기록을 먼저 선택하세요'
+    assert translate('已归档 %s 条记录，默认查询不再显示；可在本页恢复。', 'en') == (
+        '%s records archived; hidden from normal queries. Restore them on this page.')
+    assert translate('账号已停用，请联系管理员', 'ja') == 'アカウントが無効です。管理者に連絡してください'
+    assert translate('归档全部', 'en') == 'Archive All'
+
+
+def test_all_frontend_chinese_has_builtin_translation():
+    """全站前端静态中文必须有本地词条；业务数据由变量传入，不在文件中。"""
+    _reset_cache()
+    seq = re.compile(r'[\u4e00-\u9fff\u3000-\u303f\uff01-\uff65\u2014\u2018\u2019\u201c\u201d\u2026\u00b7]+')
+    han = re.compile(r'[\u4e00-\u9fff]')
+    comment = re.compile(r'(?m)<!--[\s\S]*?-->|{#[\s\S]*?#}|/\*[\s\S]*?\*/|^[ \t]*//[^\n]*')
+    frags = set()
+    for folder in ('app/templates', 'app/static'):
+        for path in Path(folder).rglob('*'):
+            if path.is_file() and path.suffix in ('.html', '.js', '.css'):
+                text = comment.sub('', path.read_text(encoding='utf-8', errors='ignore'))
+                frags.update(seq.findall(text))
+    missing = [f for f in frags if han.search(f) and f not in BUILTIN_ENTRIES]
+    assert not missing, '未收录的前端中文: %s' % missing[:10]
+    untranslated = [f for f in frags
+                    if han.search(f) and (translate(f, 'en') == f or translate(f, 'ko') == f)]
+    assert not untranslated, '未翻译的前端中文: %s' % untranslated[:10]
+
+
+def test_weak_password_form_returns_flash_instead_of_500(client):
+    """弱密码在员工新建页返回表单与提示，不再因未捕获异常变成 500。"""
+    app = client.application
+    old = app.config['PASSWORD_POLICY_ENFORCE']
+    app.config['PASSWORD_POLICY_ENFORCE'] = True
+    try:
+        _reset_cache()
+        login(client, 'admin', 'admin123')
+        csrf = get_csrf(client, '/hr/employees/new?lang=en')
+        resp = client.post('/hr/employees/new?lang=en', data={
+            'csrf_token': csrf, 'username': 'weakuser', 'employee_no': 'EMPWEAK',
+            'name': '弱密码测试', 'department_id': 0, 'shift_id': 0,
+            'password': '123456',
+        })
+        assert resp.status_code == 200
+        text = resp.get_data(as_text=True)
+        assert 'Password does not meet requirements' in text
+        assert '123456' not in text or 'Password does not meet requirements' in text
+    finally:
+        app.config['PASSWORD_POLICY_ENFORCE'] = old

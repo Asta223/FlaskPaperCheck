@@ -7,6 +7,7 @@
 """
 import os
 import re
+from datetime import timedelta
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 
@@ -96,6 +97,28 @@ def _load_dotenv(path=None):
 _load_dotenv()
 
 
+def _build_engine_options():
+    """SQLAlchemy 连接池：MySQL 启用有界池 + 预检 + 定期回收，支撑多并发请求。
+
+    SQLite 仅用于开发/测试，不设置 pool_size（内存库由 conftest 自行覆盖）。
+    """
+    if os.environ.get('DATABASE_URL', '').startswith('sqlite:'):
+        return {'pool_pre_ping': True}
+    engine = os.environ.get('DB_ENGINE', '')
+    if engine and engine.lower() == 'sqlite':
+        return {'pool_pre_ping': True}
+    if not engine and not any(os.environ.get(key) for key in
+                              ('DB_HOST', 'DB_PORT', 'DB_USER', 'DB_PASSWORD', 'DB_NAME')):
+        return {'pool_pre_ping': True}
+    return {
+        'pool_size': int(os.environ.get('DB_POOL_SIZE', '20')),
+        'max_overflow': int(os.environ.get('DB_MAX_OVERFLOW', '40')),
+        'pool_timeout': int(os.environ.get('DB_POOL_TIMEOUT', '30')),
+        'pool_recycle': int(os.environ.get('DB_POOL_RECYCLE', '3600')),
+        'pool_pre_ping': True,
+    }
+
+
 def _build_default_db_uri():
     """数据库连接串：优先 DATABASE_URL；DB_ENGINE=sqlite 时用本地 SQLite；否则按分项变量拼 MySQL。
 
@@ -124,10 +147,23 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'factory-mgmt-secret-key'
     SQLALCHEMY_DATABASE_URI = _build_default_db_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = _build_engine_options()
 
     # 不启用「记住我」：改用本系统专用 cookie 名，历史版本写出的 remember_token
     # 一律不再被 Flask-Login 读取，避免浏览器残留的一年期凭证绕过登录拦截。
     REMEMBER_COOKIE_NAME = 'factory_no_remember'
+
+    # 会话安全：登录凭证只存在浏览器会话级 Cookie 中（不写 Expires/Max-Age），
+    # 关闭浏览器即失效；前端再用 sessionStorage 做标签页级绑定，关闭标签页
+    # 重新进入同样必须重新登录。两者都不依赖「记住我」。
+    SESSION_PERMANENT = False
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=8)  # 兜底上限：仅当误开永久会话时生效
+    SESSION_COOKIE_NAME = 'factory_session'          # 专用名，避免同域其它应用串号
+    SESSION_COOKIE_HTTPONLY = True                   # JS 不可读，防 XSS 窃取
+    SESSION_COOKIE_SAMESITE = 'Lax'                  # 跨站请求不带会话 Cookie
+    SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', '0') == '1'  # HTTPS 生产可开
+    # 标签页级会话绑定总开关；测试或特殊嵌入场景可设为 0 关闭前端强制重登。
+    SESSION_TAB_BINDING = os.environ.get('SESSION_TAB_BINDING', '1') == '1'
 
     # 时间约定：全部字段统一存本地时间（Asia/Shanghai，naive datetime）。
     # 取当前时间一律走 app/utils/time_utils.now()，禁止散落 datetime.now()/utcnow()。
@@ -175,3 +211,26 @@ class Config:
 
     # L1 轻量排产：单班组/单线粗略日产能（小时/工作日），支持环境变量覆盖
     DAILY_CAPACITY_HOURS = float(os.environ.get('DAILY_CAPACITY_HOURS', '8'))
+
+    # 密码安全策略：弱口令拦截 + 复杂度 + 有效期（默认开启，测试环境可关闭）
+    PASSWORD_POLICY_ENFORCE = os.environ.get('PASSWORD_POLICY_ENFORCE', '1') == '1'
+    PASSWORD_MIN_LENGTH = int(os.environ.get('PASSWORD_MIN_LENGTH', '10'))
+    PASSWORD_MAX_AGE_DAYS = int(os.environ.get('PASSWORD_MAX_AGE_DAYS', '90'))
+
+    # 登录失败机制：连续失败达到阈值后临时锁定
+    LOGIN_MAX_ATTEMPTS = int(os.environ.get('LOGIN_MAX_ATTEMPTS', '5'))
+    LOGIN_LOCK_MINUTES = int(os.environ.get('LOGIN_LOCK_MINUTES', '15'))
+
+    # 软件授权：默认不强制（开发/演示模式），生产环境设 LICENSE_ENFORCE=1 开启。
+    # 签名密钥建议通过 LICENSE_SIGNING_KEY 独立配置（由实施方保管）。
+    LICENSE_ENFORCE = os.environ.get('LICENSE_ENFORCE', '0') == '1'
+
+    # 过载保护：并发请求上限 + 按 IP 限流（测试环境由 conftest 关闭）
+    OVERLOAD_ENABLED = os.environ.get('OVERLOAD_ENABLED', '1') == '1'
+    OVERLOAD_MAX_CONCURRENT = int(os.environ.get('OVERLOAD_MAX_CONCURRENT', '180'))
+    RATE_LIMIT_PER_MINUTE = int(os.environ.get('RATE_LIMIT_PER_MINUTE', '300'))
+    RATE_LIMIT_LOGIN_PER_MINUTE = int(os.environ.get('RATE_LIMIT_LOGIN_PER_MINUTE', '20'))
+    RATE_LIMIT_HEAVY_PER_MINUTE = int(os.environ.get('RATE_LIMIT_HEAVY_PER_MINUTE', '30'))
+
+    # 数据归档：终态且超过保留天数的记录移出默认查询（不删除）
+    ARCHIVE_AFTER_DAYS = int(os.environ.get('ARCHIVE_AFTER_DAYS', '180'))

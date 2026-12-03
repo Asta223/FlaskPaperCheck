@@ -27,6 +27,9 @@ from app.models.cost import CostConfig, CostRecord
 from app.models.payroll import SalaryProfile, SalaryRecord
 from app.models.quality import InspectionItem, InspectionOrder
 from app.models.stockops import Stocktaking, StocktakingItem, StockTransfer
+from app.models.license import LicenseRecord, LicensePayment
+from app.models.report import CustomReport
+from app.models.label import LabelTemplate
 
 __all__ = [
     'User', 'user_roles',
@@ -51,4 +54,7 @@ __all__ = [
     'SalaryProfile', 'SalaryRecord',
     'InspectionOrder', 'InspectionItem',
     'Stocktaking', 'StocktakingItem', 'StockTransfer',
+    'LicenseRecord', 'LicensePayment',
+    'CustomReport',
+    'LabelTemplate',
 ]

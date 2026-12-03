@@ -36,6 +36,26 @@ BUILTIN_ENTRIES = {
     '薪资管理': {'en': 'Payroll', 'ja': '給与管理', 'ko': '급여 관리'},
     '文件管理': {'en': 'Documents', 'ja': 'ファイル管理', 'ko': '파일 관리'},
     '系统管理': {'en': 'System', 'ja': 'システム管理', 'ko': '시스템 관리'},
+    '标签打印': {'en': 'Label Printing', 'ja': 'ラベル印刷', 'ko': '라벨 인쇄'},
+    '打印标签': {'en': 'Print Labels', 'ja': 'ラベル印刷', 'ko': '라벨 인쇄'},
+    '标签模板': {'en': 'Label Templates', 'ja': 'ラベルテンプレート', 'ko': '라벨 템플릿'},
+    '自定义报表': {'en': 'Custom Reports', 'ja': 'カスタムレポート', 'ko': '사용자 정의 보고서'},
+    '报表管理': {'en': 'Report Management', 'ja': 'レポート管理', 'ko': '보고서 관리'},
+    '新建报表': {'en': 'New Report', 'ja': 'レポート新規作成', 'ko': '보고서新建'},
+    '编辑报表': {'en': 'Edit Report', 'ja': 'レポート編集', 'ko': '보고서 편집'},
+    '关联表': {'en': 'Joined Tables', 'ja': '結合テーブル', 'ko': '조인 테이블'},
+    '展示字段': {'en': 'Display Fields', 'ja': '表示項目', 'ko': '표시 필드'},
+    '数据归档': {'en': 'Data Archiving', 'ja': 'データアーカイブ', 'ko': '데이터 보관'},
+    '归档总览': {'en': 'Archive Overview', 'ja': 'アーカイブ概要', 'ko': '보관 개요'},
+    '归档全部': {'en': 'Archive All', 'ja': 'すべてアーカイブ', 'ko': '전체 보관'},
+    '授权管理': {'en': 'License Management', 'ja': 'ライセンス管理', 'ko': '라이선스 관리'},
+    '当前授权': {'en': 'Current License', 'ja': '現在のライセンス', 'ko': '현재 라이선스'},
+    '导入许可文件': {'en': 'Import License File', 'ja': 'ライセンスファイル読込', 'ko': '라이선스 파일 가져오기'},
+    '下载机器码': {'en': 'Download Machine Code', 'ja': 'マシンコードをダウンロード', 'ko': '머신 코드 다운로드'},
+    '永久授权': {'en': 'Perpetual License', 'ja': '永久ライセンス', 'ko': '영구 라이선스'},
+    '按月授权': {'en': 'Monthly License', 'ja': '月額ライセンス', 'ko': '월별 라이선스'},
+    '分期付款': {'en': 'Installments', 'ja': '分割払い', 'ko': '할부'},
+    '只读模式': {'en': 'Read-Only Mode', 'ja': '読み取り専用モード', 'ko': '읽기 전용 모드'},
     '帮助中心': {'en': 'Help Center', 'ja': 'ヘルプセンター', 'ko': '도움말 센터'},
     '角色权限': {'en': 'Roles & Permissions', 'ja': '役割と権限', 'ko': '역할 및 권한'},
     '权限点总览': {'en': 'Permission Overview', 'ja': '権限一覧', 'ko': '권한 개요'},
@@ -632,7 +652,9 @@ def _sorted_keys(lang):
     cache_key = 'sorted:' + lang
     if cache_key not in _CACHE:
         table = _translation_table(lang)
-        _CACHE[cache_key] = sorted((k for k, v in table.items() if v), key=len, reverse=True)
+        # 单字词条只用于整句精确命中，不参与长句切分，避免「的/无/个」把未知文本切碎。
+        _CACHE[cache_key] = sorted((k for k, v in table.items() if v and len(k) > 1),
+                                   key=len, reverse=True)
     return _CACHE[cache_key]
 
 

@@ -1,10 +1,10 @@
 """加班申请模型：OvertimeRequest（单级审批状态机 pending→approved/rejected）。"""
 from app import db
-from app.models.mixins import SoftDeleteMixin
+from app.models.mixins import ArchiveMixin, SoftDeleteMixin
 from app.utils.time_utils import now
 
 
-class OvertimeRequest(SoftDeleteMixin, db.Model):
+class OvertimeRequest(SoftDeleteMixin, ArchiveMixin, db.Model):
     """加班申请：申请人/部门自动带入；部门主管一级审批即终态。
 
     与 LeaveRequest 平行但独立：批准后时长进入「我的加班」统计，

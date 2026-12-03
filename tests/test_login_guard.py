@@ -205,6 +205,59 @@ class TestSessionLifecycle:
         assert '/auth/login' in resp.headers['Location']
 
 
+class TestBrowserCloseRequiresRelogin:
+    """关闭网站后重新进入必须重新登录：浏览器会话级 Cookie + 标签页级会话标记。"""
+
+    def test_session_config_is_browser_scoped(self, client):
+        app = client.application
+        assert app.config['SESSION_PERMANENT'] is False
+        assert app.config['SESSION_COOKIE_NAME'] == 'factory_session'
+        assert app.config['SESSION_COOKIE_HTTPONLY'] is True
+        assert app.config['SESSION_COOKIE_SAMESITE'] == 'Lax'
+        assert app.config['SESSION_TAB_BINDING'] is True
+
+    def test_login_sets_session_cookie_without_expiry(self, client):
+        token = get_csrf(client, '/auth/login')
+        resp = client.post('/auth/login',
+                           data={'username': 'admin', 'password': 'admin123',
+                                 'csrf_token': token},
+                           follow_redirects=False)
+        cookies = [c for c in resp.headers.getlist('Set-Cookie')
+                   if c.startswith('factory_session=')]
+        assert cookies, '登录响应应写入会话 Cookie：%s' % resp.headers.getlist('Set-Cookie')
+        cookie = cookies[0]
+        assert 'Expires=' not in cookie and 'Max-Age=' not in cookie, (
+            '会话 Cookie 不能是长期凭证：%s' % cookie)
+        assert 'HttpOnly' in cookie and 'SameSite=Lax' in cookie
+
+    def test_login_page_binds_tab_marker_on_submit(self, client):
+        html = client.get('/auth/login').get_data(as_text=True)
+        assert 'id="loginForm"' in html
+        assert 'factory_tab_session' in html
+        assert "sessionStorage.setItem(SESSION_KEY, '1')" in html
+
+    def test_authenticated_page_forces_relogin_without_tab_marker(self, client):
+        login(client, 'admin', 'admin123')
+        html = client.get('/').get_data(as_text=True)
+        assert 'factory_tab_session' in html
+        assert "sessionStorage.getItem(SESSION_KEY)" in html
+        assert '/auth/logout?reason=tab' in html
+
+    def test_logout_with_tab_reason_flashes_hint(self, client):
+        login(client, 'admin', 'admin123')
+        resp = client.get('/auth/logout?reason=tab', follow_redirects=True)
+        assert '会话已结束，请重新登录' in resp.get_data(as_text=True)
+
+    def test_logout_clears_all_session_data(self, client):
+        login(client, 'admin', 'admin123')
+        with client.session_transaction() as sess:
+            sess['qa_marker'] = 'should-be-cleared'
+        client.get('/auth/logout')
+        with client.session_transaction() as sess:
+            assert 'qa_marker' not in sess
+            assert '_user_id' not in sess
+
+
 class TestCsrfExemptApi:
     """CSRF 豁免不等于免登录。"""
 

@@ -34,22 +34,29 @@
 
 ### 1.3 推荐方案
 
-**年度定期授权 + 服务器节点锁定 + 离线许可文件 + 续期码**：
+**一次性结清永久买断 / 分期付款按月授权 + 服务器节点锁定 + 离线许可文件 + 续期码**：
 
-1. **期限**：按合同签发 12 个月（或约定周期）的定期授权，许可文件中明确 `issue_date` / `expire_date` 与授权模块清单。
+1. **付款与期限**：一次性结清直接签发 `perpetual` 永久许可（无到期日）；分期付款先签 `monthly` 按月许可，明确 `issue_date` / `expire_date` 与合同总额，结清后换发永久许可。
 2. **绑定**：采集部署服务器稳定的硬件指纹（主板/CPU/网卡 MAC 组合，允许有限漂移），一机一码；换机或虚拟机迁移时由实施方回收旧码并重签。
 3. **离线**：客户在内网机器上生成机器码文件，交实施方签发许可文件；系统启动时校验签名与有效期，**不依赖外网**。
-4. **续期**：续期只延长同一许可的到期日，不重新发整套系统、不重置业务数据；续期码导入后即时生效。
+4. **续期**：按月许可续期只延长同一许可的到期日，不重新发整套系统、不重置业务数据；续期码导入后即时生效。
 5. **到期策略**：到期前 30 天在首页提示；到期后进入**只读降级**（可查询、导出、打印，禁止新增/编辑/确认），保证生产数据不丢、可随时取回。不采用直接锁死或删除数据的方式。
 6. **防时钟回拨**：到期判定同时参考系统时间与许可中记录的“已见最大时间”；时间倒退时按上次最大时间继续判定，避免改系统时间续命。
 7. **授权范围**：可按模块（生产/质量/经营闭环/国际化的启用范围）与实例数（服务器实例数）分项授权，但不按“账号数”限制——账号由 RBAC 管理。
-8. **审计**：授权签发、导入、续期、到期降级均写操作日志；实施方可查询当前授权状态与剩余天数。
+8. **审计**：授权签发、导入、续期、付款登记、换永久与到期降级均写操作日志；实施方可查询当前授权状态与剩余天数。
 
-### 1.4 实施边界与当前状态
+### 1.4 已落地的两种付款口径
 
-- **当前版本（本文对应代码）未内置任何 License 校验模块**：源码中没有授权文件解析、硬件指纹采集、到期锁定或在线授权服务；业务数据不会因合同期限被系统锁住。
-- 定期授权目前是**商务与交付层约定**：由合同约定期限、维护升级范围，实施人员负责交付与续期；系统层面不做强制开关。
-- 若客户明确要求软件层强制授权，需作为独立增量实施：新增授权模型与后台页、许可签发工具、启动时校验中间件、到期只读降级策略，并补权限点与 README 同步（见 `tests/test_feature_governance.py` 的强制检查）。
+1. **一次性结清 → 永久买断**：实施方用 `scripts/license_tool.py issue --type perpetual --payment-mode one_time --total-amount <金额>` 签发许可，无到期日，导入后长期有效。
+2. **分期付款 → 按月授权**：先签 `monthly` 许可（带到期日、`payment_mode=installment`、合同总额）；每期在【系统管理 → 授权管理】登记付款，到期前用 `renew` 签发续期文件；`paid_amount >= total_amount` 后点「结清，换发永久授权」，系统生成同机器码的永久许可并替换按月许可，业务数据不变。
+
+### 1.5 实现边界与运维约定
+
+- **离线校验**：许可文件为 JSON（payload + HMAC-SHA256 签名），密钥由 `LICENSE_SIGNING_KEY` 或 `SECRET_KEY` 派生；机器码取网卡 MAC + 主机名 + 平台摘要，完全不访问外网。
+- **强制开关**：`LICENSE_ENFORCE=1` 才启用软件层校验，默认关闭便于开发演示；开启后未导入/到期/篡改许可均只进入**只读降级**，授权后台自身始终可访问以便现场修复。
+- **防时钟回拨**：`max_seen_date` 记录已见最大日期，系统时间倒退时暂停授权判定并进入只读；正常推进时自动更新。
+- **数据归属**：授权不锁业务数据，到期仍可查询、导出与打印；账号与权限由系统内 RBAC 管理，与商务授权相互独立。
+- **审计**：签发、导入、续期、付款、换永久均写操作日志；`/system/health` 可查看当前授权状态。
 - 不建议采用纯在线授权或强制硬件加密锁：前者与内网隔离部署冲突，后者增加现场运维与换机成本。
 
 ---
@@ -63,8 +70,8 @@
 | 类别 | 内容 | 是否入包 |
 |---|---|---|
 | 应用源码 | `app/` 下蓝图、模型、表单、服务、模板、静态资源 | 是 |
-| 数据库结构 | `migrations/` 全部迁移脚本，当前 head `e6f7a8b9c0d1` | 是 |
-| 系统管理初始化数据 | 48 权限点、10 内置角色、admin 超管、白班/夜班、考勤配置、国际化字典、帮助中心 FAQ | 是（由 `seed_system.py` 现场生成） |
+| 数据库结构 | `migrations/` 全部迁移脚本，当前 head `e2f3a4b5c6d7` | 是 |
+| 系统管理初始化数据 | 55 权限点、10 内置角色、admin 超管、白班/夜班、考勤配置、国际化字典、帮助中心 FAQ | 是（由 `seed_system.py` 现场生成） |
 | 配置与依赖 | `.env.example`、`requirements.txt`、`config.py` | 是 |
 | 启动/部署脚本 | `start_server.py`、`run*.bat/sh`、`deploy*.bat/sh` 等 | 是 |
 | 项目文档 | `docs/*.md`、`README.md` | 是 |
@@ -94,9 +101,9 @@ venv\Scripts\python.exe start_server.py
 ### 2.3 实测验证
 
 - 发布包构建：`dist/factory-mgmt-v1.0.0.zip`，278 个文件（app 205 / migrations 32 / docs 21），解压后无 `.env`、无 `.db/.sql`、无上传与头像目录。
-- 干净库初始化：权限 48、角色 10、班次 1、考勤配置 1、admin 1、国际化词条 2005、FAQ 73；重复执行全部新增为 0，幂等成立。
+- 干净库初始化：权限 55、角色 10、班次 1、考勤配置 1、admin 1、国际化词条 2397、FAQ 79；重复执行全部新增为 0，幂等成立。
 - `--verify` 自检：部门、员工、物料、仓库、工单、考勤等业务表全部为空，通过。
-- 迁移链：MySQL 5.5 已验证线性 upgrade 到 head `e6f7a8b9c0d1`；SQLite 在跨版本约束变更处不支持 ALTER，仅用于开发与测试（`db.create_all()` 路径），现场正式库请用 MySQL。
+- 迁移链：MySQL 5.5 已验证线性 upgrade 到 head `e2f3a4b5c6d7`；SQLite 在跨版本约束变更处不支持 ALTER，仅用于开发与测试（`db.create_all()` 路径），现场正式库请用 MySQL。
 
 ---
 
@@ -104,8 +111,8 @@ venv\Scripts\python.exe start_server.py
 
 ### 3.1 技术组织
 
-- 单体 Flask 应用，工厂函数 `create_app()`；**20 个蓝图**：auth、main、hr、rbac、attendance、production、material、warehouse、stockops、sales、purchase、cost、payroll、quality、files、chat、help、i18n、system、data_import。
-- 分层：`app/routes`（HTTP 入口）→ `app/services`（业务口径与事务）→ `app/models`（57 张表，含关联表）→ `app/templates` + `app/static`（Jinja2 + Bootstrap 5）。
+- 单体 Flask 应用，工厂函数 `create_app()`；**23 个蓝图**：auth、main、hr、rbac、attendance、production、material、warehouse、stockops、sales、purchase、cost、payroll、quality、files、chat、help、i18n、system、data_import。
+- 分层：`app/routes`（HTTP 入口）→ `app/services`（业务口径与事务）→ `app/models`（61 张表，含关联表）→ `app/templates` + `app/static`（Jinja2 + Bootstrap 5）。
 - 公共能力集中在 `app/utils`：权限守卫、菜单注册、数据权限收窄、分页、时间、头像；`app/models/mixins.py` 提供全局软删除过滤。
 
 ### 3.2 业务组织（菜单顺序）
@@ -120,7 +127,7 @@ venv\Scripts\python.exe start_server.py
 
 ### 3.3 权限与角色组织
 
-- 权限点采用 `模块.动作` 两级命名，**48 项**唯一声明在 `app/utils/permissions.py` 的 `PERMISSION_REGISTRY`；路由用 `@permission_required` 守卫，superadmin 硬放行。
+- 权限点采用 `模块.动作` 两级命名，**55 项**唯一声明在 `app/utils/permissions.py` 的 `PERMISSION_REGISTRY`；路由用 `@permission_required` 守卫，superadmin 硬放行。
 - **10 个内置角色**：superadmin、leader、keeper、producer、seller、buyer、accountant、quality、staff、archivist。用户可挂多角色，权限取并集。
 - 加班申请/审批权限随请假权限自动授予内置角色，避免新增功能漏配。
 - 新增页面/功能必须由 `tests/test_feature_governance.py` 检查路由守卫、权限注册与 README 权限表一致性。
@@ -142,7 +149,7 @@ venv\Scripts\python.exe start_server.py
 
 ## 4. 用户操作 SOP 与 FAQ 同步
 
-`app/services/faq_handbook.py` 是用户操作 SOP 的唯一内容源，命令行 `scripts/seed_faq.py` 与帮助中心后台【一键导入操作手册】共用同一份数据。当前内置 **73 条、18 个分类**。
+`app/services/faq_handbook.py` 是用户操作 SOP 的唯一内容源，命令行 `scripts/seed_faq.py` 与帮助中心后台【一键导入操作手册】共用同一份数据。当前内置 **80 条、21 个分类**。
 
 本轮补充的 SOP 条目：
 
@@ -155,6 +162,28 @@ venv\Scripts\python.exe start_server.py
 | 导入模板下载后为什么是空的？ | 空白模板与导出 CSV 的区别 |
 | 月度薪资单点了确认保存，返回列表却没有数据怎么办？ | 两步保存、软删复用、提示识别 |
 | 新工厂第一次部署，怎么只初始化系统管理数据？ | `seed_system.py --verify` 与生产环境禁忌 |
-| 系统有软件授权或授权到期提醒吗？ | 当前无内置 License，商务年度授权口径 |
+| 系统有软件授权或授权到期提醒吗？ | 一次性结清永久买断 / 分期付款按月授权、机器码、续期与到期只读 |
+| 密码有哪些要求？为什么弱密码提交不了？ | 密码策略、复杂度、scrypt、有效期 |
+| 登录失败几次会被锁定？怎么解锁？ | 登录失败机制、阈值锁定、自动解锁 |
+| 怎么自定义报表？能把不同表的关键字段拼在一起吗？ | 表/字段白名单、关联、筛选、CSV 导出 |
+| 标签怎么打印？支持条形码和二维码吗？ | 标签模板、CODE128/QR、货架库位 |
+| 归档数据在哪里看？为什么列表里找不到旧单据？ | 终态归档、默认不查、后台单条/批量恢复 |
 
 导入按问题判重，不覆盖管理员已编辑的答案；涉及考勤班次的答案使用 `{SHIFT_START}` 等占位符，展示时按【系统管理 → 班次设置】的当前值渲染。FAQ 问答属于系统内容，按项目国际化约定**保持原文，不做片段翻译**。
+
+
+## 5. 本轮新增能力摘要
+
+- 授权模块已落地两种口径（一次性结清永久买断 / 分期付款按月授权后换永久），含离线签名、机器码、防时钟回拨与到期只读降级，详见第 1 章。
+- 新增自定义报表、标签打印、数据归档三个模块，完善密码策略（禁用弱密码、scrypt 加密、有效期）与登录失败机制（失败计数、临时锁定、审计），并完成面向 200 并发的连接池、线程、索引与过载保护改造。
+- 当前规模：23 个蓝图、61 张表、16 个菜单分组（52 入口）、55 个权限点、80 条 FAQ / 21 分类；迁移 head `e2f3a4b5c6d7`。
+- 全量测试基线 887 passed；发布包初始化实测 55 权限 / 10 角色 / 2397 词条 / 80 FAQ，业务表为空且幂等。
+
+
+## 9. 许可文件来源与一体化交付
+
+授权管理页导入的 `.json` 许可文件由实施方离线签发：客户在【系统管理 → 授权管理】下载机器码，连同客户名称、合同类型与金额交给实施方；实施方用 `scripts/license_tool.py issue` 生成带 HMAC-SHA256 签名的 JSON，客户导入后即时生效。完整命令、文件格式、续期与结清换永久流程见 `docs/许可文件签发说明.md`。
+
+非源码交付采用 Docker 镜像：`Dockerfile` 构建含依赖与 Waitress 的应用镜像，`docker-compose.yml` 同时启动 MySQL 5.7 与 app，`docker/entrypoint.sh` 在容器启动时自动迁移、初始化系统数据并启动服务。客户只需 `docker load -i factory-mgmt-app.tar && docker compose up -d`，不需要安装 Python 或分发源码；详见 `docs/非源码一体化部署方案.md`。
+
+现场清空业务数据时用 `scripts/reset_business_data.py`：先备份数据库，再清空 40 张业务表（含回收站中的软删业务行），保留账号/RBAC、部门/班次/单位/分类/仓库/不良原因、字典/FAQ、授权、审计、报表与标签模板。执行后 `scripts/seed_system.py --verify` 全部业务表为空。

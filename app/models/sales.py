@@ -7,11 +7,11 @@
 - 所有可用户新增的单据支持软删（父类 SoftDeleteMixin）；明细随单据整体物理替换。
 """
 from app import db
-from app.models.mixins import SoftDeleteMixin
+from app.models.mixins import ArchiveMixin, SoftDeleteMixin
 from app.utils.time_utils import now
 
 
-class SalesOrder(SoftDeleteMixin, db.Model):
+class SalesOrder(SoftDeleteMixin, ArchiveMixin, db.Model):
     """销售订单：客户 + 产品明细 + 交期 + 状态。"""
     __tablename__ = 'sales_orders'
 

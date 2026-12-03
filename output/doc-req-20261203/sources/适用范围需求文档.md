@@ -352,12 +352,12 @@ sequenceDiagram
 | C4 | **软删除口径** | 业务数据删除仅隐藏、数据库保留；管理员在回收站恢复；少数系统数据不可删 |
 | C5 | **分页口径** | 全站服务端分页，`page` / `per_page`，每页条数 1～200（快捷档 10/20/50/100），cookie 记忆；一页多列表使用独立参数互不干扰 |
 | C6 | **浏览器要求** | 支持现代浏览器（Chrome/Edge/Firefox 等）；移动端用 offcanvas 抽屉导航；`Ctrl+K` 或 `/` 快捷聚焦查询 |
-| C7 | **数据库** | 正式 MySQL（`FactoryManagementSystem`），开发验证 SQLite；线性迁移链，当前 head `e6f7a8b9c0d1` |
+| C7 | **数据库** | 正式 MySQL（`FactoryManagementSystem`），开发验证 SQLite；线性迁移链，当前 head `e2f3a4b5c6d7` |
 | C8 | **服务形态** | Waitress 提供生产服务（非 Flask 调试服务器）；Windows/Linux/macOS 均有部署脚本 |
 | C9 | **工作日历简化** | 周一～周五为工作日，不含法定节假日表；考勤缺卡、薪资应出勤、L1 倒排均按此口径 |
 | C10 | **考勤阈值** | 标准班次默认 09:00–18:00，宽限 15 分钟（默认晚于 09:15 迟到、早于 17:45 早退）；管理员可在【系统管理 → 班次设置】调整上下班时间与宽限，帮助中心 FAQ 自动同步当前口径 |
 | C11 | **单号规则** | `SO/DN/PO/RN/QC/TK/TR` + `YYYYMMDD` + 当日 4 位序号（从 0001 起），生成时含已删除记录避免撞号 |
-| C12 | **测试基线** | 全量 pytest 843 项、端到端冒烟 39 项（冒烟需从零建库运行） |
+| C12 | **测试基线** | 全量 pytest 887 项、端到端冒烟 39 项（冒烟需从零建库运行） |
 
 ---
 
@@ -386,12 +386,37 @@ sequenceDiagram
 | 多班次 | 白/夜班可自定义、员工班次、跨天打卡归集、时段排程与休息跳过 | system / hr / attendance / production | `system.attendance.manage` | `tests/test_shift_scheduling.py` |
 | 加班与统一审批 | 加班申请单、待我审批双栏、薪资加班小时联动 | attendance / payroll | `attendance.overtime.apply/approve` | `tests/test_overtime_request.py` |
 | 国际化 | 中/英/日/韩、配置数据整句翻译、业务数据保持原文 | i18n / 全站模板 | `system.i18n.manage` | `tests/test_i18n.py`、`test_config_i18n.py` |
-| FAQ 知识库 | 本地检索、手册导入、后台维护、帮助中心 | help / system | `help.faq.view/manage` | `tests/test_faq_web.py`（73 条 SOP） |
+| FAQ 知识库 | 本地检索、手册导入、后台维护、帮助中心 | help / system | `help.faq.view/manage` | `tests/test_faq_web.py`（80 条 SOP） |
 | UI/交互 | 设计 token、弹窗录入、全站分页、批量删除、回车流转、头像、打印样式 | 全站模板与 `app/static/app.css` | 无新增权限 | `tests/test_global_enter.py` 等 |
-| 交付治理 | 新功能权限守卫与 README 同步自动检查 | `tests/test_feature_governance.py` | 覆盖全部 48 项 | 6 项守卫测试 |
-| 发布与授权 | 干净发布包、系统管理初始化、定期授权方案 | `scripts/build_release.py`、`scripts/seed_system.py` | 复用既有权限 | 干净库初始化实测：`--verify` 业务表为空、重复执行全为 0 |
-| 明确不做 | 总账、应收应付核销、发票、MRP、APS、多组织/多租户、软件层 License 强制校验 | — | — | 见第 6 章边界与 `docs/项目交付与授权方案.md` 第 1.4 节 |
+| 交付治理 | 新功能权限守卫与 README 同步自动检查 | `tests/test_feature_governance.py` | 覆盖全部 55 项 | 6 项守卫测试 |
+| 发布与授权 | 干净发布包、系统管理初始化、永久买断/按月授权方案 | `scripts/build_release.py`、`scripts/seed_system.py` | 复用既有权限 | 干净库初始化实测：`--verify` 业务表为空、重复执行全为 0 |
+| 明确不做 | 总账、应收应付核销、发票、MRP、APS、多组织/多租户 | — | — | 见第 6 章边界与 `docs/项目交付与授权方案.md` 第 1.4 节 |
 
 ---
 
 *本说明书所有功能、URL、权限点与表名均与实际源码一致；如后续版本能力变更，以源码与 `README.md` 为准同步修订本文档。*
+
+
+## 本轮新增需求覆盖
+
+| 需求 | 范围 | 权限 | 主要验收用例 |
+|---|---|---|---|
+| 授权买断/分期/按月/结清换永久 | 系统管理 | `system.license.*` | `tests/test_license.py`（8 项：签名、篡改、买断、分期、结清、到期、时钟回拨、只读拦截） |
+| 自定义报表与 CSV 导出 | 数据查询 | `report.*` | `tests/test_report.py`（5 项：白名单、注入拒绝、关联查询、BOM、CRUD/导出） |
+| 标签打印（条码/二维码） | 线下作业 | `label.*` | `tests/test_label.py`（3 项：SVG 生成、取数、模板与打印） |
+| 密码策略（弱密码禁用与 scrypt 加密） | 全站账号 | 登录公开 | `tests/test_password_security.py`（6 项） |
+| 登录失败锁定 | 认证 | 登录公开 | 同上（计数、阈值锁定、成功清零、有效期） |
+| 200 并发与过载保护 | 全站 | `system.log.view` | `tests/test_overload.py`（5 项）+ `scripts/load_test.py` |
+| 按状态归档 | 终态业务数据 | `system.archive.manage` | `tests/test_archive.py`（6 项，含批量恢复） |
+
+
+## 9. 本轮新增适用项
+
+| 需求 | 范围 | 实现 | 验收 |
+|---|---|---|---|
+| 前端全量翻译 | 所有页面可见静态中文 | `i18n_entries_ui.py` + `complete_frontend_i18n.py` | `tests/test_i18n.py`（前端中文扫描） |
+| 许可文件签发说明 | 实施方离线签发、客户导入 | `scripts/license_tool.py`、`docs/许可文件签发说明.md` | 授权专项 8 项 + 文档门禁 |
+| 非源码一体化部署 | Docker 镜像交付 | `Dockerfile`、`docker-compose.yml`、`docker/entrypoint.sh` | Compose 配置校验 + 部署手册 |
+| 业务数据清理 | 备份后清空业务表，保留系统管理 | `scripts/reset_business_data.py` | `seed_system.py --verify` 通过 |
+| 接口对齐与测试报告 | 全站页面与增删改查 | `generate_acceptance_report.py` | `reports/接口对齐报告.md/html`（887 项全绿） |
+| 200 并发 | 线程/连接池/索引/限流/过载 | `start_server.py`、`config.py`、`overload.py` | `reports/load_test_200.md`（600/600 成功） |

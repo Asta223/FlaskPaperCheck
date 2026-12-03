@@ -132,6 +132,21 @@ MENU_REGISTRY = [
         ],
     },
     {
+        'name': '标签打印',
+        'icon': 'bi-upc-scan',
+        'children': [
+            {'name': '打印标签', 'endpoint': 'label.print_labels', 'permission': 'label.view'},
+            {'name': '标签模板', 'endpoint': 'label.template_list', 'permission': 'label.view'},
+        ],
+    },
+    {
+        'name': '自定义报表',
+        'icon': 'bi-table',
+        'children': [
+            {'name': '报表管理', 'endpoint': 'report.report_list', 'permission': 'report.view'},
+        ],
+    },
+    {
         'name': '系统管理',
         'icon': 'bi-gear',
         'children': [
@@ -142,6 +157,9 @@ MENU_REGISTRY = [
             {'name': '班次设置', 'endpoint': 'system.shift_list',
              'permission': 'system.attendance.manage'},
             {'name': '回收站', 'endpoint': 'system.recycle', 'permission': 'system.recycle'},
+            {'name': '授权管理', 'endpoint': 'license.status', 'permission': 'system.license.view'},
+            {'name': '数据归档', 'endpoint': 'system.archive_index',
+             'permission': 'system.archive.manage'},
         ],
     },
     {

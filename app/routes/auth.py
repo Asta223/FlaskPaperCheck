@@ -3,7 +3,7 @@ import os
 import uuid
 
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request,
-                   send_from_directory, url_for)
+                   send_from_directory, session, url_for)
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app import db
@@ -11,6 +11,9 @@ from app.forms.auth import AvatarForm, LoginForm, PasswordChangeForm
 from app.models.user import User
 from app.utils.avatar import (AVATAR_EXTENSIONS, avatar_folder, avatar_path, avatar_url,
                               is_avatar_filename)
+from app.utils.i18n_context import t
+from app.utils.password_policy import WeakPasswordError
+from app.utils.time_utils import now
 
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -22,11 +25,26 @@ def login():
         return redirect(url_for('main.index'))
     form = LoginForm()
     if form.validate_on_submit():
-        user = User.query.filter_by(username=form.username.data.strip()).first()
+        username = form.username.data.strip()
+        user = User.query.filter_by(username=username).first()
+        max_attempts = current_app.config.get('LOGIN_MAX_ATTEMPTS', 5)
+        lock_minutes = current_app.config.get('LOGIN_LOCK_MINUTES', 15)
+
+        # 锁定中的账号即使用户名密码正确也拒绝，避免绕过
+        if user and user.is_locked():
+            left = max(1, int((user.locked_until - now()).total_seconds() // 60) + 1)
+            flash(t('账号已临时锁定，请 %s 分钟后重试') % left, 'danger')
+            return render_template('login.html', form=form)
+
         if user and user.check_password(form.password.data):
             if not user.is_active:
-                flash('账号已停用，请联系管理员', 'danger')
+                flash(t('账号已停用，请联系管理员'), 'danger')
                 return render_template('login.html', form=form)
+            user.register_successful_login(request.remote_addr or '')
+            # 旧算法哈希透明升级为 scrypt（不重复触发弱密码策略）
+            if user.needs_password_rehash():
+                user.set_password(form.password.data, validate=False,
+                                  touch_changed_at=False)
             login_user(user)
             # 登录成功写操作日志（显式传 operator_id，此时登录态刚建立）
             from app.services.log_service import log_operation
@@ -43,15 +61,40 @@ def login():
                     or next_page.startswith('/\\')):
                 next_page = url_for('main.index')
             return redirect(next_page)
-        flash('用户名或密码错误', 'danger')
+
+        # 用户名存在但密码错误：计数、达阈值锁定并写审计；不存在的账号不计数，
+        # 文案保持一致，避免暴露账号是否存在。
+        if user:
+            locked = user.register_failed_login(max_attempts, lock_minutes)
+            from app.services.log_service import log_operation
+            log_operation(module='auth', action='login_failed', target_type='user',
+                          target_id=user.id,
+                          summary='%s 登录失败（第 %s 次）' % (
+                              user.display_name(), user.failed_login_count),
+                          operator_id=None)
+            db.session.commit()
+            if locked:
+                flash(t('用户名或密码错误，账号已临时锁定 %s 分钟') % lock_minutes, 'danger')
+            else:
+                left = max(0, max_attempts - user.failed_login_count)
+                flash(t('用户名或密码错误，还可尝试 %s 次') % left, 'danger')
+        else:
+            flash(t('用户名或密码错误'), 'danger')
     return render_template('login.html', form=form)
 
 
 @bp.route('/logout')
 @login_required
 def logout():
-    """登出。"""
+    """登出：清空服务端会话；浏览器会话 Cookie 在关闭浏览器后自动失效。"""
+    from flask import g
+    reason = request.args.get('reason', '')
     logout_user()
+    session.clear()  # 连同权限缓存等自定义会话数据一并清除，避免残留
+    # 登出后 CSRF token 必须重新签发，避免跨会话复用；同时兼容复用请求上下文的场景
+    g.pop(current_app.config.get('WTF_CSRF_FIELD_NAME', 'csrf_token'), None)
+    if reason == 'tab':
+        flash(t('会话已结束，请重新登录'), 'info')
     return redirect(url_for('auth.login'))
 
 
@@ -67,11 +110,17 @@ def profile():
                 return redirect(url_for('auth.profile'))
         elif form.validate_on_submit():
             if not current_user.check_password(form.old_password.data):
-                flash('原密码错误', 'danger')
+                flash(t('原密码错误'), 'danger')
             else:
-                current_user.set_password(form.new_password.data)
+                try:
+                    current_user.set_password(form.new_password.data)
+                except WeakPasswordError as exc:
+                    flash(t('密码不符合要求：%s') % exc, 'danger')
+                    return render_template('profile.html', user=current_user, form=form,
+                                           avatar_form=avatar_form,
+                                           profile_avatar_url=avatar_url(current_user))
                 db.session.commit()
-                flash('密码修改成功', 'success')
+                flash(t('密码修改成功'), 'success')
                 return redirect(url_for('auth.profile'))
     return render_template('profile.html', user=current_user, form=form,
                            avatar_form=avatar_form, profile_avatar_url=avatar_url(current_user))
@@ -80,20 +129,20 @@ def profile():
 def _save_avatar(upload) -> bool:
     """校验并保存头像：成功返回 True，失败写 flash 返回 False。"""
     if upload is None or not upload.filename:
-        flash('请选择要上传的头像图片', 'danger')
+        flash(t('请选择要上传的头像图片'), 'danger')
         return False
     ext = os.path.splitext(upload.filename)[1].lower()
     if ext not in AVATAR_EXTENSIONS:
-        flash('头像仅支持 PNG / JPG / GIF / WebP 格式', 'danger')
+        flash(t('头像仅支持 PNG / JPG / GIF / WebP 格式'), 'danger')
         return False
     upload.seek(0, os.SEEK_END)
     size_bytes = upload.tell()
     upload.seek(0)
     if size_bytes == 0:
-        flash('头像文件为空，请重新选择', 'danger')
+        flash(t('头像文件为空，请重新选择'), 'danger')
         return False
     if size_bytes > current_app.config['AVATAR_MAX_BYTES']:
-        flash('头像图片不能超过 2MB', 'danger')
+        flash(t('头像图片不能超过 2MB'), 'danger')
         return False
 
     stored_name = uuid.uuid4().hex + ext
@@ -102,14 +151,14 @@ def _save_avatar(upload) -> bool:
         os.makedirs(folder, exist_ok=True)
         upload.save(avatar_path(stored_name))
     except OSError:
-        flash('头像保存失败，请稍后重试', 'danger')
+        flash(t('头像保存失败，请稍后重试'), 'danger')
         return False
 
     old_name = current_user.avatar
     current_user.avatar = stored_name
     from app.services.log_service import log_operation
     log_operation(module='auth', action='update', target_type='user_avatar',
-                  target_id=current_user.id, summary='上传个人头像')
+                  target_id=current_user.id, summary=t('上传个人头像'))
     db.session.commit()
     # 旧头像在业务提交成功后才删除；删除失败不影响本次上传
     if is_avatar_filename(old_name):
@@ -117,7 +166,7 @@ def _save_avatar(upload) -> bool:
             os.remove(avatar_path(old_name))
         except OSError:
             pass
-    flash('头像上传成功', 'success')
+    flash(t('头像上传成功'), 'success')
     return True
 
 

@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from app import db
-from app.models.mixins import SoftDeleteMixin
+from app.models.mixins import ArchiveMixin, SoftDeleteMixin
 from app.utils.time_utils import now
 
 
@@ -162,7 +162,7 @@ class ProcessRouteItem(SoftDeleteMixin, db.Model):
             self.route_id, self.process_id, self.seq)
 
 
-class WorkOrder(SoftDeleteMixin, db.Model):
+class WorkOrder(SoftDeleteMixin, ArchiveMixin, db.Model):
     """生产工单。状态机：pending→in_progress→completed→accepted（仅允许相邻流转）。"""
     __tablename__ = 'work_orders'
 

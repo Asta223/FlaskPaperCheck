@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from '_macros.html' import empty_state %}
+{% block title %}打印标签 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">打印标签</h4>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('label.template_list') }}">标签模板</a>
+</div>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-3"><label class="form-label">业务对象</label>
+        <select name="source_type" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for value, label in sources %}
+            <option value="{{ value }}" {% if value == source_type %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3"><label class="form-label">标签模板</label>
+        <select name="template_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">自动选择</option>
+            {% for template in templates %}
+            <option value="{{ template.id }}" {% if selected_template and template.id == selected_template.id %}selected{% endif %}>{{ template.name }}（{{ template.barcode_label }}）</option>
+            {% endfor %}
+        </select>
+    </div>
+</form>
+
+<form method="post" id="printForm">
+    {{ form.hidden_tag() }}
+    <input type="hidden" name="source_type" value="{{ source_type }}">
+    {% if selected_template %}<input type="hidden" name="template_id" value="{{ selected_template.id }}">{% endif %}
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>选择要打印的记录（共 {{ records|length }} 条）</span>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="checkAll">全选本页</button>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-printer"></i> 生成标签</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th style="width:48px">选择</th><th>编码/名称</th><th>详细信息</th></tr></thead>
+                <tbody>
+                {% for record in records %}
+                    <tr>
+                        <td><input type="checkbox" name="ids" value="{{ record.id }}" class="form-check-input label-check"></td>
+                        <td><strong>{{ record.label }}</strong></td>
+                        <td class="small text-muted">
+                            {% for key, value in record.fields.items() %}{% if key != 'code' and key != 'name' and key != 'location' %}{{ key }}: {{ value }} {% endif %}{% endfor %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3">{{ empty_state('该业务对象暂无可打印数据') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+<script>
+document.getElementById('checkAll').addEventListener('click', function () {
+    document.querySelectorAll('.label-check').forEach(function (box) { box.checked = true; });
+});
+</script>
+{% endblock %}

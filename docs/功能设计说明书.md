@@ -14,10 +14,10 @@
 | 层 | 技术 | 说明 |
 |---|---|---|
 | Web 框架 | Flask 2.2.5（应用工厂模式） | `app/__init__.py` 的 `create_app()` 初始化扩展、注册蓝图、注入上下文 |
-| ORM | Flask-SQLAlchemy 3.0.5 | 模型位于 `app/models/`，**48 张 ORM 表 + 4 张多对多关联表** |
+| ORM | Flask-SQLAlchemy 3.0.5 | 模型位于 `app/models/`，**61 张表（含 4 张多对多关联表）** |
 | 登录 | Flask-Login | `UserMixin` + `user_loader`，`login_manager.login_view = 'auth.login'` |
 | 表单 | Flask-WTF | 全站表单 CSRF 防护，`app/forms/` 分模块维护 |
-| 迁移 | Flask-Migrate（Alembic） | 单一线性迁移链，head `e6f7a8b9c0d1` |
+| 迁移 | Flask-Migrate（Alembic） | 单一线性迁移链，head `e2f3a4b5c6d7` |
 | 前端 | Jinja2 服务端渲染 + Bootstrap 5（本地托管）+ Bootstrap Icons | 无前后端分离、无 CDN 外链、无前端构建步骤 |
 | 图表 | 纯 HTML/CSS（flex 柱状图 + `conic-gradient` 环形图） | 未引入 ECharts 等依赖，内网离线可用 |
 | 服务运行 | Waitress | `start_server.py`，端口/线程数由 `.env` 配置 |
@@ -167,7 +167,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET/POST /auth/login`、`GET /auth/logout`、`GET/POST /auth/profile`、`GET /auth/avatar/<path:filename>` |
+| 入口 URL | `GET/POST /auth/login`、`GET /auth/logout`、`GET/POST /auth/profile`、`GET /auth/avatar/{filename}` |
 | 权限点 | 仅 `@login_required`（无独立权限点） |
 | 数据表 | `users` |
 
@@ -189,13 +189,13 @@ flowchart TD
 
 **核心流程**：`index()` 计算统计卡片 —— 我的工单数、未完工工单数与最近 6 条、待审批请假数（有 `attendance.leave.approve` 时）、库存预警数（有 `warehouse.view` 时）、聊天未读数、库存预警未读消息数、在职员工数、在用物料数。
 
-**关键口径**：工单查询复用生产数据权限（`coalesce` 归属部门）；待审批请假按 `LeaveRequest.department_id` 收窄；预警数按 `quantity <= warn_threshold` 统计。
+**关键口径**：工单查询复用生产数据权限（`coalesce` 归属部门）；待审批请假按 `LeaveRequest.department_id` 收窄；预警数按 `quantity` 小于等于 `warn_threshold` 统计。
 
 ### 3.3 人事与部门（`hr`）
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /hr/employees`、`/hr/employees/new`、`/hr/employees/<id>/edit`、`POST /hr/employees/<id>/toggle`、`/hr/employees/<id>/delete`、`GET /hr/employees/export.csv`；`GET /hr/departments`、`POST /hr/departments/new`、`/hr/departments/<id>/edit|delete|purge` |
+| 入口 URL | `GET /hr/employees`、`/hr/employees/new`、`/hr/employees/{id}/edit`、`POST /hr/employees/{id}/toggle`、`/hr/employees/{id}/delete`、`GET /hr/employees/export.csv`；`GET /hr/departments`、`POST /hr/departments/new`、`/hr/departments/{id}/edit|delete|purge` |
 | 权限点 | 列表/导出 `hr.view`（导出叠加 `system.export`），增删改 `hr.manage`，部门 `dept.manage` |
 | 数据表 | `users`、`departments`、`user_roles` |
 
@@ -212,7 +212,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /rbac/roles`、`/rbac/roles/new`、`/rbac/roles/<id>/edit`、`POST /rbac/roles/<id>/delete`、`GET /rbac/permissions` |
+| 入口 URL | `GET /rbac/roles`、`/rbac/roles/new`、`/rbac/roles/{id}/edit`、`POST /rbac/roles/{id}/delete`、`GET /rbac/permissions` |
 | 权限点 | `rbac.manage` |
 | 数据表 | `roles`、`permissions`、`role_permissions`、`user_roles` |
 
@@ -224,7 +224,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET/POST /attendance/clock`、`GET /attendance/records`、`POST /attendance/records/<id>/delete`、`GET /attendance/monthly`、`GET /attendance/export/csv`、`GET/POST /attendance/leave/new`、`GET /attendance/leave/list`、`GET /attendance/leave/approvals`、`POST /attendance/leave/<id>/approve`、`POST /attendance/leave/<id>/delete` |
+| 入口 URL | `GET/POST /attendance/clock`、`GET /attendance/records`、`POST /attendance/records/{id}/delete`、`GET /attendance/monthly`、`GET /attendance/export/csv`、`GET/POST /attendance/leave/new`、`GET /attendance/leave/list`、`GET /attendance/leave/approvals`、`POST /attendance/leave/{id}/approve`、`POST /attendance/leave/{id}/delete` |
 | 权限点 | `attendance.clock`、`attendance.view`、`attendance.view_all`、`attendance.leave.apply`、`attendance.leave.approve`、`attendance.summary.view`；导出 `system.export` |
 | 数据表 | `attendance_records`、`leave_requests`、`users`、`departments` |
 
@@ -239,7 +239,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /production/orders`、`/orders/new`、`/orders/<id>/edit`、`/orders/<id>`、`POST /orders/<id>/status`、`/orders/<id>/reopen`、`/orders/<id>/plan/recalculate`、`GET /production/board`；L2 排程 `GET /production/schedule`、`POST /schedule/generate`、`/schedule/adjust`、`/schedule/reset`、`/schedule/confirm`；工序 `/processes*`；产品 `/products*`；客户 `/customers*`；工艺路线 `/process-routes*`；不良原因 `/defect-reasons*`；`POST /orders/<id>/steps/new`、`/steps/<id>/status`、`/steps/<id>/labor`、`/steps/<id>/delete`、`/orders/<id>/quality`、`/orders/<id>/issue`、`GET /production/api/stock` |
+| 入口 URL | `GET /production/orders`、`/orders/new`、`/orders/{id}/edit`、`/orders/{id}`、`POST /orders/{id}/status`、`/orders/{id}/reopen`、`/orders/{id}/plan/recalculate`、`GET /production/board`；L2 排程 `GET /production/schedule`、`POST /schedule/generate`、`/schedule/adjust`、`/schedule/reset`、`/schedule/confirm`；工序 `/processes*`；产品 `/products*`；客户 `/customers*`；工艺路线 `/process-routes*`；不良原因 `/defect-reasons*`；`POST /orders/{id}/steps/new`、`/steps/{id}/status`、`/steps/{id}/labor`、`/steps/{id}/delete`、`/orders/{id}/quality`、`/orders/{id}/issue`、`GET /production/api/stock` |
 | 权限点 | 查看 `production.view`；工单写 `production.manage`；领料 `production.issue`；档案 `production.product/process/route/defect_reason/customer.manage`；L2 产能排程 `production.schedule`（查看/生成/调整/回写统一） |
 | 数据表 | `work_orders`、`work_order_steps`、`products`、`bom_items`、`processes`、`process_routes`、`process_route_items`、`defect_reasons`、`customers` |
 
@@ -259,7 +259,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | 物料：`GET /material/categories`、`POST /material/categories/new`、`/categories/<id>/edit|delete|purge`；`GET /material/list`、`/material/new`、`/material/<id>/edit`、`POST /material/<id>/toggle|delete`；单位：`GET /warehouse/units`、`POST /warehouse/units/new`、`/units/<id>/edit|toggle|delete`；换算：`POST /warehouse/unit-conversions/new`、`/unit-conversions/<id>/edit|delete`；`GET /warehouse/api/units` |
+| 入口 URL | 物料：`GET /material/categories`、`POST /material/categories/new`、`/categories/{id}/edit|delete|purge`；`GET /material/list`、`/material/new`、`/material/{id}/edit`、`POST /material/{id}/toggle|delete`；单位：`GET /warehouse/units`、`POST /warehouse/units/new`、`/units/{id}/edit|toggle|delete`；换算：`POST /warehouse/unit-conversions/new`、`/unit-conversions/{id}/edit|delete`；`GET /warehouse/api/units` |
 | 权限点 | 物料 `material.manage`；单位与换算 `material.unit.manage` |
 | 数据表 | `material_categories`、`materials`、`units`、`unit_conversions` |
 
@@ -274,7 +274,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | 供应商 `GET /warehouse/suppliers` 及 `/suppliers/new|<id>/edit|toggle|delete`；仓库 `GET /warehouse/warehouses` 及 `/warehouses/new|<id>/edit|toggle|delete`；单据 `GET /warehouse/docs`、`GET/POST /warehouse/docs/new`、`POST /warehouse/docs/<id>/delete`；库存 `GET /warehouse/inventory`、`POST /warehouse/inventory/<id>/threshold`、导出 `/inventory/export.csv`；流水 `GET /warehouse/ledger`；预警已读 `POST /warehouse/notifications/<id>/read`；盘点 `GET /stockops/takings` 及 `/takings/new|<id>|edit|confirm|delete`；调拨 `GET /stockops/transfers` 及 `/transfers/new|<id>|edit|confirm|delete` |
+| 入口 URL | 供应商 `GET /warehouse/suppliers` 及 `/suppliers/new|{id}/edit|toggle|delete`；仓库 `GET /warehouse/warehouses` 及 `/warehouses/new|{id}/edit|toggle|delete`；单据 `GET /warehouse/docs`、`GET/POST /warehouse/docs/new`、`POST /warehouse/docs/{id}/delete`；库存 `GET /warehouse/inventory`、`POST /warehouse/inventory/{id}/threshold`、导出 `/inventory/export.csv`；流水 `GET /warehouse/ledger`；预警已读 `POST /warehouse/notifications/{id}/read`；盘点 `GET /stockops/takings` 及 `/takings/new|{id}|edit|confirm|delete`；调拨 `GET /stockops/transfers` 及 `/transfers/new|{id}|edit|confirm|delete` |
 | 权限点 | `warehouse.view`、`warehouse.manage`、`warehouse.ledger.view`、`warehouse.supplier.manage`、`warehouse.stocktake`；导出 `system.export` |
 | 数据表 | `warehouses`、`inventories`、`stock_documents`、`stock_ledgers`、`stock_warning_states`、`notifications`、`suppliers`、`stocktakings`、`stocktaking_items`、`stock_transfers` |
 
@@ -283,17 +283,17 @@ flowchart TD
 - **出入库单据**：`apply_stock_document()` 单事务 —— 校验仓库/物料有效且启用、数量 > 0 → `with_for_update()` 行锁取库存 → 入库累加/出库校验余量 → 写单据行 → 写 `StockLedger` 流水（含变动前后余额、关联工单）→ 记操作日志 → commit → 触发库存预警（失败隔离）。单号 `IN/OUT + YYYYMMDD + 4 位序号`。
 - **库存查询**：列表按仓库/物料筛选，低于阈值标红；阈值可维护；支持 CSV 导出与 Excel/CSV 导入（导入为库存快照覆盖，不生成单据）。
 - **库存流水**：不可变审计记录，支持按物料/仓库/日期/类型筛选，可在工单详情聚合展示领料记录。
-- **预警**：`quantity <= warn_threshold` 时向 `keeper` 角色推送站内消息；同一「仓库+物料」低位期间只推一次，回升后再跌破可再推；推送失败仅记日志。
+- **预警**：`quantity` 小于等于 `warn_threshold` 时向 `keeper` 角色推送站内消息；同一「仓库+物料」低位期间只推一次，回升后再跌破可再推；推送失败仅记日志。
 - **盘点**：按仓库录实盘，账面数服务端读取，确认时按差异（实盘 − 账面）调整库存并写 `-ADJ` 流水。
 - **调拨**：调出仓扣减、调入仓增加，同事务完成并各写一条流水（`-OUT`/`-IN`）；可按单位换算拆箱录入。
-- **仓库档案**：可逆停用/启用（库存 > 0 禁止停用）、软删除（无库存/单据/流水引用）、按名称/位置搜索；操作全部记日志。
+- **仓库档案**：可逆停用/启用（库存大于 0 禁止停用）、软删除（无库存/单据/流水引用）、按名称/位置搜索；操作全部记日志。
 - **删除与恢复**：已确认单据删除反向冲销库存并追加 `-R` 流水；回收站恢复重新入账并追加 `-RS` 流水。
 
 ### 3.9 销售（`sales`）
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /sales/orders`、`/orders/new`、`/orders/<id>/edit`、`POST /orders/<id>/delete`；`GET /sales/deliveries`、`/deliveries/<id>`、`/deliveries/new`、`POST /deliveries/<id>/confirm`、`/deliveries/<id>/delete` |
+| 入口 URL | `GET /sales/orders`、`/orders/new`、`/orders/{id}/edit`、`POST /orders/{id}/delete`；`GET /sales/deliveries`、`/deliveries/{id}`、`/deliveries/new`、`POST /deliveries/{id}/confirm`、`/deliveries/{id}/delete` |
 | 权限点 | `sales.view`、`sales.manage` |
 | 数据表 | `sales_orders`、`sales_order_items`、`delivery_notes`、`delivery_note_items`、`customers`、`products`、`bom_items` |
 
@@ -309,7 +309,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /purchase/orders`、`/orders/new`、`/orders/<id>/edit`、`POST /orders/<id>/delete`；`GET /purchase/receipts`、`/receipts/<id>`、`/receipts/new`、`POST /receipts/<id>/confirm`、`/receipts/<id>/delete` |
+| 入口 URL | `GET /purchase/orders`、`/orders/new`、`/orders/{id}/edit`、`POST /orders/{id}/delete`；`GET /purchase/receipts`、`/receipts/{id}`、`/receipts/new`、`POST /receipts/{id}/confirm`、`/receipts/{id}/delete` |
 | 权限点 | `purchase.view`、`purchase.manage` |
 | 数据表 | `purchase_orders`、`purchase_order_items`、`purchase_receipts`、`purchase_receipt_items`、`suppliers`、`materials` |
 
@@ -331,7 +331,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /payroll/profiles`、`POST /profiles/new`、`/profiles/<id>/edit|delete`；`GET /payroll/records`、`/records/new`、`/records/<id>`、`POST /records/<id>/delete` |
+| 入口 URL | `GET /payroll/profiles`、`POST /profiles/new`、`/profiles/{id}/edit|delete`；`GET /payroll/records`、`/records/new`、`/records/{id}`、`POST /records/{id}/delete` |
 | 权限点 | `payroll.view`、`payroll.manage` |
 | 数据表 | `salary_profiles`、`salary_records` |
 
@@ -343,7 +343,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /quality/inspections`、`/inspections/new`、`/inspections/<id>`、`/inspections/<id>/edit`、`POST /inspections/<id>/delete` |
+| 入口 URL | `GET /quality/inspections`、`/inspections/new`、`/inspections/{id}`、`/inspections/{id}/edit`、`POST /inspections/{id}/delete` |
 | 权限点 | `quality.view`、`quality.manage` |
 | 数据表 | `inspection_orders`、`inspection_items`、`defect_reasons` |
 
@@ -357,7 +357,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /files/`、`GET/POST /files/upload`、`GET /files/<id>/preview`、`/files/<id>/preview_file`、`/files/<id>/download`、`POST /files/<id>/delete|purge`、`POST /files/categories/new`、`/categories/<id>/edit|delete|purge` |
+| 入口 URL | `GET /files/`、`GET/POST /files/upload`、`GET /files/{id}/preview`、`/files/{id}/preview_file`、`/files/{id}/download`、`POST /files/{id}/delete|purge`、`POST /files/categories/new`、`/categories/{id}/edit|delete|purge` |
 | 权限点 | `files.view`（列表/下载/预览）、`files.manage`（上传/分类/删除） |
 | 数据表 | `file_categories`、`factory_files`、`file_role_visibility`、`file_department_visibility` |
 
@@ -388,7 +388,7 @@ flowchart TD
 
 | 项 | 内容 |
 |---|---|
-| 入口 URL | `GET /system/logs`、`GET /system/recycle`、`POST /system/recycle/<type_key>/<id>/restore`、`POST /system/recycle/<type_key>/<id>/purge`、`POST /system/bulk-delete` |
+| 入口 URL | `GET /system/logs`、`GET /system/recycle`、`POST /system/recycle/<type_key>/{id}/restore`、`POST /system/recycle/<type_key>/{id}/purge`、`POST /system/bulk-delete` |
 | 权限点 | `system.log.view`、`system.recycle`；批量删除按各 handler 声明的权限点 |
 | 数据表 | `operation_logs` + 全部软删除表 |
 
@@ -514,7 +514,7 @@ flowchart TD
     K["回收站恢复"] --> L["重新入账 + 追加 -RS 流水"]
 ```
 
-- 盘点差异流水单号 `<taking_no>-ADJ`，冲销/恢复分别追加 `-R`/`-RS`；调拨流水 `<transfer_no>-OUT`/`-IN` + 后缀。
+- 盘点差异流水单号 `{taking_no}-ADJ`，冲销/恢复分别追加 `-R`/`-RS`；调拨流水 `{transfer_no}-OUT`/`-IN` + 后缀。
 - 库存不足整体回滚，单据与库存原子一致；原流水作为不可变审计保留。
 
 ### 5.3 成本计算口径（`cost_service.py`）
@@ -586,7 +586,7 @@ plan_start_date  = 从 plan_end_date（含）向前取第 D 个工作日        
 | 配置项 | 默认值 | 说明 |
 |---|---|---|
 | `SECRET_KEY` | `factory-mgmt-secret-key` | 可由环境变量覆盖 |
-| `SQLALCHEMY_DATABASE_URI` | 见 `config.py` | `DATABASE_URL` > `DB_ENGINE=sqlite` > MySQL 分项变量 |
+| `SQLALCHEMY_DATABASE_URI` | 见 `config.py` | `DATABASE_URL` 优先于 `DB_ENGINE=sqlite`，再到 MySQL 分项变量 |
 | `TIMEZONE` | `Asia/Shanghai` | 全站统一本地时间 |
 | `UPLOAD_FOLDER` / `MAX_CONTENT_LENGTH` | `data/uploads` / 50MB | 文件附件 |
 | `AVATAR_FOLDER` / `AVATAR_MAX_BYTES` | `data/avatars` / 2MB | 头像 |
@@ -596,7 +596,7 @@ plan_start_date  = 从 plan_end_date（含）向前取第 D 个工作日        
 | `DAILY_CAPACITY_HOURS` | 8 | L1 日产能（小时/工作日） |
 | `SERVER_HOST` / `SERVER_PORT` / `SERVER_THREADS` | `0.0.0.0` / `5000` / `8` | Waitress 服务参数 |
 
-部署脚本：`deploy_env.bat` / `deploy.sh`（部署）、`run_system.bat` / `run_system.sh`（运行）、`启动系统.bat` / `start.sh`（一键）。迁移 `flask db upgrade`，种子 `scripts/seed.py`（幂等）。测试基线：全量 pytest 843 项、端到端冒烟 39 项。发布包初始化请用 `scripts/seed_system.py --verify`（只含系统管理数据），`seed.py` 仅用于开发演示。
+部署脚本：`deploy_env.bat` / `deploy.sh`（部署）、`run_system.bat` / `run_system.sh`（运行）、`启动系统.bat` / `start.sh`（一键）。迁移 `flask db upgrade`，种子 `scripts/seed.py`（幂等）。测试基线：全量 pytest 887 项、端到端冒烟 39 项。发布包初始化请用 `scripts/seed_system.py --verify`（只含系统管理数据），`seed.py` 仅用于开发演示。
 
 ---
 
@@ -604,9 +604,9 @@ plan_start_date  = 从 plan_end_date（含）向前取第 D 个工作日        
 
 ### 7.1 商务授权与系统权限的分界
 
-- **商务授权（License）**决定“能不能用、用到什么时候、开放哪些模块”；推荐年度定期授权 + 服务器节点锁定 + 离线许可文件 + 续期码，到期只读降级且不锁业务数据。
-- **系统权限（RBAC）**决定“登录后能做什么”：48 个 `模块.动作` 权限点、10 个内置角色、用户单部门多角色、superadmin 硬放行。
-- 两者相互独立：当前版本源码不含 License 校验模块，如需软件层强制授权须作为独立增量，并按交付检查清单同步权限点、菜单、README 与测试。
+- **商务授权（License）**决定“能不能用、用到什么时候、开放哪些模块”：一次性结清永久买断或分期付款按月授权 + 机器码绑定 + 离线许可文件 + 续期码；源码内置 `LICENSE_ENFORCE` 开关，到期只读降级且不锁业务数据。
+- **系统权限（RBAC）**决定“登录后能做什么”：55 个 `模块.动作` 权限点、10 个内置角色、用户单部门多角色、superadmin 硬放行。
+- 两者相互独立：License 由 `app/services/license_service.py` 离线校验，RBAC 由 `PERMISSION_REGISTRY` 声明；新增页面/功能须同步权限点、菜单、README 与测试。密码策略与登录失败机制属于认证安全层，不占用商务权限点。
 
 ### 7.2 发布包功能边界
 
@@ -614,7 +614,7 @@ plan_start_date  = 从 plan_end_date（含）向前取第 D 个工作日        
 |---|---|---|
 | `scripts/build_release.py` | 打包源码 + 迁移 + 配置模板 + 文档，排除业务数据与现场配置 | `dist/factory-mgmt-<version>.zip` |
 | `scripts/seed_system.py --verify` | 现场初始化权限/角色/admin/班次/考勤配置/字典/FAQ，并断言业务表为空 | 首次部署执行一次 |
-| `flask db upgrade` | 建立全部表结构（head `e6f7a8b9c0d1`） | 初始化种子之前 |
+| `flask db upgrade` | 建立全部表结构（head `e2f3a4b5c6d7`） | 初始化种子之前 |
 | `scripts/seed.py` | 开发演示种子，含业务数据 | 生产环境禁止执行 |
 
 发布包不附带 `.env`、数据库文件、备份、上传文件与头像；业务数据由客户现场导入或日常业务产生。详细授权方案对比与组织架构分析见 `docs/项目交付与授权方案.md`。
@@ -622,3 +622,26 @@ plan_start_date  = 从 plan_end_date（含）向前取第 D 个工作日        
 ---
 
 *本说明书所有 URL、权限点、表名与计算口径均取自当前源码；如后续版本变更，以源码为准同步修订。*
+
+
+## 本轮新增功能设计
+
+| 模块 | 入口 | 权限点 | 服务层 | 关键口径 |
+|---|---|---|---|---|
+| 软件授权 | `/system/license/*` | `system.license.view/manage` | `app/services/license_service.py` | HMAC 签名 JSON、机器码绑定、到期只读、结清换永久 |
+| 自定义报表 | `/report/*` | `report.view/manage` | `app/services/report_service.py` | 表/字段白名单、Core SELECT、参数绑定、5000 行上限 |
+| 标签打印 | `/label/*` | `label.view/manage` | `app/services/label_service.py` | 四类对象、CODE128/QR SVG、模板尺寸排版 |
+| 登录安全 | `/auth/login`、`/auth/profile` | 登录公开 | `app/utils/password_policy.py` + `app/models/user.py` | 弱口令拒绝、scrypt、失败锁定、透明度升级 |
+| 过载保护 | 应用中间件 + `/system/health` | `system.log.view`（健康页） | `app/utils/overload.py` | 并发闸门 + 滑动窗口限流，503/429 错误页 |
+| 数据归档 | `/system/archive*` | `system.archive.manage` | `app/services/archive_service.py` | 终态 + 保留期，`archived_at` 全局 ORM 过滤；`restore_many()` 单事务批量恢复并汇总失败项 |
+
+所有新路由均带 `@login_required` + `@permission_required`，由 `tests/test_feature_governance.py` 自动守卫；权限点已在 README 权限总表同步。
+
+
+## 12. 本轮实现变更
+
+- `app/services/i18n_service.py`：`_sorted_keys()` 排除单字词条参与长句切分，避免未知文本被切碎；全站可见中文词条补入 `app/services/i18n_entries_ui.py`，`tests/test_i18n.py` 新增扫描断言。
+- `scripts/reset_business_data.py`：按 `KEEP_TABLES` 与 `CLEAR_ORDER` 清空业务表并备份；`scripts/seed_system.py` 的 `BUSINESS_TABLES` 与之对齐（部门/单位/分类/仓库/不良原因/报表/标签模板归系统管理配置）。
+- `scripts/generate_acceptance_report.py`：读取 JUnit XML 与 `MENU_REGISTRY`，输出菜单→endpoint→URL→方法→权限→测试覆盖矩阵；`tests/test_route_acceptance.py` 验收全部无参数 GET 页面无 500。
+- `Dockerfile`、`docker-compose.yml`、`docker/entrypoint.sh`：非源码一体化部署；容器启动自动迁移与初始化。
+- `scripts/load_test.py` 修正工单页面 URL 为 `/production/orders`，200 并发压测结果记录在 `reports/load_test_200.md`。

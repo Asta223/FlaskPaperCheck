@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>接口对齐与自动化测试报告</title><style>body{font-family:system-ui;max-width:1200px;margin:32px auto;padding:0 20px;color:#1f2937}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #d1d5db;padding:6px 8px;text-align:left}th{background:#f3f4f6}pre{background:#f3f4f6;padding:12px;overflow:auto}blockquote{border-left:4px solid #2563eb;padding-left:12px;color:#4b5563}</style><body><h1>前后端接口对齐与自动化测试报告</h1>
+<p>生成时间：2026-12-04 00:18:38</p>
+<h2>1. 总览</h2>
+<table><tr><th>指标</th><th>数值</th></tr></table>
+<p>|---|---:|</p>
+<tr><td>自动化测试总数</td><td>881</td></tr>
+<tr><td>失败 / 错误 / 跳过</td><td>0 / 0 / 0</td></tr>
+<tr><td>测试耗时（秒）</td><td>260.3</td></tr>
+<tr><td>Flask 路由总数（含内部 API）</td><td>236</td></tr>
+<tr><td>菜单元数据页面入口</td><td>52</td></tr>
+<tr><td>菜单入口中直接被测试点名</td><td>4</td></tr>
+<tr><td>菜单入口经页面可达性验收间接覆盖</td><td>48</td></tr>
+<blockquote>t; 页面可达性由 `tests/test_route_acceptance.py` 对所有无参数 GET 路由逐一断言无 500；增删改查由各业务专项测试与治理守卫覆盖。业务数据在测试库的独立 SQLite 实例中造数，不污染生产 MySQL。</blockquote>
+<h2>2. 菜单 → 接口 → 权限 → 测试对齐矩阵</h2>
+<table><tr><th>菜单分组</th><th>页面</th><th>后端 endpoint</th><th>URL</th><th>方法</th><th>权限</th><th>测试覆盖</th></tr></table>
+<p>|---|---|---|---|---|---|---|</p>
+<tr><td></td><td>工作台</td><td>`main.index`</td><td>`/`</td><td>GET</td><td>公开/登录即可</td><td>间接覆盖</td></tr>
+<tr><td>销售管理</td><td>销售订单</td><td>`sales.order_list`</td><td>`/sales/orders`</td><td>GET</td><td>sales.view</td><td>间接覆盖</td></tr>
+<tr><td>销售管理</td><td>发货单</td><td>`sales.delivery_list`</td><td>`/sales/deliveries`</td><td>GET</td><td>sales.view</td><td>间接覆盖</td></tr>
+<tr><td>采购管理</td><td>采购订单</td><td>`purchase.order_list`</td><td>`/purchase/orders`</td><td>GET</td><td>purchase.view</td><td>间接覆盖</td></tr>
+<tr><td>采购管理</td><td>收货单</td><td>`purchase.receipt_list`</td><td>`/purchase/receipts`</td><td>GET</td><td>purchase.view</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>物料分类</td><td>`material.category_list`</td><td>`/material/categories`</td><td>GET</td><td>material.manage</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>物料档案</td><td>`material.material_list`</td><td>`/material/list`</td><td>GET</td><td>material.manage</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>单位档案</td><td>`warehouse.unit_list`</td><td>`/warehouse/units`</td><td>GET</td><td>material.unit.manage</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>仓库档案</td><td>`warehouse.warehouse_list`</td><td>`/warehouse/warehouses`</td><td>GET</td><td>warehouse.manage</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>供应商档案</td><td>`warehouse.supplier_list`</td><td>`/warehouse/suppliers`</td><td>GET</td><td>warehouse.view</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>出入库单据</td><td>`warehouse.doc_list`</td><td>`/warehouse/docs`</td><td>GET</td><td>warehouse.manage</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>库存查询</td><td>`warehouse.inventory`</td><td>`/warehouse/inventory`</td><td>GET</td><td>warehouse.view</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>库存流水</td><td>`warehouse.ledger`</td><td>`/warehouse/ledger`</td><td>GET</td><td>warehouse.ledger.view</td><td>是</td></tr>
+<tr><td>物料仓库</td><td>盘点单</td><td>`stockops.taking_list`</td><td>`/stockops/takings`</td><td>GET</td><td>warehouse.view</td><td>间接覆盖</td></tr>
+<tr><td>物料仓库</td><td>调拨单</td><td>`stockops.transfer_list`</td><td>`/stockops/transfers`</td><td>GET</td><td>warehouse.view</td><td>间接覆盖</td></tr>
+<tr><td>生产资料</td><td>产品档案</td><td>`production.product_list`</td><td>`/production/products`</td><td>GET</td><td>production.view</td><td>间接覆盖</td></tr>
+<tr><td>生产资料</td><td>客户档案</td><td>`production.customer_list`</td><td>`/production/customers`</td><td>GET</td><td>production.view</td><td>间接覆盖</td></tr>
+<tr><td>生产资料</td><td>工序档案</td><td>`production.process_list`</td><td>`/production/processes`</td><td>GET</td><td>production.view</td><td>间接覆盖</td></tr>
+<tr><td>生产资料</td><td>工艺路线</td><td>`production.process_route_list`</td><td>`/production/process-routes`</td><td>GET</td><td>production.view</td><td>间接覆盖</td></tr>
+<tr><td>生产资料</td><td>不良原因</td><td>`production.defect_reason_list`</td><td>`/production/defect-reasons`</td><td>GET</td><td>production.view</td><td>间接覆盖</td></tr>
+<tr><td>生产管理</td><td>生产工单</td><td>`production.order_list`</td><td>`/production/orders`</td><td>GET</td><td>production.view</td><td>间接覆盖</td></tr>
+<tr><td>生产管理</td><td>产能排程</td><td>`production.schedule`</td><td>`/production/schedule`</td><td>GET</td><td>production.schedule</td><td>是</td></tr>
+<tr><td>生产管理</td><td>进度看板</td><td>`production.board`</td><td>`/production/board`</td><td>GET</td><td>production.view</td><td>间接覆盖</td></tr>
+<tr><td>质量管理</td><td>质检单</td><td>`quality.inspection_list`</td><td>`/quality/inspections`</td><td>GET</td><td>quality.view</td><td>间接覆盖</td></tr>
+<tr><td>成本核算</td><td>成本参数</td><td>`cost.config`</td><td>`/cost/config`</td><td>GET/POST</td><td>cost.manage</td><td>间接覆盖</td></tr>
+<tr><td>成本核算</td><td>成本重算</td><td>`cost.calculate`</td><td>`/cost/calculate`</td><td>GET/POST</td><td>cost.manage</td><td>间接覆盖</td></tr>
+<tr><td>成本核算</td><td>成本记录</td><td>`cost.record_list`</td><td>`/cost/records`</td><td>GET</td><td>cost.view</td><td>间接覆盖</td></tr>
+<tr><td>组织人事</td><td>部门管理</td><td>`hr.departments`</td><td>`/hr/departments`</td><td>GET</td><td>dept.manage</td><td>间接覆盖</td></tr>
+<tr><td>组织人事</td><td>人员管理</td><td>`hr.employee_list`</td><td>`/hr/employees`</td><td>GET</td><td>hr.view</td><td>间接覆盖</td></tr>
+<tr><td>考勤管理</td><td>考勤打卡</td><td>`attendance.clock`</td><td>`/attendance/clock`</td><td>GET/POST</td><td>attendance.clock</td><td>是</td></tr>
+<tr><td>考勤管理</td><td>打卡记录</td><td>`attendance.records`</td><td>`/attendance/records`</td><td>GET</td><td>attendance.view</td><td>间接覆盖</td></tr>
+<tr><td>考勤管理</td><td>月度统计</td><td>`attendance.monthly`</td><td>`/attendance/monthly`</td><td>GET</td><td>attendance.view</td><td>间接覆盖</td></tr>
+<tr><td>考勤管理</td><td>请假申请</td><td>`attendance.leave_new`</td><td>`/attendance/leave/new`</td><td>GET/POST</td><td>attendance.leave.apply</td><td>间接覆盖</td></tr>
+<tr><td>考勤管理</td><td>我的单据</td><td>`attendance.leave_list`</td><td>`/attendance/leave/list`</td><td>GET</td><td>attendance.leave.apply</td><td>间接覆盖</td></tr>
+<tr><td>考勤管理</td><td>加班申请单</td><td>`attendance.overtime_list`</td><td>`/attendance/overtime/list`</td><td>GET</td><td>attendance.overtime.apply</td><td>间接覆盖</td></tr>
+<tr><td>考勤管理</td><td>待我审批</td><td>`attendance.leave_approvals`</td><td>`/attendance/leave/approvals`</td><td>GET</td><td>attendance.leave.approve</td><td>间接覆盖</td></tr>
+<tr><td>薪资管理</td><td>薪资档案</td><td>`payroll.profile_list`</td><td>`/payroll/profiles`</td><td>GET</td><td>payroll.view</td><td>间接覆盖</td></tr>
+<tr><td>薪资管理</td><td>月度薪资</td><td>`payroll.record_list`</td><td>`/payroll/records`</td><td>GET</td><td>payroll.view</td><td>间接覆盖</td></tr>
+<tr><td>文件管理</td><td>文件资料</td><td>`files.index`</td><td>`/files/`</td><td>GET</td><td>files.view</td><td>间接覆盖</td></tr>
+<tr><td>标签打印</td><td>打印标签</td><td>`label.print_labels`</td><td>`/label/print`</td><td>GET/POST</td><td>label.view</td><td>间接覆盖</td></tr>
+<tr><td>标签打印</td><td>标签模板</td><td>`label.template_list`</td><td>`/label/`</td><td>GET</td><td>label.view</td><td>间接覆盖</td></tr>
+<tr><td>自定义报表</td><td>报表管理</td><td>`report.report_list`</td><td>`/report/`</td><td>GET</td><td>report.view</td><td>间接覆盖</td></tr>
+<tr><td>系统管理</td><td>角色权限</td><td>`rbac.role_list`</td><td>`/rbac/roles`</td><td>GET</td><td>rbac.manage</td><td>间接覆盖</td></tr>
+<tr><td>系统管理</td><td>权限点总览</td><td>`rbac.permission_list`</td><td>`/rbac/permissions`</td><td>GET</td><td>rbac.manage</td><td>间接覆盖</td></tr>
+<tr><td>系统管理</td><td>操作日志</td><td>`system.operation_logs`</td><td>`/system/logs`</td><td>GET</td><td>system.log.view</td><td>间接覆盖</td></tr>
+<tr><td>系统管理</td><td>字典翻译</td><td>`i18n.admin_list`</td><td>`/system/translations`</td><td>GET</td><td>system.i18n.manage</td><td>间接覆盖</td></tr>
+<tr><td>系统管理</td><td>班次设置</td><td>`system.shift_list`</td><td>`/system/shifts`</td><td>GET</td><td>system.attendance.manage</td><td>间接覆盖</td></tr>
+<tr><td>系统管理</td><td>回收站</td><td>`system.recycle`</td><td>`/system/recycle`</td><td>GET</td><td>system.recycle</td><td>是</td></tr>
+<tr><td>系统管理</td><td>授权管理</td><td>`license.status`</td><td>`/system/license/`</td><td>GET</td><td>system.license.view</td><td>间接覆盖</td></tr>
+<tr><td>系统管理</td><td>数据归档</td><td>`system.archive_index`</td><td>`/system/archive`</td><td>GET</td><td>system.archive.manage</td><td>间接覆盖</td></tr>
+<tr><td>帮助中心</td><td>咨询问答</td><td>`help.index`</td><td>`/help/`</td><td>GET</td><td>help.faq.view</td><td>间接覆盖</td></tr>
+<tr><td>帮助中心</td><td>FAQ维护</td><td>`help.admin_list`</td><td>`/help/admin/faqs`</td><td>GET</td><td>help.faq.manage</td><td>间接覆盖</td></tr>
+<h2>3. 执行方式</h2>
+<pre><code>
+DB_ENGINE=sqlite python -m pytest tests -q --junitxml=reports/pytest-results.xml
+python scripts/generate_acceptance_report.py --skip-tests
+</code></pre>
+<p>报告文件：`reports/接口对齐报告.md`、`reports/接口对齐报告.html`。</p></body></html>

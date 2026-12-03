@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>许可文件签发说明</title><style>
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", monospace;
+  --fs-body: 12pt;
+  --fs-h1: 20pt;
+  --fs-h2: 16pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #212121;
+  --color-primary: #1F4E79;
+  --color-muted: #555555;
+  --color-border: #C9D3DD;
+  --color-code-bg: #F2F4F7;
+  --color-cover-bg: #FFFFFF;
+  --fw-bold: 700;
+  --indent-body: 2em;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16cm;
+  --cell-pad: 5px;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+    text-indent: var(--indent-body); margin: var(--spacing-paragraph) 0; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--ff-heading); color: var(--color-primary); font-weight: var(--fw-bold);
+    margin: var(--spacing-section) 0 var(--spacing-paragraph) 0; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-h3); }
+table { border-collapse: collapse; width: 100%; margin: var(--spacing-paragraph) 0; }
+th, td { border: 1px solid var(--color-border); padding: var(--cell-pad);
+         font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+         text-align: left; vertical-align: top; }
+th { font-weight: var(--fw-bold); }
+ul, ol { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.5; }
+pre { background: var(--color-code-bg); border: 1px solid var(--color-border);
+      padding: var(--cell-pad); font-family: var(--ff-mono); font-size: var(--fs-body);
+      white-space: pre-wrap; }
+code { font-family: var(--ff-mono); font-size: var(--fs-body); background: var(--color-code-bg); }
+blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body);
+             color: var(--color-muted); }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+               font-weight: var(--fw-bold); color: var(--color-primary); text-align: center;
+               text-indent: 0; margin-top: var(--spacing-section); }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+             color: var(--color-muted); text-align: center; text-indent: 0; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h2); color: var(--color-primary);
+             text-align: center; text-indent: 0; }
+.note { color: var(--color-muted); }
+</style></head><body>
+<section role="cover">
+<p class="cover-title">许可文件签发说明</p>
+<p class="cover-sub">工厂管理系统 · 项目交付文档</p>
+<p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
+</section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 文件从哪来</a></li><li><a href="#section-2">2. 签发命令</a></li><li><a href="#section-3">3. 文件格式</a></li><li><a href="#section-4">4. 结清换永久</a></li><li><a href="#section-5">5. 到期与只读</a></li><li><a href="#section-6">6. 常见问题</a></li></ol></nav></section>
+<section role="body" data-page-restart="1">
+<p>授权管理页【导入许可文件】上传的 <code>.json</code> 文件<strong>不是系统自动生成的</strong>，而是由实施方根据合同在用 Python 离线工具签发后交给客户的。系统只负责校验文件签名、机器码和有效期，不联网、不向任何外部服务请求授权。</p>
+<h1 id="section-1">1. 文件从哪来</h1>
+<ol><li>客户在部署服务器上打开【系统管理 → 授权管理】，点【下载机器码】，得到当前服务器的机器码（也可在服务器执行 <code>python scripts/license_tool.py machine-code</code>）。</li><li>客户把机器码、客户名称、合同类型（一次性结清 / 分期付款）、合同金额与授权期限发给实施方。</li><li>实施方在自己的机器上用 <code>scripts/license_tool.py</code> 执行 <code>issue</code> 命令，生成带 HMAC-SHA256 签名的 JSON 许可文件。</li><li>实施方把该文件发给客户，客户在【导入许可文件】里选择并上传，系统校验通过后立即生效。</li></ol>
+<blockquote><p>机器码绑定部署服务器；换服务器、虚拟机迁移或重装导致机器码变化时，需要实施方回收旧码并重签。</p></blockquote>
+<h1 id="section-2">2. 签发命令</h1>
+<p>以下工具部署在<strong>实施方</strong>环境，不访问客户数据库。</p>
+<pre># 一次性结清：永久买断
+python scripts/license_tool.py issue \
+  --type perpetual --customer &quot;某某工厂&quot; \
+  --fingerprint &lt;客户机器码&gt; \
+  --payment-mode one_time --total-amount 28000 \
+  -o perpetual.json
+
+# 分期付款：先签发 30 天按月授权
+python scripts/license_tool.py issue \
+  --type monthly --customer &quot;某某工厂&quot; \
+  --fingerprint &lt;客户机器码&gt; --days 30 \
+  --payment-mode installment --total-amount 28000 \
+  -o monthly.json
+
+# 按月授权续期（同一许可，只延长到期日）
+python scripts/license_tool.py renew --file monthly.json --days 30 -o renewed.json
+
+# 签发后先自校验
+python scripts/license_tool.py verify --file renewed.json</pre>
+<p>常用参数：</p>
+<table><thead><tr><th>参数</th><th>含义</th></tr></thead><tbody><tr><td><code>--type perpetual</code> / <code>--type monthly</code></td><td>永久授权 / 按月授权</td></tr><tr><td><code>--fingerprint</code></td><td>客户服务器机器码，必须与导入服务器的机器码一致</td></tr><tr><td><code>--days</code></td><td>按月授权天数；永久授权忽略</td></tr><tr><td>`--payment-mode one_time\</td><td>installment`</td><td>一次性结清 / 分期付款</td></tr><tr><td><code>--total-amount</code></td><td>合同总金额，分期结清换永久时使用</td></tr><tr><td><code>--license-no</code></td><td>合同或许可编号，便于审计</td></tr><tr><td><code>--modules</code></td><td>授权模块清单，逗号分隔，留空表示全部</td></tr><tr><td><code>--max-users</code></td><td>最大并发用户数，默认 200</td></tr></tbody></table>
+<h1 id="section-3">3. 文件格式</h1>
+<p>许可文件是 UTF-8 JSON，结构如下（示例值，签名不可手工伪造）：</p>
+<pre>{
+  &quot;payload&quot;: {
+    &quot;license_no&quot;: &quot;FY-2026-001&quot;,
+    &quot;customer_name&quot;: &quot;某某工厂&quot;,
+    &quot;license_type&quot;: &quot;monthly&quot;,
+    &quot;fingerprint&quot;: &quot;A1B2C3D4E5F6...&quot;,
+    &quot;issue_date&quot;: &quot;2026-12-03&quot;,
+    &quot;expire_date&quot;: &quot;2027-01-02&quot;,
+    &quot;modules&quot;: &quot;&quot;,
+    &quot;max_users&quot;: 200,
+    &quot;payment_mode&quot;: &quot;installment&quot;,
+    &quot;total_amount&quot;: 28000.0,
+    &quot;paid_amount&quot;: 0.0
+  },
+  &quot;signature&quot;: &quot;HMAC-SHA256 签名&quot;
+}</pre>
+<p>签名密钥来自环境变量 <code>LICENSE_SIGNING_KEY</code>。<strong>签发方与客户方必须使用相同密钥</strong>；该密钥应与 <code>SECRET_KEY</code> 分开保管，只交给实施方，不随发布包交付。</p>
+<h1 id="section-4">4. 结清换永久</h1>
+<p>分期付款授权在客户系统里登记每期付款后，若 <code>paid_amount &gt;= total_amount</code>，授权管理页会出现【结清，换发永久授权】按钮。点击后系统把当前许可转为永久类型，之后不再受到期日限制。该操作只改授权记录，不改业务数据。</p>
+<h1 id="section-5">5. 到期与只读</h1>
+<ul><li>按月授权到期后，若 <code>LICENSE_ENFORCE=1</code>，系统进入只读模式：可查询、导出、打印，禁止新增、编辑、删除等写操作。</li><li>到期只限制写入，<strong>不会删除或隐藏业务数据</strong>；导入续期许可后自动恢复。</li><li>系统记录已见过的最大日期，防止修改服务器时钟续命。</li></ul>
+<h1 id="section-6">6. 常见问题</h1>
+<table><thead><tr><th>问题</th><th>处理</th></tr></thead><tbody><tr><td>导入提示机器码不匹配</td><td>客户机器码与许可文件里的 <code>fingerprint</code> 不一致，联系实施方重签</td></tr><tr><td>导入提示签名校验失败</td><td>文件被改动或签发密钥不一致，联系实施方重新签发</td></tr><tr><td>到期后能不能继续查数据</td><td>可以，只读模式下查询/导出/打印均可用</td></tr><tr><td>分期付款可以跳到永久吗</td><td>必须先在授权管理页登记付款，结清后才能换发永久授权</td></tr></tbody></table>
+<p class="note">— 文档结束 —</p>
+</section>
+</body></html>

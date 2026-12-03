@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:5.7
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-factory123}
+      MYSQL_DATABASE: ${DB_NAME:-FactoryManagementSystem}
+      MYSQL_CHARSET: utf8mb4
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${DB_PASSWORD:-factory123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      LICENSE_SIGNING_KEY: ${LICENSE_SIGNING_KEY:-change-me-too}
+      DB_ENGINE: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-factory123}
+      DB_NAME: ${DB_NAME:-FactoryManagementSystem}
+      SERVER_THREADS: ${SERVER_THREADS:-32}
+      OVERLOAD_ENABLED: ${OVERLOAD_ENABLED:-1}
+      LICENSE_ENFORCE: ${LICENSE_ENFORCE:-0}
+      OPEN_BROWSER: '0'
+    ports:
+      - "${APP_PORT:-5000}:5000"
+    volumes:
+      - app_data:/app/data
+      - app_backups:/app/backups
+
+volumes:
+  mysql_data:
+  app_data:
+  app_backups:

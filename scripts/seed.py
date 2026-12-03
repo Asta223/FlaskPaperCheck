@@ -142,7 +142,7 @@ def seed_admin() -> bool:
         position='信息化负责人',
         hire_date=now().date(),
     )
-    admin.set_password('admin123')  # 初始密码，首次登录后请立即修改！
+    admin.set_password('admin123', validate=False)  # 初始密码，首次登录后请立即修改！
     role = Role.query.filter_by(code='superadmin').first()
     if role:
         admin.roles.append(role)
@@ -176,7 +176,7 @@ def seed_sample_data() -> None:
             continue
         user = User(username=username, employee_no=emp_no, name=name,
                     position=position, hire_date=now().date())
-        user.set_password('123456')  # 示例账号初始密码，上线前务必修改！
+        user.set_password('123456', validate=False)  # 示例账号初始密码，上线前务必修改！
         user.department_id = depts[dept_name].id
         role = Role.query.filter_by(code=role_code).first()
         if role:

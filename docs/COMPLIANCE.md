@@ -17,7 +17,7 @@
 
 ## 二、实际交付依赖清单（清理后）
 
-### 2.1 直接依赖（requirements.txt，12 项）
+### 2.1 直接依赖（requirements.txt，14 项）
 
 | 包 | 版本 | 许可证 | 商用风险 |
 |---|---|---|---|
@@ -33,6 +33,8 @@
 | openpyxl | 3.1.5 | MIT | 无 |
 | xlrd | 2.0.1 | BSD | 无 |
 | xlwt | 1.3.0 | BSD | 无（仅测试用）|
+| segno | 1.6.6 | BSD-3-Clause | 无（标签二维码 SVG，纯 Python）|
+| python-barcode | 0.16.1 | MIT | 无（标签 CODE128 条码 SVG）|
 
 ### 2.2 关键传递依赖（pip 自动安装）
 

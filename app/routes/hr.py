@@ -16,7 +16,9 @@ from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
 from app.services.soft_delete_service import mark_deleted
 from app.utils.delete_guard import USER_PURGE_TABLES, find_references, format_references
+from app.utils.i18n_context import t
 from app.utils.pagination import paginate_latest, paginate_tree_nodes
+from app.utils.password_policy import WeakPasswordError
 from app.utils.permissions import permission_required
 from app.utils.time_utils import today
 
@@ -136,7 +138,11 @@ def employee_new():
             shift_id=form.shift_id.data or None,
             hire_date=form.hire_date.data,
         )
-        user.set_password(form.password.data)
+        try:
+            user.set_password(form.password.data)
+        except WeakPasswordError as exc:
+            flash(t('密码不符合要求：%s') % exc, 'danger')
+            return render_template('hr/employee_form.html', form=form, title='新建员工')
         roles = Role.query.filter(Role.id.in_(form.roles.data or [])).all()
         user.roles = roles
         db.session.add(user)
@@ -173,7 +179,12 @@ def employee_edit(user_id):
         user.hire_date = form.hire_date.data
         user.roles = Role.query.filter(Role.id.in_(form.roles.data or [])).all()
         if form.password.data:
-            user.set_password(form.password.data)
+            try:
+                user.set_password(form.password.data)
+            except WeakPasswordError as exc:
+                flash(t('密码不符合要求：%s') % exc, 'danger')
+                return render_template('hr/employee_form.html', form=form, title='编辑员工',
+                                       target=user)
         log_operation(module='hr', action='update', target_type='employee',
                       target_id=user.id,
                       summary='编辑员工 %s（%s）' % (user.display_name(), user.employee_no))

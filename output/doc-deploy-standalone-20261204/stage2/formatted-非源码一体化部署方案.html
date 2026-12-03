@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>非源码一体化部署方案</title><style>
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", monospace;
+  --fs-body: 12pt;
+  --fs-h1: 20pt;
+  --fs-h2: 16pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #212121;
+  --color-primary: #1F4E79;
+  --color-muted: #555555;
+  --color-border: #C9D3DD;
+  --color-code-bg: #F2F4F7;
+  --color-cover-bg: #FFFFFF;
+  --fw-bold: 700;
+  --indent-body: 2em;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16cm;
+  --cell-pad: 5px;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+    text-indent: var(--indent-body); margin: var(--spacing-paragraph) 0; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--ff-heading); color: var(--color-primary); font-weight: var(--fw-bold);
+    margin: var(--spacing-section) 0 var(--spacing-paragraph) 0; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-h3); }
+table { border-collapse: collapse; width: 100%; margin: var(--spacing-paragraph) 0; }
+th, td { border: 1px solid var(--color-border); padding: var(--cell-pad);
+         font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+         text-align: left; vertical-align: top; }
+th { font-weight: var(--fw-bold); }
+ul, ol { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.5; }
+pre { background: var(--color-code-bg); border: 1px solid var(--color-border);
+      padding: var(--cell-pad); font-family: var(--ff-mono); font-size: var(--fs-body);
+      white-space: pre-wrap; }
+code { font-family: var(--ff-mono); font-size: var(--fs-body); background: var(--color-code-bg); }
+blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body);
+             color: var(--color-muted); }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+               font-weight: var(--fw-bold); color: var(--color-primary); text-align: center;
+               text-indent: 0; margin-top: var(--spacing-section); }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+             color: var(--color-muted); text-align: center; text-indent: 0; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h2); color: var(--color-primary);
+             text-align: center; text-indent: 0; }
+.note { color: var(--color-muted); }
+</style></head><body>
+<section role="cover">
+<p class="cover-title">非源码一体化部署方案</p>
+<p class="cover-sub">工厂管理系统 · 项目交付文档</p>
+<p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
+</section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 交付物</a></li><li><a href="#section-2">2. 构建镜像</a></li><li><a href="#section-3">3. 客户启动</a></li><li><a href="#section-4">4. 升级与回滚</a></li><li><a href="#section-5">5. 与 License 的关系</a></li><li><a href="#section-6">6. 备份与恢复</a></li><li><a href="#section-7">7. 容量与并发</a></li></ol></nav></section>
+<section role="body" data-page-restart="1">
+<p>目标：向客户交付<strong>不含源码目录、不需要客户安装 Python 依赖</strong>的一体化运行环境，客户只需一条命令即可启动应用与数据库。</p>
+<p>本方案采用 Docker 镜像交付：构建阶段把源码、模板、静态资源、迁移与依赖打进镜像；客户拿到的是镜像与 <code>docker-compose.yml</code>，不再单独分发 Python 源码。业务数据保存在 Docker 卷中，升级镜像不会丢失数据。</p>
+<h1 id="section-1">1. 交付物</h1>
+<table><thead><tr><th>文件</th><th>用途</th></tr></thead><tbody><tr><td><code>Dockerfile</code></td><td>构建应用镜像（Python 3.11 + 依赖 + Waitress）</td></tr><tr><td><code>docker-compose.yml</code></td><td>同时启动应用与 MySQL 5.7，带健康检查和数据卷</td></tr><tr><td><code>docker/entrypoint.sh</code></td><td>容器启动时自动迁移、初始化系统数据、启动服务</td></tr><tr><td><code>dist/factory-mgmt-v1.1.0.zip</code></td><td>源码/文档/迁移发布包（内部备份与审计用，不交付客户）</td></tr></tbody></table>
+<h1 id="section-2">2. 构建镜像</h1>
+<p>在实施了本项目的构建机上执行：</p>
+<pre>docker compose build
+docker save factorypapercheck-app:latest -o factory-mgmt-app.tar</pre>
+<p>把 <code>factory-mgmt-app.tar</code>、<code>docker-compose.yml</code>、<code>docker/entrypoint.sh</code> 和一份 <code>.env.example</code> 复制给客户。客户不需要 Python 源码。</p>
+<h1 id="section-3">3. 客户启动</h1>
+<p>在客户机上准备 <code>.env</code>（只需填写密钥与数据库口令）：</p>
+<pre>SECRET_KEY=更换为随机长字符串
+LICENSE_SIGNING_KEY=实施方保管的签名密钥
+DB_PASSWORD=替换为强口令
+APP_PORT=5000
+SERVER_THREADS=32
+LICENSE_ENFORCE=0</pre>
+<p>然后执行：</p>
+<pre>docker load -i factory-mgmt-app.tar
+docker compose up -d
+docker compose logs -f app</pre>
+<p>首次启动会自动：</p>
+<ol><li>等待 MySQL 健康检查通过；</li><li>执行 <code>flask db upgrade</code> 到迁移 head；</li><li>执行 <code>scripts/seed_system.py</code> 写入权限、角色、管理员、班次、考勤配置、字典与 FAQ（幂等，不写业务数据）；</li><li>以 Waitress 32 线程启动应用，监听 5000 端口。</li></ol>
+<p>浏览器访问 <code>http://{服务器IP}:5000</code>，用 <code>admin/admin123</code> 首次登录并修改密码。</p>
+<h1 id="section-4">4. 升级与回滚</h1>
+<pre># 升级：载入新镜像后重建 app 容器，数据卷保持不变
+docker load -i factory-mgmt-app-new.tar
+docker compose up -d --no-deps --force-recreate app
+
+# 回滚：载入旧镜像后重复上面命令；数据库迁移是单线增量，回滚镜像前先备份数据库卷
+docker compose exec db mysqldump -uroot -p&quot;$DB_PASSWORD&quot; FactoryManagementSystem &gt; backup.sql</pre>
+<p>应用镜像内不含数据库文件；业务数据与上传文件分别在 <code>mysql_data</code>、<code>app_data</code>、<code>app_backups</code> 三个卷中。</p>
+<h1 id="section-5">5. 与 License 的关系</h1>
+<p>发布镜像<strong>不含任何许可文件</strong>。首次启动默认 <code>LICENSE_ENFORCE=0</code>，便于实施与导入许可；正式启用授权时：</p>
+<ol><li>客户在【系统管理 → 授权管理】下载机器码；</li><li>实施方按 <code>docs/许可文件签发说明.md</code> 签发 JSON 许可文件；</li><li>客户导入许可；</li><li>把 <code>.env</code> 中 <code>LICENSE_ENFORCE</code> 改为 <code>1</code> 并重启 app 容器。</li></ol>
+<p>到期只进入只读模式，不会删除业务数据。</p>
+<h1 id="section-6">6. 备份与恢复</h1>
+<pre># 备份
+docker compose exec db mysqldump -uroot -p&quot;$DB_PASSWORD&quot; --single-transaction FactoryManagementSystem &gt; backup.sql
+docker compose cp app:/app/data ./data-backup
+
+# 恢复
+docker compose exec -T db mysql -uroot -p&quot;$DB_PASSWORD&quot; FactoryManagementSystem &lt; backup.sql</pre>
+<p>建议把备份命令加入宿主机定时任务，并保留最近 30 天副本。</p>
+<h1 id="section-7">7. 容量与并发</h1>
+<p>默认 <code>SERVER_THREADS=32</code>，连接池 <code>pool_size=20</code>、<code>max_overflow=40</code>，配合 13 个高频查询索引、IP 限流和并发闸门，目标支持 200 并发用户。压测脚本：</p>
+<pre>python scripts/load_test.py --url http://127.0.0.1:5000 --users 200 --rounds 3</pre>
+<p>生产环境必须使用 MySQL 数据卷，SQLite 仅用于开发测试。</p>
+<p class="note">— 文档结束 —</p>
+</section>
+</body></html>

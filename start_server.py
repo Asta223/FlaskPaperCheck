@@ -8,7 +8,9 @@
 支持的环境变量（写入根目录 .env 即可，config.py 在导入时自动加载）：
     SERVER_HOST     监听地址，默认 0.0.0.0（同时允许本机和局域网访问）
     SERVER_PORT     监听端口，默认 5000
-    SERVER_THREADS  Waitress 工作线程数，默认 8
+    SERVER_THREADS  Waitress 工作线程数，默认 32（目标 200 并发用户）
+    CONNECTION_LIMIT 等待队列上限，默认 300
+    CHANNEL_TIMEOUT  空闲连接超时秒数，默认 120
     OPEN_BROWSER    是否自动打开浏览器，默认 1；设为 0 则不打开
 """
 import os
@@ -43,7 +45,7 @@ def resolve_server_config():
         print('[警告] SERVER_PORT 超出 1~65535，已使用 5000')
         port = 5000
 
-    threads = _read_int('SERVER_THREADS', 8)
+    threads = _read_int('SERVER_THREADS', 32)
     if threads < 1:
         print('[警告] SERVER_THREADS 必须大于 0，已使用 1')
         threads = 1
@@ -71,7 +73,7 @@ def browser_url(host, port):
     return 'http://%s:%d' % (target, port)
 
 
-def print_banner(host, port, open_browser):
+def print_banner(host, port, open_browser, threads=0):
     """在命令行打印访问地址和停止方式。"""
     print('=' * 64)
     print(' 工厂管理系统已启动（Waitress）')
@@ -80,6 +82,8 @@ def print_banner(host, port, open_browser):
         print(' 局域网访问 : http://%s:%d' % (get_lan_ip(), port))
     else:
         print(' 监听地址   : http://%s:%d' % (host, port))
+    if threads:
+        print(' 工作线程   : %d' % threads)
     print(' 停止服务   : 按 Ctrl+C，或直接关闭此命令行窗口')
     if open_browser:
         print(' 浏览器     : 将在 1 秒后自动打开本机地址')
@@ -97,13 +101,16 @@ def main():
             '    venv\\Scripts\\python.exe -m pip install -r requirements.txt'
         )
 
-    print_banner(host, port, open_browser)
+    print_banner(host, port, open_browser, threads)
     if open_browser:
         timer = threading.Timer(1.0, webbrowser.open, args=(browser_url(host, port),))
         timer.daemon = True
         timer.start()
 
-    serve(app, host=host, port=port, threads=threads)
+    serve(app, host=host, port=port, threads=threads,
+          connection_limit=_read_int('CONNECTION_LIMIT', 300),
+          channel_timeout=_read_int('CHANNEL_TIMEOUT', 120),
+          cleanup_interval=_read_int('CLEANUP_INTERVAL', 30))
 
 
 if __name__ == '__main__':

@@ -7,7 +7,7 @@
 - seed_system.py 面向新客户首次部署，只建立系统运行所必需的管理数据。
 
 初始化范围（全部幂等，可重复执行）：
-1. 权限点（来自 PERMISSION_REGISTRY，当前 48 项）
+1. 权限点（来自 PERMISSION_REGISTRY，当前 55 项）
 2. 内置角色与角色—权限矩阵（10 个角色）
 3. 超管账号 admin / admin123（首次登录后必须改密）
 4. 班次档案（白班 / 夜班）
@@ -33,17 +33,21 @@ from scripts.seed import seed_admin, seed_permissions, seed_roles, seed_shifts  
 from scripts.seed_faq import seed_faq_items  # noqa: E402
 from scripts.seed_i18n import seed_i18n_items  # noqa: E402
 
-# 业务数据表：发布包初始化后这些表必须为空（admin 账号属于系统管理数据）
+# 业务数据表：发布包初始化后这些表必须为空。
+# 系统管理/基础配置（账号、RBAC、部门/班次、单位/分类/仓库/不良原因、字典/FAQ、
+# 授权、审计、报表与标签模板）不属于业务数据，由 seed_system_data() 初始化并保留。
 BUSINESS_TABLES = (
-    'departments', 'attendance_records', 'leave_requests', 'overtime_requests',
-    'work_orders', 'work_order_steps', 'products', 'bom_items', 'materials',
-    'material_categories', 'customers', 'suppliers', 'warehouses', 'inventories',
-    'stock_documents', 'stock_items', 'stock_ledgers', 'unit_conversions',
-    'sales_orders', 'sales_order_items', 'delivery_notes', 'delivery_note_items',
-    'purchase_orders', 'purchase_order_items', 'purchase_receipts',
-    'purchase_receipt_items', 'cost_records', 'salary_profiles', 'salary_records',
-    'inspection_orders', 'inspection_items', 'factory_files', 'file_categories',
-    'chat_conversations', 'chat_messages', 'notifications',
+    'attendance_records', 'bom_items', 'chat_messages', 'conversation_reads',
+    'cost_records', 'customers', 'delivery_note_items', 'delivery_notes',
+    'factory_files', 'file_department_visibility', 'file_role_visibility',
+    'inspection_items', 'inspection_orders', 'inventories', 'leave_requests',
+    'materials', 'notifications', 'overtime_requests', 'process_route_items',
+    'process_routes', 'processes', 'products', 'purchase_order_items',
+    'purchase_orders', 'purchase_receipt_items', 'purchase_receipts',
+    'salary_profiles', 'salary_records', 'sales_order_items', 'sales_orders',
+    'stock_documents', 'stock_ledgers', 'stock_transfers', 'stock_warning_states',
+    'stocktaking_items', 'stocktakings', 'suppliers', 'unit_conversions',
+    'work_order_steps', 'work_orders',
 )
 
 

@@ -7,11 +7,11 @@
 - 已确认收货单软删时冲销入库（扣回库存），回收站恢复重新入库。
 """
 from app import db
-from app.models.mixins import SoftDeleteMixin
+from app.models.mixins import ArchiveMixin, SoftDeleteMixin
 from app.utils.time_utils import now
 
 
-class PurchaseOrder(SoftDeleteMixin, db.Model):
+class PurchaseOrder(SoftDeleteMixin, ArchiveMixin, db.Model):
     """采购订单。"""
     __tablename__ = 'purchase_orders'
 

@@ -89,6 +89,17 @@ PERMISSION_REGISTRY = {
         'system.recycle': '回收站管理',
         'system.i18n.manage': '字典翻译管理',
         'system.attendance.manage': '考勤班次设置',
+        'system.license.view': '授权状态查看',
+        'system.license.manage': '授权许可导入与结清',
+        'system.archive.manage': '数据归档与恢复',
+    },
+    '自定义报表': {
+        'report.view': '报表查看与执行',
+        'report.manage': '报表定义维护',
+    },
+    '标签打印': {
+        'label.view': '标签打印',
+        'label.manage': '标签模板维护',
     },
     '帮助中心': {
         'help.faq.view': '帮助中心访问',

@@ -25,6 +25,11 @@ Config.SQLALCHEMY_ENGINE_OPTIONS = {
     'poolclass': StaticPool,
     'connect_args': {'check_same_thread': False},
 }
+# 测试夹具使用历史弱口令（123456/admin123）创建用户；弱密码策略本身有独立专项测试，
+# 这里关闭强制开关，避免与既有 887 项用例的初始口令冲突。生产默认开启。
+Config.PASSWORD_POLICY_ENFORCE = False
+# 测试客户端全部来自同一 IP，累计请求会触发限流；过载保护有独立专项测试。
+Config.OVERLOAD_ENABLED = False
 
 # 仅测试提速：降低 PBKDF2 轮次（check_password_hash 按存储哈希自带的参数校验，
 # 不影响被测代码逻辑；生产代码行为不变）

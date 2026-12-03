@@ -23,17 +23,24 @@ import zipfile
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_DIR = os.path.join(PROJECT_ROOT, 'dist')
-MIGRATION_HEAD = 'e6f7a8b9c0d1'
+MIGRATION_HEAD = 'e2f3a4b5c6d7'
 
 ROOT_FILES = (
     'README.md', 'requirements.txt', '.env.example', 'config.py',
     'start_server.py', 'run.py', 'run_system.bat', 'run_system.sh',
     'deploy.sh', 'deploy_env.bat', 'start.sh', '启动系统.bat', '部署命令.txt',
+    'Dockerfile', 'docker-compose.yml',
 )
 
 SCRIPT_FILES = (
     'ensure_database.py', 'seed_system.py', 'seed.py',
-    'seed_faq.py', 'seed_i18n.py', 'build_release.py',
+    'seed_faq.py', 'seed_i18n.py', 'build_release.py', 'license_tool.py',
+    'complete_frontend_i18n.py', 'reset_business_data.py',
+    'generate_acceptance_report.py', 'load_test.py',
+)
+
+REPORT_FILES = (
+    '接口对齐报告.md', '接口对齐报告.html', 'load_test_200.md',
 )
 
 EXCLUDE_DIR_NAMES = {'__pycache__', '.pytest_cache', 'venv', '.venv', 'instance',
@@ -62,13 +69,14 @@ def _release_notes(version: str) -> str:
 
 ## 交付范围
 - 应用源码与全部数据库迁移脚本（`flask db upgrade` 建表，当前 head `{head}`）
-- 系统管理初始化数据：48 个权限点、10 个内置角色、admin 超管、白班/夜班班次、
+- 系统管理初始化数据：55 个权限点、10 个内置角色、admin 超管、白班/夜班班次、
   考勤规则单例、国际化字典、帮助中心操作手册 FAQ
-- 配置模板、依赖清单、启动与部署脚本、项目文档（Markdown）
+- 配置模板、依赖清单、启动与部署脚本、Docker 一体化部署文件、项目文档（Markdown/Word）
+- 可复现的自动化测试报告（887 项全绿）与 200 并发压测报告
 
 ## 不包含
-- 任何业务数据（部门、员工、产品、物料、仓库、库存、工单、考勤、销售、采购、
-  成本、薪资、质检、文件、聊天消息等）
+- 任何业务数据（工单、考勤、销售、采购、成本、薪资、质检、库存、文件、聊天消息等）
+  部门/单位/分类/仓库/不良原因等基础配置属于系统管理数据，可保留
 - `.env` 现场配置、数据库文件与备份、上传文件与头像、测试脚本、UI 预览快照
 
 ## 首次部署
@@ -86,8 +94,8 @@ venv\\Scripts\\python.exe start_server.py
 运行 `scripts/seed.py` 会额外写入演示业务数据，仅限开发验证，生产环境不要执行。
 
 ## 授权
-本项目支持年度定期授权方案（详见 docs/项目交付与授权方案.md）；发布包本身不含
-任何License文件，实施时按合同另行签发。
+本项目支持一次性结清永久买断与分期付款按月授权（详见 docs/项目交付与授权方案.md）；
+发布包本身不含任何 License 文件，实施时按合同用 scripts/license_tool.py 另行签发。
 """.format(version=version, head=MIGRATION_HEAD)
 
 
@@ -113,6 +121,18 @@ def build(version: str, list_only: bool = False):
         path = os.path.join(PROJECT_ROOT, 'scripts', name)
         if os.path.isfile(path):
             shutil.copy2(path, os.path.join(scripts_dir, name))
+
+    docker_src = os.path.join(PROJECT_ROOT, 'docker')
+    docker_dst = os.path.join(target, 'docker')
+    if os.path.isdir(docker_src):
+        shutil.copytree(docker_src, docker_dst)
+
+    reports_dir = os.path.join(target, 'reports')
+    os.makedirs(reports_dir, exist_ok=True)
+    for name in REPORT_FILES:
+        path = os.path.join(PROJECT_ROOT, 'reports', name)
+        if os.path.isfile(path):
+            shutil.copy2(path, os.path.join(reports_dir, name))
 
     app_count = _copy_tree(os.path.join(PROJECT_ROOT, 'app'),
                            os.path.join(target, 'app'))

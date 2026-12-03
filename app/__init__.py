@@ -1,7 +1,7 @@
 """应用工厂：初始化扩展、注册全部蓝图、注入模板上下文（权限菜单/时间过滤器）。"""
 import os
 
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, g, redirect, render_template, request, url_for
 from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
@@ -33,12 +33,20 @@ def create_app(config_class=Config):
     migrate.init_app(app, db)
     csrf.init_app(app)
 
+    # 过载保护闸门：单实例内存计数，按部署环境配置容量
+    from app.utils.overload import guard
+    guard.configure(max_concurrent=app.config.get('OVERLOAD_MAX_CONCURRENT', 180),
+                    normal=app.config.get('RATE_LIMIT_PER_MINUTE', 300),
+                    login=app.config.get('RATE_LIMIT_LOGIN_PER_MINUTE', 20),
+                    heavy=app.config.get('RATE_LIMIT_HEAVY_PER_MINUTE', 30))
+
     login_manager.login_view = 'auth.login'
     login_manager.login_message = '请先登录'
 
     # 注册全部业务蓝图
-    from app.routes import attendance, auth, chat, cost, data_import, files, help, hr, i18n, main, \
-        material, payroll, production, purchase, quality, rbac, sales, stockops, system, warehouse
+    from app.routes import attendance, auth, chat, cost, data_import, files, help, hr, i18n, \
+        label, license, main, material, payroll, production, purchase, quality, rbac, report, \
+        sales, stockops, system, warehouse
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
     app.register_blueprint(hr.bp)
@@ -59,6 +67,9 @@ def create_app(config_class=Config):
     app.register_blueprint(stockops.bp)
     app.register_blueprint(help.bp)
     app.register_blueprint(i18n.bp)
+    app.register_blueprint(license.bp)
+    app.register_blueprint(report.bp)
+    app.register_blueprint(label.bp)
 
     # 加载模型包（迁移自动发现 + user_loader 绑定）
     from app import models  # noqa: F401
@@ -73,6 +84,25 @@ def create_app(config_class=Config):
     # 配置数据只做整条精确匹配翻译，避免短词把人名/业务名拆开误伤
     app.jinja_env.globals['ct'] = config_text
     app.add_template_filter(config_text, 'ct')
+
+    @app.before_request
+    def overload_protection():
+        if not app.config.get('OVERLOAD_ENABLED', False):
+            return None
+        if request.endpoint == 'static' or request.path.startswith('/static/'):
+            return None
+        if not guard.acquire():
+            return render_template('errors/503.html'), 503
+        g._overload_acquired = True
+        if not guard.allow(request.remote_addr or '', request.endpoint or ''):
+            return render_template('errors/429.html'), 429
+        return None
+
+    @app.teardown_request
+    def release_overload(_exc):
+        if getattr(g, '_overload_acquired', False):
+            guard.release()
+            g._overload_acquired = False
 
     @app.before_request
     def resolve_language():
@@ -93,8 +123,48 @@ def create_app(config_class=Config):
         target = request.path
         if request.query_string:
             target += '?' + request.query_string.decode('utf-8', 'replace')
-        flash('请先登录', 'warning')
+        flash(t('请先登录'), 'warning')
         return redirect(url_for('auth.login', next=target))
+
+    # 密码有效期：超期强制回个人资料页改密；无改密时间的存量账号不强制，避免升级后集体锁定
+    @app.before_request
+    def enforce_password_age():
+        if not current_user.is_authenticated:
+            return None
+        if request.endpoint in ('auth.profile', 'auth.logout', 'auth.avatar',
+                                'i18n.switch', 'static'):
+            return None
+        max_age = app.config.get('PASSWORD_MAX_AGE_DAYS', 0) or 0
+        changed_at = current_user.password_changed_at
+        if max_age <= 0 or changed_at is None:
+            return None
+        from app.utils.time_utils import now
+        if (now() - changed_at).days >= max_age:
+            flash(t('密码已超过有效期，请先修改密码'), 'warning')
+            return redirect(url_for('auth.profile'))
+        return None
+
+    # 软件授权强制开关：到期/无效许可只降级为只读，不锁业务数据。
+    # 授权后台自身始终可访问，便于现场修复；业务写入统一拦截。
+    @app.before_request
+    def enforce_license():
+        if not app.config.get('LICENSE_ENFORCE', False):
+            return None
+        if request.endpoint in ('auth.login', 'i18n.switch', 'static'):
+            return None
+        if request.path.startswith('/static/') or request.path == '/favicon.ico':
+            return None
+        if request.endpoint is None:
+            return None
+        from app.services import license_service
+        license_service.refresh_max_seen_date()
+        state = license_service.current_status()
+        if not state['read_only'] or request.method not in ('POST', 'PUT', 'PATCH', 'DELETE'):
+            return None
+        if request.endpoint.startswith('license.') or request.endpoint == 'auth.logout':
+            return None
+        flash(t('授权已到期或无效，系统进入只读模式：%s') % state['reason'], 'danger')
+        return redirect(url_for('license.status'))
 
     # 历史遗留凭证清理：旧版用 remember=True 写出的 remember_token（一年期）
     # 现已不再被 Flask-Login 读取（COOKIE_NAME 已改），这里主动删除浏览器残留，
@@ -132,7 +202,13 @@ def create_app(config_class=Config):
         from app.forms.unit import unit_name_choices
         from app.utils.avatar import avatar_url, default_avatar_url
         from app.models.i18n import LANGUAGE_LABELS, LANGUAGES
+        from app.services import license_service
+        license_state = (license_service.current_status()
+                         if app.config.get('LICENSE_ENFORCE', False)
+                         else {'enforced': False, 'read_only': False, 'license': None,
+                               'days_left': None, 'reason': '', 'fingerprint': ''})
         return {'current_menu': menu, 'static_version': app.config['STATIC_VERSION'],
+                'license_status': license_state,
                 'unit_name_choices': unit_name_choices,
                 'avatar_url': avatar_url, 'default_avatar_url': default_avatar_url,
                 'current_lang': current_lang(), 'languages': LANGUAGES,

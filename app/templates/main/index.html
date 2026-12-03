@@ -7,9 +7,6 @@
         <h3>您好，{{ current_user.display_name() }}，欢迎回来</h3>
         <p>集中查看待办工单、库存预警与消息，让车间进展一目了然。</p>
     </div>
-    <a class="btn btn-light btn-sm no-print" href="{{ url_for('production.board') }}">
-        <i class="bi bi-kanban"></i> 进入进度看板
-    </a>
 </div>
 
 <div class="row g-3 mb-4">

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑标签模板' if template else '新建标签模板' }} - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">{{ '编辑标签模板' if template else '新建标签模板' }}</h4>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('label.template_list') }}">返回列表</a>
+</div>
+<form method="post">
+    {{ form.hidden_tag() }}
+    <div class="card shadow-sm">
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <label class="form-label">{{ form.name.label.text }}</label>
+                {{ form.name(class='form-control') }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">{{ form.source_type.label.text }}</label>
+                {{ form.source_type(class='form-select', id='sourceType') }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">{{ form.barcode_format.label.text }}</label>
+                {{ form.barcode_format(class='form-select') }}
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">{{ form.title.label.text }}</label>
+                {{ form.title(class='form-control', placeholder='例如：原材料标签') }}
+            </div>
+            <div class="col-md-2">{{ form.width_mm.label(class='form-label') }}{{ form.width_mm(class='form-control') }}</div>
+            <div class="col-md-2">{{ form.height_mm.label(class='form-label') }}{{ form.height_mm(class='form-control') }}</div>
+            <div class="col-md-2">{{ form.font_size.label(class='form-label') }}{{ form.font_size(class='form-control') }}</div>
+            <div class="col-md-12">
+                <label class="form-label">展示字段（按住 Ctrl 多选）</label>
+                <select name="field_keys" id="fieldKeys" class="form-select" multiple size="8">
+                    {% for source, fields in all_fields.items() %}
+                        {% for key, field_label in fields %}
+                        <option value="{{ key }}" data-source="{{ source }}"
+                                {% if key in selected_keys %}selected{% endif %}>{{ field_label }}（{{ source_labels[source] }}）</option>
+                        {% endfor %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-12">{{ form.is_default(class='form-check-input') }} {{ form.is_default.label(class='form-check-label') }}</div>
+        </div>
+        <div class="card-footer">{{ form.submit(class='btn btn-primary') }}</div>
+    </div>
+</form>
+<script>
+(function () {
+    var source = document.getElementById('sourceType');
+    var keys = document.getElementById('fieldKeys');
+    function filter() {
+        Array.from(keys.options).forEach(function (option) {
+            option.hidden = option.getAttribute('data-source') !== source.value;
+        });
+    }
+    source.addEventListener('change', filter);
+    filter();
+})();
+</script>
+{% endblock %}

@@ -13,7 +13,7 @@ def clean_server_env(monkeypatch):
 def test_resolve_server_config_defaults(clean_server_env):
     from start_server import resolve_server_config
 
-    assert resolve_server_config() == ('0.0.0.0', 5000, 8, True)
+    assert resolve_server_config() == ('0.0.0.0', 5000, 32, True)
 
 
 def test_resolve_server_config_custom_values(clean_server_env):

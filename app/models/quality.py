@@ -7,11 +7,11 @@
 - result 由明细自动汇总：任一 fail → fail；全部 pass（且至少一条）→ pass；否则 pending。
 """
 from app import db
-from app.models.mixins import SoftDeleteMixin
+from app.models.mixins import ArchiveMixin, SoftDeleteMixin
 from app.utils.time_utils import now
 
 
-class InspectionOrder(SoftDeleteMixin, db.Model):
+class InspectionOrder(SoftDeleteMixin, ArchiveMixin, db.Model):
     """质检单。"""
 
     __tablename__ = 'inspection_orders'

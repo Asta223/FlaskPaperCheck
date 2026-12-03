@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}429 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+    <i class="bi bi-speedometer fs-1 text-warning"></i>
+    <h3 class="mt-3">429 · 操作过于频繁</h3>
+    <p class="text-muted">请求次数超过当前限制，请稍后再试。连续登录失败会暂时锁定账号。</p>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">返回工作台</a>
+</div>
+{% endblock %}

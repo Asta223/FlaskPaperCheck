@@ -1,9 +1,9 @@
 """考勤模型：每日打卡记录。"""
 from app import db
-from app.models.mixins import SoftDeleteMixin
+from app.models.mixins import ArchiveMixin, SoftDeleteMixin
 
 
-class AttendanceRecord(SoftDeleteMixin, db.Model):
+class AttendanceRecord(SoftDeleteMixin, ArchiveMixin, db.Model):
     """打卡记录：未删除的 (user_id, work_date) 每日一条，由业务层保证。
 
     软删后同一天可重新签到（旧记录保留在回收站），因此不放数据库唯一约束。
