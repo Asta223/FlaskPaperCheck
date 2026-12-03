@@ -19,6 +19,7 @@ services:
 
   app:
     build: .
+    image: factory-mgmt-app:latest
     restart: unless-stopped
     depends_on:
       db:
