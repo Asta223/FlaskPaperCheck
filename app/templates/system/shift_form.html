@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-clock-history text-primary"></i> {{ title }}</h4>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('system.shift_list') }}">返回班次列表</a>
+</div>
+
+<div class="card shadow-sm">
+    <form method="POST" class="card-body">
+        {{ form.hidden_tag() }}
+        <div class="row g-3">
+            <div class="col-md-6">
+                {{ form.name.label(class="form-label") }}
+                {{ form.name(class="form-control") }}
+                {% for err in form.name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.code.label(class="form-label") }}
+                {{ form.code(class="form-control", placeholder="day / night") }}
+                {% for err in form.code.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.start_time.label(class="form-label") }}
+                {{ form.start_time(class="form-control", type="time") }}
+                {% for err in form.start_time.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.end_time.label(class="form-label") }}
+                {{ form.end_time(class="form-control", type="time") }}
+                {% for err in form.end_time.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.late_grace_min.label(class="form-label") }}
+                {{ form.late_grace_min(class="form-control", min=0, max=240) }}
+                {% for err in form.late_grace_min.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.early_grace_min.label(class="form-label") }}
+                {{ form.early_grace_min(class="form-control", min=0, max=240) }}
+                {% for err in form.early_grace_min.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-8">
+                {{ form.rest_text.label(class="form-label") }}
+                {{ form.rest_text(class="form-control", placeholder="12:00-13:00,00:00-00:30") }}
+                <div class="form-text">多个时段用英文逗号分隔；跨天班次的凌晨休息写法如 00:00-00:30。</div>
+                {% for err in form.rest_text.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check">
+                    {{ form.is_cross_day(class="form-check-input") }}
+                    {{ form.is_cross_day.label(class="form-check-label") }}
+                </div>
+            </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+            {{ form.submit(class="btn btn-primary") }}
+            <a class="btn btn-outline-secondary" href="{{ url_for('system.shift_list') }}">取消</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

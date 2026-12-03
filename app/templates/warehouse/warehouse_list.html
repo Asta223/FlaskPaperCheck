@@ -35,8 +35,8 @@
                         <tr>
                             <td>{{ bulk_checkbox(wh.id, wh.name) }}</td>
                             <td>{{ wh.id }}</td>
-                            <td>{{ wh.name }}</td>
-                            <td>{{ wh.location or '-' }}</td>
+                            <td>{{ wh.name|ct }}</td>
+                            <td>{{ wh.location|ct if wh.location else '-' }}</td>
                             <td>{{ wh.inventories | length }}</td>
                             <td>
                                 {% if wh.is_active %}<span class="badge bg-success">启用</span>

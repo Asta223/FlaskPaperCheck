@@ -28,7 +28,7 @@
                 <tr class="{% if not p.is_active %}text-muted{% endif %}">
                     <td>{{ bulk_checkbox(p.id, p.name) }}</td>
                     <td>{{ p.code }}</td>
-                    <td class="fw-bold">{{ p.name }}</td>
+                    <td class="fw-bold">{{ p.name|ct }}</td>
                     <td>{{ '%.2f'|format(p.standard_hours or 0) }} h</td>
                     <td>{{ p.sort_order }}</td>
                     <td>
@@ -38,7 +38,7 @@
                             <span class="badge bg-danger" title="{{ locked[p.id]|join('、') }}">工单占用中</span>
                         {% endif %}
                     </td>
-                    <td>{{ p.remark or '-' }}</td>
+                    <td>{{ p.remark|ct if p.remark else '-' }}</td>
                     <td class="text-end">
                         {% if can_manage %}
                             {% set is_locked = locked.get(p.id) %}

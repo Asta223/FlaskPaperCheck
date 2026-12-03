@@ -24,7 +24,7 @@
             <td class="nowrap">{{ o.order_date | fmt_date }}</td>
             <td class="nowrap">{{ o.delivery_date | fmt_date }}</td>
             <td class="num">¥{{ '%.2f' % (o.total_amount or 0) }}</td>
-            <td><span class="badge bg-{{ {'pending':'secondary','partial':'warning','received':'success','cancelled':'dark'}.get(o.status,'secondary') }}">{{ labels.get(o.status, o.status) }}</span></td>
+            <td><span class="badge bg-{{ {'pending':'secondary','partial':'warning','received':'success','cancelled':'dark'}.get(o.status,'secondary') }}">{{ labels.get(o.status, o.status)|tr }}</span></td>
             {{ remark_cell(o.remark) }}
             <td class="nowrap no-print">
                 <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('purchase.order_edit', order_id=o.id) }}">编辑</a>

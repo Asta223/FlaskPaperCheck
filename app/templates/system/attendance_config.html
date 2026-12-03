@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}班次设置 - 工厂管理系统{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-clock-history text-primary"></i> 考勤班次设置</h4>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.index') }}">返回工作台</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <form method="POST" class="card-body">
+                {{ form.hidden_tag() }}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        {{ form.shift_start.label(class="form-label") }}
+                        {{ form.shift_start(class="form-control", type="time", placeholder="09:00") }}
+                        {% for err in form.shift_start.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.shift_end.label(class="form-label") }}
+                        {{ form.shift_end(class="form-control", type="time", placeholder="18:00") }}
+                        {% for err in form.shift_end.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.late_grace_min.label(class="form-label") }}
+                        {{ form.late_grace_min(class="form-control", min=0, max=240) }}
+                        {% for err in form.late_grace_min.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.early_grace_min.label(class="form-label") }}
+                        {{ form.early_grace_min(class="form-control", min=0, max=240) }}
+                        {% for err in form.early_grace_min.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+                <div class="mt-3 d-flex gap-2">
+                    {{ form.submit(class="btn btn-primary") }}
+                    <a class="btn btn-outline-secondary" href="{{ url_for('system.attendance_config') }}">重置</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><i class="bi bi-info-circle text-primary"></i> 当前判定口径</div>
+            <div class="card-body">
+                <p class="mb-3">{{ rule_preview }}</p>
+                <table class="table table-sm mb-0 align-middle">
+                    <tbody>
+                        <tr><th scope="row">上班时间</th><td>{{ values.SHIFT_START }}</td></tr>
+                        <tr><th scope="row">下班时间</th><td>{{ values.SHIFT_END }}</td></tr>
+                        <tr><th scope="row">迟到判定起点</th><td>{{ values.LATE_CUTOFF }}</td></tr>
+                        <tr><th scope="row">早退判定起点</th><td>{{ values.EARLY_CUTOFF }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

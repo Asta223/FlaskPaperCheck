@@ -30,8 +30,9 @@ from app.utils.time_utils import now  # noqa: E402
 BUILTIN_ROLES = [
     ('superadmin', '超级管理员', sorted(ALL_PERMISSION_CODES), '内置角色：全权限（代码硬编码放行）'),
     ('leader', '部门主管', ['hr.view', 'attendance.clock', 'attendance.view', 'attendance.view_all',
-                            'production.view', 'production.manage', 'production.product.manage',
-                            'production.process.manage', 'production.route.manage',
+                            'production.view', 'production.manage', 'production.schedule',
+                            'production.product.manage', 'production.process.manage',
+                            'production.route.manage',
                             'production.defect_reason.manage', 'production.customer.manage',
                             'files.view', 'attendance.leave.apply', 'attendance.leave.approve',
                             'attendance.summary.view', 'system.export', 'system.import',
@@ -47,7 +48,8 @@ BUILTIN_ROLES = [
                           'sales.view', 'purchase.view', 'help.faq.view'],
      '内置角色：打卡/出入库/库存/物料/流水/领料/盘点调拨/库存导入'),
     ('producer', '生产管理员', ['attendance.clock', 'production.view', 'production.manage',
-                                'production.product.manage', 'production.process.manage',
+                                'production.schedule', 'production.product.manage',
+                                'production.process.manage',
                                 'production.route.manage', 'production.defect_reason.manage',
                                 'production.customer.manage',
                                 'warehouse.view', 'material.manage', 'material.unit.manage',
@@ -77,6 +79,16 @@ BUILTIN_ROLES = [
     ('archivist', '档案管理员', ['attendance.clock', 'files.view', 'files.manage',
                                  'attendance.leave.apply', 'help.faq.view'],
      '内置角色：打卡/文件上传/分类/可见范围'),
+]
+
+# 加班申请/审批随请假申请/审批同步授予内置角色，避免新增功能忘记配权限。
+BUILTIN_ROLES = [
+    (code, name, sorted(
+        set(perms)
+        | ({'attendance.overtime.apply'} if 'attendance.leave.apply' in perms else set())
+        | ({'attendance.overtime.approve'} if 'attendance.leave.approve' in perms else set())
+    ), remark)
+    for code, name, perms, remark in BUILTIN_ROLES
 ]
 
 
@@ -111,6 +123,12 @@ def seed_roles() -> int:
             role.remark = remark
         role.permissions = Permission.query.filter(Permission.code.in_(perm_codes)).all()
     return created
+
+
+def seed_shifts() -> int:
+    """幂等播种白班/夜班班次档案（不覆盖管理员已改的值）。"""
+    from app.services import shift_service
+    return 1 if shift_service.seed_default_shifts() else 0
 
 
 def seed_admin() -> bool:
@@ -326,6 +344,7 @@ def main() -> None:
     with app.app_context():
         perm_created = seed_permissions()
         role_created = seed_roles()
+        seed_shifts()
         admin_created = seed_admin()
         seed_sample_data()
         db.session.commit()

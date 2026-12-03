@@ -1,7 +1,7 @@
 """应用工厂：初始化扩展、注册全部蓝图、注入模板上下文（权限菜单/时间过滤器）。"""
 import os
 
-from flask import Flask, render_template, request
+from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
@@ -20,6 +20,10 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
 
+    # 自定义 Jinja 环境：编译期把模板中文文本包成 t('...')，运行时按当前语言翻译
+    from app.utils.i18n_jinja import I18nEnvironment
+    app.jinja_environment = I18nEnvironment
+
     # 静态资源版本号：取 app.css 的修改时间，样式升级后 URL 自动变化，规避浏览器旧缓存
     css_path = os.path.join(app.root_path, 'static', 'app.css')
     app.config['STATIC_VERSION'] = int(os.path.getmtime(css_path)) if os.path.exists(css_path) else 1
@@ -33,7 +37,7 @@ def create_app(config_class=Config):
     login_manager.login_message = '请先登录'
 
     # 注册全部业务蓝图
-    from app.routes import attendance, auth, chat, cost, data_import, files, help, hr, main, \
+    from app.routes import attendance, auth, chat, cost, data_import, files, help, hr, i18n, main, \
         material, payroll, production, purchase, quality, rbac, sales, stockops, system, warehouse
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
@@ -54,9 +58,52 @@ def create_app(config_class=Config):
     app.register_blueprint(quality.bp)
     app.register_blueprint(stockops.bp)
     app.register_blueprint(help.bp)
+    app.register_blueprint(i18n.bp)
 
     # 加载模型包（迁移自动发现 + user_loader 绑定）
     from app import models  # noqa: F401
+
+    # 请求级语言：?lang=xx 优先并写入会话，供 t() 与语言切换入口使用
+    from app.utils.i18n_context import current_lang, localize_menu, set_request_lang, t
+    from app.utils.i18n_wtforms import patch_wtforms_i18n
+    patch_wtforms_i18n()
+    from app.services.config_i18n import config_text
+    app.jinja_env.globals['tr'] = t
+    app.add_template_filter(t, 'tr')
+    # 配置数据只做整条精确匹配翻译，避免短词把人名/业务名拆开误伤
+    app.jinja_env.globals['ct'] = config_text
+    app.add_template_filter(config_text, 'ct')
+
+    @app.before_request
+    def resolve_language():
+        set_request_lang()
+
+    # 全局登录拦截：新增路由忘记加 @login_required 时也不会漏防；
+    # 公开入口只放登录页、语言切换、静态资源与 favicon，聊天 API 必须登录后才能调用
+    @app.before_request
+    def require_login():
+        if current_user.is_authenticated:
+            return None
+        if request.endpoint in ('auth.login', 'i18n.switch', 'static'):
+            return None
+        if request.path.startswith('/static/') or request.path == '/favicon.ico':
+            return None
+        if request.endpoint is None:  # 未匹配路由交给 404 错误页处理
+            return None
+        target = request.path
+        if request.query_string:
+            target += '?' + request.query_string.decode('utf-8', 'replace')
+        flash('请先登录', 'warning')
+        return redirect(url_for('auth.login', next=target))
+
+    # 历史遗留凭证清理：旧版用 remember=True 写出的 remember_token（一年期）
+    # 现已不再被 Flask-Login 读取（COOKIE_NAME 已改），这里主动删除浏览器残留，
+    # 避免用户误以为还能「自动登录」，也防止凭证长期滞留。
+    @app.after_request
+    def purge_legacy_remember_cookie(response):
+        if 'remember_token' in request.cookies:
+            response.delete_cookie('remember_token', path='/')
+        return response
 
     # 业务页面不做浏览器缓存：模板/权限调整后刷新即生效，避免看到旧表单
     @app.after_request
@@ -81,12 +128,15 @@ def create_app(config_class=Config):
     def inject_base_context():
         menu = []
         if current_user.is_authenticated:
-            menu = get_current_menu(current_user)
+            menu = localize_menu(get_current_menu(current_user))
         from app.forms.unit import unit_name_choices
         from app.utils.avatar import avatar_url, default_avatar_url
+        from app.models.i18n import LANGUAGE_LABELS, LANGUAGES
         return {'current_menu': menu, 'static_version': app.config['STATIC_VERSION'],
                 'unit_name_choices': unit_name_choices,
-                'avatar_url': avatar_url, 'default_avatar_url': default_avatar_url}
+                'avatar_url': avatar_url, 'default_avatar_url': default_avatar_url,
+                'current_lang': current_lang(), 'languages': LANGUAGES,
+                'language_labels': LANGUAGE_LABELS, 'tr': t}
 
     # 模板过滤器：时间/日期格式化（YYYY-MM-DD HH:mm / YYYY-MM-DD）
     from app.utils.time_utils import fmt_date, fmt_dt

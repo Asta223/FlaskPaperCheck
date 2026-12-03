@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>用户操作手册</title><style>
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", monospace;
+  --fs-body: 12pt;
+  --fs-h1: 20pt;
+  --fs-h2: 16pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #212121;
+  --color-primary: #1F4E79;
+  --color-muted: #555555;
+  --color-border: #C9D3DD;
+  --color-code-bg: #F2F4F7;
+  --color-cover-bg: #FFFFFF;
+  --fw-bold: 700;
+  --indent-body: 2em;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16cm;
+  --cell-pad: 5px;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+    text-indent: var(--indent-body); margin: var(--spacing-paragraph) 0; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--ff-heading); color: var(--color-primary); font-weight: var(--fw-bold);
+    margin: var(--spacing-section) 0 var(--spacing-paragraph) 0; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-h3); }
+table { border-collapse: collapse; width: 100%; margin: var(--spacing-paragraph) 0; }
+th, td { border: 1px solid var(--color-border); padding: var(--cell-pad);
+         font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+         text-align: left; vertical-align: top; }
+th { font-weight: var(--fw-bold); }
+ul, ol { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.5; }
+pre { background: var(--color-code-bg); border: 1px solid var(--color-border);
+      padding: var(--cell-pad); font-family: var(--ff-mono); font-size: var(--fs-body);
+      white-space: pre-wrap; }
+code { font-family: var(--ff-mono); font-size: var(--fs-body); background: var(--color-code-bg); }
+blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body);
+             color: var(--color-muted); }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+               font-weight: var(--fw-bold); color: var(--color-primary); text-align: center;
+               text-indent: 0; margin-top: var(--spacing-section); }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+             color: var(--color-muted); text-align: center; text-indent: 0; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h2); color: var(--color-primary);
+             text-align: center; text-indent: 0; }
+.note { color: var(--color-muted); }
+</style></head><body>
+<section role="cover">
+<p class="cover-title">用户操作手册</p>
+<p class="cover-sub">工厂管理系统 · 项目交付文档</p>
+<p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
+</section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 快速开始</a><ol><li><a href="#section-2">1.1 登录</a></li></ol><ol><li><a href="#section-3">1.2 首次登录后改密</a></li></ol><ol><li><a href="#section-4">1.3 界面导览</a></li></ol><ol><li><a href="#section-5">1.4 个人信息与头像上传</a></li></ol><ol><li><a href="#section-6">1.5 菜单查询与折叠</a></li></ol><ol><li><a href="#section-7">1.6 分页与每页条数</a></li></ol><ol><li><a href="#section-8">1.7 批量删除与全选</a></li></ol></li><li><a href="#section-9">2. 通用操作约定</a><ol><li><a href="#section-10">2.1 弹窗录入</a></li></ol><ol><li><a href="#section-11">2.2 查询条件</a></li></ol><ol><li><a href="#section-12">2.3 备注列</a></li></ol><ol><li><a href="#section-13">2.4 软删除与回收站</a></li></ol><ol><li><a href="#section-14">2.5 状态徽章含义</a></li></ol></li><li><a href="#section-15">3. 分角色操作指南</a><ol><li><a href="#section-16">3.1 管理员</a></li></ol><ol><li><a href="#section-17">3.2 主管（角色 leader，示例账号 leader1）</a></li></ol><ol><li><a href="#section-18">3.3 仓管员（角色 keeper，示例账号 keeper1）</a></li></ol><ol><li><a href="#section-19">3.4 生产人员（角色 producer，示例账号 producer1）</a></li></ol><ol><li><a href="#section-20">3.5 销售（角色 seller）</a></li></ol><ol><li><a href="#section-21">3.6 采购（角色 buyer）</a></li></ol><ol><li><a href="#section-22">3.7 财务/成本（角色 accountant）</a></li></ol><ol><li><a href="#section-23">3.8 质检（角色 quality）</a></li></ol><ol><li><a href="#section-24">3.9 普通员工（角色 staff，示例账号 staff1）</a></li></ol></li><li><a href="#section-25">4. 典型业务流程串讲</a><ol><li><a href="#section-26">4.1 接单（销售）</a></li></ol><ol><li><a href="#section-27">4.2 发货（销售 + 仓管）</a></li></ol><ol><li><a href="#section-28">4.3 生产（生产人员）</a></li></ol><ol><li><a href="#section-29">4.4 入库（采购 + 仓管）</a></li></ol><ol><li><a href="#section-30">4.5 算成本与发薪（财务）</a></li></ol><ol><li><a href="#section-31">4.6 全程留痕</a></li></ol></li><li><a href="#section-32">5. 常见问题</a><ol><li><a href="#section-33">5.1 找不到某个功能 / 菜单</a></li></ol><ol><li><a href="#section-34">5.2 数据看不到 / 列表为空</a></li></ol><ol><li><a href="#section-35">5.3 保存失败 / 提示校验错误</a></li></ol><ol><li><a href="#section-36">5.4 页面显示旧数据 / 旧界面</a></li></ol><ol><li><a href="#section-37">5.5 单据确认后想修改</a></li></ol><ol><li><a href="#section-38">5.6 聊天未读数不准确 / 会话丢失</a></li></ol></li></ol></nav></section>
+<section role="body" data-page-restart="1">
+<blockquote><p>适用对象：工厂各岗位最终用户（管理员、主管、仓管、生产、销售、采购、财务、质检、普通员工） 编写依据：本项目 <code>README.md</code>、<code>app/utils/menu.py</code>（菜单注册表）、<code>app/utils/permissions.py</code>（权限点）、<code>app/routes/</code>（真实 URL 与操作入口）、<code>app/models/</code>（状态字典与字段）。所有菜单名、按钮语义、状态文案均与源码一致。</p></blockquote>
+<p>---</p>
+<h1 id="section-1">1. 快速开始</h1>
+<h2 id="section-2">1.1 登录</h2>
+<ol><li>浏览器打开系统地址：本机 <code>http://127.0.0.1:5000</code>，局域网其他电脑 <code>http://&lt;服务器IP&gt;:5000</code>（以部署人员告知的地址为准）。</li><li>未登录访问任意页面会自动跳转到登录页 <code>/auth/login</code>。</li><li>输入<strong>登录名</strong>和<strong>密码</strong>，点击登录。账号不存在、密码错误或账号被停用（离职）都会提示无法登录。</li><li>登录成功进入【工作台】；登录状态会记住，下次打开无需重复登录。</li></ol>
+<p>种子账号（上线前请全部改密）：</p>
+<table><thead><tr><th>登录名</th><th>初始密码</th><th>角色</th></tr></thead><tbody><tr><td>admin</td><td>admin123</td><td>超级管理员（<strong>首次登录后立即修改</strong>）</td></tr><tr><td>leader1</td><td>123456</td><td>部门主管</td></tr><tr><td>keeper1</td><td>123456</td><td>仓管员</td></tr><tr><td>producer1</td><td>123456</td><td>生产管理员</td></tr><tr><td>staff1</td><td>123456</td><td>普通员工</td></tr><tr><td>arch1</td><td>123456</td><td>档案管理员</td></tr></tbody></table>
+<blockquote><p><code>seller</code>（销售员）、<code>buyer</code>（采购员）、<code>accountant</code>（财务/成本）、<code>quality</code>（质检员）是内置角色，由种子脚本创建，但没有预置账号，需管理员在【人员管理】中分配给员工。</p></blockquote>
+<h2 id="section-3">1.2 首次登录后改密</h2>
+<p>代码采用“提示 + 自助修改”方式，<strong>不会强制跳转到改密页</strong>，请登录后立即自行修改：</p>
+<ol><li>点击右上角用户名（或个人资料入口）进入【个人资料】页（URL <code>/auth/profile</code>）。</li><li>在“修改密码”区域填写<strong>原密码</strong>、<strong>新密码</strong>、确认新密码，提交。</li><li>提示“密码修改成功”后用新密码重新登录确认。</li></ol>
+<p>管理员应同步通知所有示例账号（<code>leader1</code>/<code>keeper1</code>/<code>producer1</code>/<code>staff1</code>/<code>arch1</code>）修改初始密码 <code>123456</code>。</p>
+<h2 id="section-4">1.3 界面导览</h2>
+<ul><li><strong>顶栏</strong>：左侧为自动面包屑（按当前页面显示「首页 / 模块 / 页面」）；右侧为通知与用户菜单。顶栏与左侧栏同为深蓝导航区。</li><li><strong>左侧菜单</strong>：按业务流转顺序排列——工作台 → 站内聊天 → 销售管理 → 采购管理 → 物料仓库 → 生产管理 → 质量管理 → 成本核算 → 组织人事 → 考勤管理 → 薪资管理 → 文件管理 → 系统管理。每组内部按「基础档案 → 业务单据 → 查询统计」排列。菜单会<strong>按权限自动过滤</strong>，没有权限的入口不会显示。</li><li><strong>工作台</strong>：欢迎横幅 + 彩色图标指标卡 + 规范卡片区，常用统计入口集中在这里。</li><li><strong>移动端</strong>：窄屏下左侧菜单收进抽屉（offcanvas 导航），点击菜单按钮展开。</li></ul>
+<h2 id="section-5">1.4 个人信息与头像上传</h2>
+<p>在【个人资料】页（<code>/auth/profile</code>）：</p>
+<ol><li><strong>修改密码</strong>：同 1.2 节。</li><li><strong>上传头像</strong>：在头像区域选择图片并提交（“form_type=avatar”）。支持 PNG / JPG / JPEG / GIF / WebP，<strong>不超过 2MB</strong>；再次上传会自动删除旧头像文件。</li><li>头像保存在 <code>data/avatars/</code>，数据库只存 <code>uuid+扩展名</code>。未上传时显示本地默认头像（无外部 CDN）。</li><li>头像会在站内聊天的最近会话、同事列表、会话标题和每条消息气泡上展示。</li></ol>
+<h2 id="section-6">1.5 菜单查询与折叠</h2>
+<ul><li>按 <code>Ctrl+K</code> 或 <code>/</code> 可快速聚焦页面查询框。</li><li>左侧分组标题可点击折叠/展开；折叠状态写入浏览器 <code>localStorage</code>，下次进入仍保持。</li><li>侧栏滚动位置也会保存，切换页面后恢复到上次位置。</li></ul>
+<h2 id="section-7">1.6 分页与每页条数</h2>
+<ul><li>所有数据列表页底部有分页条：<strong>左侧总数说明、中间页码、右侧每页条数控件</strong>。</li><li>每页条数可选 <code>10 / 20 / 50 / 100</code>，也可输入 1~200 的自定义值后点“应用”。</li><li>选择会写入 Cookie <code>factory_per_page</code>，下次进入未带参数的页面自动沿用。</li><li>一页有多个列表时（如单位档案、聊天会话/同事）各自独立分页，互不干扰。</li><li>排序统一为创建时间倒序（没有 <code>created_at</code> 的主数据按 <code>id DESC</code>）。</li></ul>
+<h2 id="section-8">1.7 批量删除与全选</h2>
+<ul><li>几乎所有列表页都支持勾选框 + 表头“全选”框 + 【批量删除】按钮；行内也有单条删除按钮。</li><li>单条与批量走同一套规则，因此引用守卫、库存冲销、订单回写、日志与软删除语义完全一致。</li><li>批量删除<strong>逐条执行、部分成功并汇总</strong>：页面提示“成功 N 条 / 失败 M 条”，失败原因逐条红色提示；一条失败不会中断整批。</li><li>回收站里的“彻底删除”为<strong>物理删除、不可恢复</strong>，批量值用 <code>type_key:id</code> 复合格式并需要二次确认，请谨慎操作。</li><li>聊天场景按钮文案为“批量移除”“批量撤回”，移除会话仅隐藏本端入口、消息保留；批量撤回仅发送人本人有效。</li></ul>
+<p>---</p>
+<h1 id="section-9">2. 通用操作约定</h1>
+<h2 id="section-10">2.1 弹窗录入</h2>
+<p>部门、单位、仓库、供应商、物料分类、客户、产品、工序、工艺路线、不良原因、薪资档案等维护页采用「列表 + 弹窗」方式：</p>
+<ol><li>进入页面只看到查询区与列表。</li><li>点击【新增】或行内【编辑】，页面通过 URL 参数 <code>?new=&lt;key&gt;</code> / <code>?edit_id=x</code> / <code>?conv_edit_id=x</code> 自动弹出录入表单。</li><li>表单仍在页面中（CSRF 正常），校验失败后弹窗关闭并显示错误提示，修正后重新打开填写。</li></ol>
+<p>部门管理补充：部门树节点名称本身就是详情入口（<code>?dept_id=x</code>）；新增子部门走 <code>?new=department&amp;parent_id=x</code>，编辑走 <code>?edit_id=x</code>。物料分类的“+子分类”会整页重载并预选父级。</p>
+<h2 id="section-11">2.2 查询条件</h2>
+<ul><li>列表页顶部是浅灰查询面板，输入关键词/选择条件后点查询。</li><li>大部分单据列表的关键词框同时匹配<strong>单号、往来单位名称、备注</strong>；生产工单为“工单号/产品/备注”，出入库单为“单据号/物料/备注”。</li><li>时间类条件常用“开始日期 / 结束日期”；操作日志默认查当天，清空日期可查全部历史。</li><li>下拉选项（客户、产品、物料、单位、工序等）只显示<strong>启用且未删除</strong>的档案；历史记录在编辑页可能作为“历史单位/历史名称”兼容项保留。</li></ul>
+<h2 id="section-12">2.3 备注列</h2>
+<p>销售订单/发货单、采购订单/收货单、质检单、盘点单、调拨单、生产工单、出入库单等列表都有「备注」列，便于区分相似单据。长备注显示前 24 字 + 省略号，鼠标悬停可看全文。备注在创建/编辑单据时填写，无需额外字段维护。</p>
+<h2 id="section-13">2.4 软删除与回收站</h2>
+<ul><li>删除（含批量删除）默认是<strong>软删除</strong>：页面立即看不到，数据库仍保留，管理员可在【系统管理 → 回收站】按类型筛选并恢复。</li><li>出入库单删除会<strong>反向冲销库存</strong>；回收站恢复会重新入账。盘点/调拨已确认单据同理。库存不足时删除/恢复会被拒绝并提示可用余量。</li><li>回收站中的【彻底删除】是物理删除，不可恢复；系统对仍被业务引用的数据（如被引用的工序、客户）会拒绝删除并列出引用位置，这是正常保护。</li><li>恢复时若编号/名称已被其他未删除记录占用，会提示“无法恢复：xxx 已被占用”，需先处理冲突再恢复。</li></ul>
+<h2 id="section-14">2.5 状态徽章含义</h2>
+<table><thead><tr><th>对象</th><th>状态</th><th>含义</th></tr></thead><tbody><tr><td>生产工单</td><td>待开始 / 进行中 / 已完成 / 已验收</td><td>状态机只能相邻流转：待开始→进行中→已完成→已验收。只有“进行中”可执行工序、修工时</td></tr><tr><td>工单工序</td><td>待开始 / 进行中 / 已完成</td><td>待开始→进行中→已完成</td></tr><tr><td>工单优先级</td><td>高 / 普通 / 低</td><td>红 / 蓝 / 绿分色，仅展示与排序，不参与自动排产</td></tr><tr><td>请假</td><td>待审批 / 已批准 / 已驳回</td><td>部门主管一级审批即终态</td></tr><tr><td>考勤日状态</td><td>正常 / 迟到 / 早退 / 迟到,早退 / 缺卡 / 请假</td><td>迟到/早退按当前班次阈值判定（默认 09:15 后签到、17:45 前签退，宽限 15 分钟）；管理员可在【系统管理 → 班次设置】修改</td></tr><tr><td>销售订单</td><td>待发货 / 部分发货 / 已发货 / 已取消</td><td>按明细已发数量自动回写</td></tr><tr><td>发货单</td><td>草稿 / 已发货</td><td>确认后逐行出库扣库存</td></tr><tr><td>采购订单</td><td>待收货 / 部分收货 / 已收货 / 已取消</td><td>按明细已收数量自动回写</td></tr><tr><td>收货单</td><td>草稿 / 已收货</td><td>确认后逐行入库</td></tr><tr><td>质检单</td><td>待判定 / 合格 / 不合格</td><td>由检验明细自动汇总：任一不合格→不合格；全部合格→合格</td></tr><tr><td>质检类型</td><td>IQC 来料 / IPQC 制程 / OQC 出货</td><td>检验来源类别</td></tr><tr><td>盘点/调拨单</td><td>待确认 / 已确认</td><td>先建单、后确认；确认前可编辑</td></tr><tr><td>文件可见范围</td><td>全员可见 / 指定角色 / 指定部门</td><td>上传人与超级管理员始终可见</td></tr></tbody></table>
+<p>---</p>
+<h1 id="section-15">3. 分角色操作指南</h1>
+<blockquote><p>菜单入口以左侧导航为准；括号内为真实 URL 路径，便于快速定位。同一账号可拥有多个角色，权限取并集；超级管理员（<code>superadmin</code>）直接放行全部权限。</p></blockquote>
+<h2 id="section-16">3.1 管理员</h2>
+<p><strong>账号：admin（首次登录后立即改密）</strong></p>
+<ol><li><strong>建账号</strong>：【组织人事 → 人员管理】(<code>/hr/employees</code>) →【新增】(<code>/hr/employees/new</code>)。填写登录名、工号、姓名、部门、岗位、入职日期、初始密码，勾选角色后保存。登录名与工号不能与未删除员工重复。支持停用（离职）与软删除。</li><li><strong>建角色/配权限</strong>：【系统管理 → 角色权限】(<code>/rbac/roles</code>) →【新增】或【编辑】，填写角色编码/名称，勾选权限点矩阵保存。内置角色不可删除，但权限可调。【权限点总览】(<code>/rbac/permissions</code>) 可查看全部权限点。</li><li><strong>班次设置</strong>：【系统管理 → 班次设置】(<code>/system/attendance-config</code>) 修改上班时间、下班时间及迟到/早退宽限分钟（0–240）。保存后新打卡按新阈值判定，帮助中心「怎么打卡？迟到早退怎么判定？」的答案自动显示当前口径，历史打卡记录不受影响。</li><li><strong>部门树维护</strong>：【组织人事 → 部门管理】(<code>/hr/departments</code>)。可新增根部门、子部门，编辑名称/排序/负责人，停用或删除；已被引用的部门受引用守卫保护。</li><li><strong>系统日志</strong>：【系统管理 → 操作日志】(<code>/system/logs</code>)。按模块、操作人、日期、动作筛选，查看登录/创建/更新/审批/导入/导出/删除/恢复等记录；日志只读。</li><li><strong>回收站</strong>：【系统管理 → 回收站】(<code>/system/recycle</code>)。按类型筛选，恢复或彻底删除软删记录；彻底删除前请二次确认。</li><li><strong>数据导入</strong>：三个页面提供导入（需同时具备对应模块管理权限与 <code>system.import</code> 权限）：</li><li>人员管理：<code>/import/hr/employees</code>，唯一键“工号”，已存在更新、不存在新建，新建账号初始密码取 <code>IMPORT_DEFAULT_PASSWORD</code>（默认 <code>123456</code>）；</li><li>月度考勤：<code>/import/attendance/monthly</code>，唯一键“部门+姓名+日期”，按文件值落库，不重算迟到/早退；</li><li>库存查询：<code>/import/warehouse/inventory</code>，唯一键“仓库+物料编码”，为库存快照覆盖，不生成出入库单据。</li></ol>
+<p>支持 <code>.csv</code>（UTF-8 / UTF-8 BOM / GBK）、<code>.xlsx</code>、<code>.xls</code>；导入页提供【下载空白模板（CSV）】，文件仅含列名、不含现有业务数据，不要拿列表页的“导出 CSV”当模板。导入先全量校验再单事务写库，任一行失败则整份不落库，页面一次性列出所有错误行。主管仍受部门数据权限限制。</p>
+<h2 id="section-17">3.2 主管（角色 leader，示例账号 leader1）</h2>
+<ol><li><strong>请假审批</strong>：【考勤管理 → 待我审批】(<code>/attendance/leave/approvals</code>) 查看本部门待审批申请，点【审批】(<code>/attendance/leave/&lt;id&gt;/approve</code>) 选择“批准/驳回”并填写审批意见。一级审批即终态。</li><li><strong>本部门数据查看</strong>：考勤记录、月度统计、请假列表按<strong>部门数据权限</strong>过滤，只能看到本部门（含子部门）员工的数据；【月度统计】(<code>/attendance/monthly</code>) 有“部门考勤汇总”视角。</li><li><strong>工单调度</strong>：具备 <code>production.view</code> / <code>production.manage</code>，可查看/创建工单、维护产品/工序/工艺路线/不良原因/客户档案，分派负责人。</li><li><strong>打卡与请假</strong>：主管同样有考勤打卡与请假申请权限，操作同普通员工。</li><li><strong>经营闭环查看</strong>：预置权限包含销售/采购/成本/薪资/质检的查看与维护权限，以及盘点调拨操作权限，可按需要代管。</li></ol>
+<h2 id="section-18">3.3 仓管员（角色 keeper，示例账号 keeper1）</h2>
+<ol><li><strong>基础档案</strong>：</li><li>供应商档案：<code>/warehouse/suppliers</code>（新增/编辑/停用/删除）；</li><li>单位档案：<code>/warehouse/units</code>，以及物料换算 <code>/warehouse/unit-conversions</code>（口径：1 换算单位 = 系数 × 物料基本单位；换算单位不能与基本单位相同）；</li><li>仓库档案：<code>/warehouse/warehouses</code>；</li><li>物料分类：<code>/material/categories</code>（树形，可建子分类）；物料档案：<code>/material/list</code>（含存放位置/仓位货位）。</li><li><strong>出入库单</strong>：【物料仓库 → 出入库单据】(<code>/warehouse/docs</code>) →【新增】(<code>/warehouse/docs/new</code>)：选择类型（入库/出库）、仓库、物料、数量、经手人，可选关联工单（领料）或供应商（入库）；选换算单位时系统按系数折算基本单位记账。确认后库存变化并生成流水。删除单据自动冲销库存。</li><li><strong>库存查询</strong>：<code>/warehouse/inventory</code> 查看各仓各物料数量与预警阈值，可修改阈值，支持导出 CSV 与导入。数量低于等于阈值时页面标红并推送站内预警。</li><li><strong>库存流水</strong>：<code>/warehouse/ledger</code> 按单据号/类型/物料查询不可变的库存变动记录（含变动前后余额）。</li><li><strong>预警</strong>：顶栏通知中心接收库存预警站内消息；可在 <code>/warehouse/notifications/&lt;id&gt;/read</code> 标记已读。低位只推一次，回升后可再次推送。</li><li><strong>盘点与调拨</strong>：</li><li>盘点单 <code>/stockops/takings</code>：新建时选仓库与盘点日期，录入实盘数量（账面数由系统从库存读取），【确认】按“实盘−账面”调整库存并写流水；</li><li>调拨单 <code>/stockops/transfers</code>：选调出/调入仓、物料、数量，【确认】同事务扣减调出仓、增加调入仓并各写一条流水。</li><li>两种单据均“先建单、后确认”；已确认单据删除会反向冲销，回收站恢复重新入账。</li><li><strong>领料</strong>：可代生产人员执行工单领料（<code>production.issue</code> 权限）。</li></ol>
+<h2 id="section-19">3.4 生产人员（角色 producer，示例账号 producer1）</h2>
+<ol><li><strong>产品与工艺档案</strong>：</li><li>产品档案 <code>/production/products</code>（编号/名称/规格/单位，维护 BOM 用料明细）；</li><li>工序档案 <code>/production/processes</code>（编码/名称/参考工时，工单只能下拉引用）；</li><li>工艺路线 <code>/production/process-routes</code>（把工序按顺序组合，建工单时可一键生成工序步骤）；</li><li>不良原因 <code>/production/defect-reasons</code>（质量记录不合格时下拉选择）；</li><li>客户档案 <code>/production/customers</code>。</li><li><strong>工单创建与流转</strong>：【生产管理 → 生产工单】(<code>/production/orders</code>) →【新建】(<code>/production/orders/new</code>)：选产品（自动带出产品名称/单位快照）、客户、数量、交期、负责人、优先级；可选用工艺路线批量生成工序。单号按 <code>WO+日期+序号</code> 自动生成。</li><li>状态流转在工单详情 <code>/production/orders/&lt;id&gt;</code> 操作：待开始 → 进行中 → 已完成 → 已验收（相邻流转，详情页有【状态流转】按钮）。</li><li>编辑 <code>/production/orders/&lt;id&gt;/edit</code>；删除为软删。</li><li><strong>工序执行</strong>：<strong>只有“进行中”工单</strong>才能执行工序流转和工时修正。工单详情添加工序行项、按【开始/完成】推进工序状态（待开始→进行中→已完成），完成后按起止时间自动计算工时，也可手工修正 (<code>/production/steps/&lt;id&gt;/labor</code>)。</li><li><strong>领料</strong>：工单详情【领料】(<code>/production/orders/&lt;id&gt;/issue</code>)，选仓库/物料/数量，系统显示可用余量并强校验库存不足；领料生成出库单并写流水。</li><li><strong>质量记录</strong>：工单详情【质量记录】(<code>/production/orders/&lt;id&gt;/quality</code>)，填写成品数量、良品数、不良数（良品+不良必须等于成品），存在不良品时<strong>必须选不良原因</strong>；系统自动计算良率/不良率并留痕。</li><li><strong>L1 计划日期</strong>：工单有 <code>plan_start_date</code>（计划开工日，交期倒推）与 <code>plan_end_date</code>（=交期）。详情页【重算计划】(<code>/production/orders/&lt;id&gt;/plan/recalculate</code>) 按日产能（默认 8 小时/工作日）倒排；人工改动过的工单会标记“人工覆盖”，自动重算不再改写其计划日期。</li><li><strong>生产看板</strong>：<code>/production/board</code> 顶部并排两张图——按交期的并列柱状图（四种状态各一根柱）与状态占比环形图（中心显示总工单数），下方为工单卡片。看板与列表共用同一查询口径。</li></ol>
+<h2 id="section-20">3.5 销售（角色 seller）</h2>
+<ol><li><strong>客户档案</strong>：销售员有 <code>production.view</code>，可在【生产管理 → 客户档案】(<code>/production/customers</code>) 查看；新增/编辑客户需要 <code>production.customer.manage</code>（主管/管理员/生产管理员具备），如需新增请让他们维护或申请权限。</li><li><strong>销售订单</strong>：【销售管理 → 销售订单】(<code>/sales/orders</code>) →【新建】(<code>/sales/orders/new</code>)：选客户档案会自动带出并置灰客户名称（清空后可手工填写，提交时以档案名称为准）；添加产品明细，选单位（默认带出产品档案单位）、填数量与单价，金额由服务端按“数量×单价”计算。<strong>同一产品可有多行</strong>（不同单位/单价），按行索引独立保存。订单状态随发货自动回写为待发货/部分发货/已发货。</li><li><strong>发货单</strong>：【销售管理 → 发货单】(<code>/sales/deliveries</code>) →【新建】(<code>/sales/deliveries/new</code>)：选择销售订单后自动带出未发完的产品明细（显示订单数/已发数/未发数），可勾选多行、一单多产品同时发货，也可不选订单手工追加行。出库物料默认取产品 BOM 首个物料、出库数量按“BOM 单件用量 × 本次发货数”预填，可修改。单位一律从单位档案选择。</li><li>【确认发货】(<code>/sales/deliveries/&lt;id&gt;/confirm</code>) 逐行扣减库存并写流水；库存不足整体回滚。</li><li>产品口径数量与物料口径数量分离：本次发货（产品）数回写订单已发数，出库数量按物料扣库存。</li><li>删除已确认发货单自动冲销库存，回收站恢复会重新出库并回写订单发货数/状态。</li></ol>
+<h2 id="section-21">3.6 采购（角色 buyer）</h2>
+<ol><li><strong>供应商档案</strong>：【物料仓库 → 供应商档案】(<code>/warehouse/suppliers</code>) 新增/编辑/停用。</li><li><strong>采购订单</strong>：【采购管理 → 采购订单】(<code>/purchase/orders</code>) →【新建】(<code>/purchase/orders/new</code>)：选供应商（名称自动带出快照）、填物料明细（物料/单位/数量/单价，金额服务端计算）。同一物料可有多行（不同单位/单价），按行索引独立保存。订购数量按物料基本单位记账与累计收货。</li><li><strong>收货单</strong>：【采购管理 → 收货单】(<code>/purchase/receipts</code>) →【新建】(<code>/purchase/receipts/new</code>)：关联采购订单带出未收明细，选择收货仓库，确认后逐行入库并写流水、入库单自动带供应商。</li><li>【确认收货】(<code>/purchase/receipts/&lt;id&gt;/confirm</code>) 后订单状态自动回写；删除已确认收货单冲销入库，回收站恢复重新入库并回写累计收货数/状态。</li></ol>
+<h2 id="section-22">3.7 财务/成本（角色 accountant）</h2>
+<ol><li><strong>成本参数</strong>：【成本核算 → 成本参数】(<code>/cost/config</code>) 设置人工费率（元/小时），可填备注。参数为全局单行配置。</li><li><strong>成本重算</strong>：【成本核算 → 成本重算】(<code>/cost/calculate</code>) 按工单或产品核算。口径：物料成本 = BOM 单件用量 × 该物料最近采购价 × 数量；人工成本 = 工序工时（优先工单实际工时）× 人工费率；总成本 = 物料 + 人工；单位成本 = 总成本 / 数量。缺采购价时按 0 计并提示。核算结果作为<strong>成本快照</strong>保存，参数/采购价后续变化不影响历史记录。</li><li><strong>成本记录</strong>：<code>/cost/records</code> 查看历史核算结果（含物料成本/人工成本/总成本/单位成本、是否缺价提示）。</li><li><strong>薪资档案</strong>：【薪资管理 → 薪资档案】(<code>/payroll/profiles</code>) 为员工设置月薪与小时费率（一人一条）。</li><li><strong>月度薪资</strong>：【薪资管理 → 月度薪资】(<code>/payroll/records</code>) →【新建】(<code>/payroll/records/new</code>)：选员工与月份 <code>YYYY-MM</code>，系统复用当月打卡（出勤天数）与已批准请假（请假天数），按应出勤工作日折算缺勤扣款；手工填加班小时、补贴、扣款，系统按“加班小时 × 小时费率 × 1.5”算加班费，得应发/实发。</li><li><strong>实发为人工确认口径，未含个税/社保</strong>，页面有明确提示，请核对后再确认。</li></ol>
+<h2 id="section-23">3.8 质检（角色 quality）</h2>
+<ol><li><strong>质检单</strong>：【质量管理 → 质检单】(<code>/quality/inspections</code>) →【新建】(<code>/quality/inspections/new</code>)：选择类型（IQC 来料 / IPQC 制程 / OQC 出货）、来源（采购来料/生产工单/成品入库/其他），关联采购来料、工单、产品与供应商（名称存快照，不随主数据改名变化）。</li><li><strong>检验项目</strong>：逐条录入项目名称、检验标准、实测值、判定（pass/fail）与备注。最终判定由明细自动汇总：任一不合格→不合格；全部合格→合格。<strong>存在不合格项目时必须选择不良原因</strong>。</li><li>编辑时检验项目整组替换；支持软删除与回收站恢复。不良原因主数据由生产/管理员维护（<code>/production/defect-reasons</code>），质检角色只下拉引用。</li></ol>
+<h2 id="section-24">3.9 普通员工（角色 staff，示例账号 staff1）</h2>
+<ol><li><strong>打卡</strong>：【考勤管理 → 考勤打卡】(<code>/attendance/clock</code>) 点击签到/签退大按钮。每天一条记录，重复点击会提示“今日已签到/签退”；迟到/早退按【系统管理 → 班次设置】中的当前口径判定（默认 09:00–18:00、宽限 15 分钟，即 09:15 后签到、17:45 前签退），周六日非工作日。最近 10 天记录显示在页面下方。</li><li><strong>请假与加班</strong>：【请假申请】(<code>/attendance/leave/new</code>) 选类型（事假/病假/年假/调休/其他）、起止时间、天数与事由提交；【加班申请单】(<code>/attendance/overtime/new</code>) 填加班日期、类型、起止时间与事由，跨天夜班按次日归集时长。两种单据都在【考勤管理 → 我的单据】里查看：页签顺序为“我的请假 → 我的加班 → 待我审批”，顶部【+请假申请】【+加班申请】分别进入申请页。</li><li><strong>考勤查询</strong>：<code>/attendance/records</code>、<code>/attendance/monthly</code> 查看本人（或本部门）记录。</li><li><strong>文件</strong>：【文件管理 → 文件资料】(<code>/files/</code>) 按分类树浏览、搜索、预览与下载。文件可见范围分全员可见/指定角色/指定部门，上传人与超管始终可见。</li><li><strong>站内聊天</strong>：点顶部铃铛图标进入 <code>/chat/</code> 与同事一对一沟通（侧栏不再重复放置入口）；最近会话、同事列表、消息气泡均显示头像；未读数按精确位点计算，打开会话自动标记已读。可移除会话（仅隐藏本端入口）或撤回本人消息。</li></ol>
+<p>---</p>
+<h1 id="section-25">4. 典型业务流程串讲</h1>
+<p>以下以“接单 → 发货 → 生产 → 入库 → 算成本”为主线，说明各岗位如何在系统中接力操作。</p>
+<h2 id="section-26">4.1 接单（销售）</h2>
+<p>销售在【销售订单】新建订单：选客户档案带出客户名称，添加产品明细（产品、单位、数量、单价），系统计算金额，状态为“待发货”。订单明细中的产品名称/单位均为快照，后续产品改名或改单位不影响历史订单。</p>
+<h2 id="section-27">4.2 发货（销售 + 仓管）</h2>
+<p>销售在【发货单】新建并选择该订单，系统带出未发完的产品明细，勾选要发的产品行；出库物料默认取产品 BOM 首个物料、数量按 BOM 单件用量 × 发货数预填，可修正；选发货仓库与单位后【确认发货】。系统逐行扣库存、写库存流水，并把“产品口径发货数”回写订单明细——订单状态自动变为“部分发货”或“已发货”。</p>
+<h2 id="section-28">4.3 生产（生产人员）</h2>
+<p>生产管理员建工单时可关联客户与产品，选用工艺路线一键生成工序步骤，设置交期与优先级；系统按日产能倒排计划开工日（人工改动后不再自动覆盖）。工单进入“进行中”后：</p>
+<ol><li>按顺序执行工序（开始→完成），完成后工时自动计算可修正；</li><li>需要用料时执行【领料】，系统显示库存余量并强校验，生成出库单、扣减库存；</li><li>记录成品数量、良品/不良数量与不良原因，系统计算良率/不良率；</li><li>全部工序完成后流转到“已完成”，验收后“已验收”。</li></ol>
+<h2 id="section-29">4.4 入库（采购 + 仓管）</h2>
+<p>采购根据物料需求建采购订单（供应商 + 物料明细），到货后建收货单关联订单、选仓库，【确认收货】逐行入库并写流水，订单状态回写为“部分收货/已收货”。日常零散来料也可由仓管在【出入库单据】直接建入库单。库存低于阈值时系统向相关人员推送站内预警。</p>
+<h2 id="section-30">4.5 算成本与发薪（财务）</h2>
+<p>财务在【成本参数】设置人工费率，在【成本重算】按工单或产品核算：物料成本取 BOM 用量 × 最近采购价，人工成本取工序实际工时 × 费率，生成成本快照供查询。月末在【月度薪资】按月选员工，系统带入出勤天数与已批准请假天数，录入加班/补贴/扣款后得出应发与实发（人工确认口径）。</p>
+<h2 id="section-31">4.6 全程留痕</h2>
+<p>上述每一步操作（创建、状态流转、审批、领料、导入导出、删除/恢复）都会写入【操作日志】，管理员可按模块、操作人、时间追溯。被删除的数据进入回收站，可恢复；彻底删除需二次确认。</p>
+<p>---</p>
+<h1 id="section-32">5. 常见问题</h1>
+<h2 id="section-33">5.1 找不到某个功能 / 菜单</h2>
+<ul><li>菜单按权限自动过滤，<strong>没有对应权限点的菜单不会出现</strong>。例如普通员工看不到“生产工单”“角色权限”；用 <code>staff1</code> 直接访问 <code>/rbac/roles</code> 会返回 403。</li><li>处理：联系管理员在【人员管理】中给账号勾选相应角色，或在【角色权限】中为角色勾选权限点；超级管理员拥有全部权限。</li></ul>
+<h2 id="section-34">5.2 数据看不到 / 列表为空</h2>
+<ul><li>部门主管等角色受<strong>部门数据权限</strong>限制，只能看到本部门（含子部门）的员工、考勤、请假与工单数据；切换主管账号或由管理员检查工单的“归属部门/负责人”是否填对。</li><li>单据/主数据被软删后页面默认不可见，到【系统管理 → 回收站】按类型查找并恢复。</li><li>文件受可见范围限制（全员/指定角色/指定部门）；上传人与超管始终可见。</li><li>下拉框里没有某档案：该档案可能被停用（<code>is_active=False</code>）或软删，请管理员启用或恢复。</li></ul>
+<h2 id="section-35">5.3 保存失败 / 提示校验错误</h2>
+<ul><li><strong>必填项与格式</strong>：编码/名称重复（同编码只允许一个未删除记录）、数量非正数、日期区间不合理、良品+不良≠成品、存在不良品未选原因等，页面会给出具体提示，按提示修正即可。</li><li><strong>库存不足</strong>：出库、发货、领料、调拨、盘点确认、回收站恢复出库单时都会校验库存，提示当前可用余量；需先入库或调整数量。</li><li><strong>引用守卫</strong>：仍被业务单据引用的主数据（如被工单引用的工序、有库存的物料）不能删除，页面会列出引用位置，先处理引用再删除。</li><li><strong>导入失败</strong>：导入先全量校验再单事务写库，任一行失败整份不落库；页面一次性列出所有错误行，按错误行修正后重新导入。支持 UTF-8/UTF-8 BOM/GBK 的 CSV 及 xlsx/xls。</li></ul>
+<h2 id="section-36">5.4 页面显示旧数据 / 旧界面</h2>
+<ul><li>业务页面已设置不缓存，通常刷新即可；若样式仍是旧的，按 <code>Ctrl+F5</code>（Mac <code>Cmd+Shift+R</code>）强制刷新。</li><li>模板或权限变更没有生效：先按上面的方式强制刷新；若仍不生效，正式环境由 Waitress 提供服务，通常不会热加载模板/权限上下文，需要管理员<strong>重启服务</strong>后才生效。</li><li>列表数据没更新：检查查询条件（日期默认可能是今天）、分页是否停在后面页、是否受数据权限过滤；清空条件重新查询。</li></ul>
+<h2 id="section-37">5.5 单据确认后想修改</h2>
+<ul><li>销售发货单/采购收货单/盘点单/调拨单遵循“先建单、后确认”：<strong>确认前可编辑，确认后不可再编辑</strong>。若需纠错，由管理员删除该单据（自动冲销库存/回写订单），再从回收站恢复或重新建单。</li><li>生产工单状态只能相邻流转，已完成/已验收为终态，不可回退。若“进行中”工单需要调整工序清单，可由具备 <code>production.manage</code> 的管理员/主管在详情页点【撤销开工】（<code>/production/orders/&lt;id&gt;/reopen</code>，仅“进行中→待开始”，工序状态、实耗工时、质量与领料记录全部保留），调整后再流转到“进行中”。</li></ul>
+<h2 id="section-38">5.6 聊天未读数不准确 / 会话丢失</h2>
+<ul><li>未读按服务端持久化的已读位点计算（消息 id &gt; 位点），打开会话后自动标记已读；多设备/多标签共用位点。</li><li>“移除会话”只是隐藏本端入口，消息仍保留；对方发新消息后会话会重新出现在列表。消息撤回仅发送人本人可操作。</li></ul>
+<p class="note">— 文档结束 —</p>
+</section>
+</body></html>

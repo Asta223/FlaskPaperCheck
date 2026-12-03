@@ -32,6 +32,11 @@
                 {% for err in form.department_id.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
             </div>
             <div class="col-md-3">
+                {{ form.shift_id.label(class="form-label") }}
+                {{ form.shift_id(class="form-select") }}
+                {% for err in form.shift_id.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-3">
                 {{ form.hire_date.label(class="form-label") }}
                 {{ form.hire_date(class="form-control", type="date") }}
                 {% for err in form.hire_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}

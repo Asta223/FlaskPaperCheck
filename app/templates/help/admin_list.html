@@ -18,7 +18,22 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0"><i class="bi bi-question-circle"></i> FAQ维护</h4>
-    <a class="btn btn-primary" href="{{ url_for('help.admin_list', new='faq') }}"><i class="bi bi-plus-lg"></i> 新增FAQ</a>
+    <div class="d-flex gap-2">
+        <form method="POST" action="{{ url_for('help.admin_import') }}">
+            {{ form.csrf_token }}
+            <button class="btn btn-outline-primary" type="submit"
+                    onclick="return confirm('导入覆盖全系统操作手册的问答，已存在的问题（含您修改过的答案）不会被覆盖，是否继续？');">
+                <i class="bi bi-download"></i> 一键导入操作手册</button>
+        </form>
+        <a class="btn btn-primary" href="{{ url_for('help.admin_list', new='faq') }}"><i class="bi bi-plus-lg"></i> 新增FAQ</a>
+    </div>
+</div>
+
+<div class="alert alert-light border small mb-3">
+    <i class="bi bi-info-circle"></i>
+    知识库为空或缺少某个模块的操作说明时，点右上角【一键导入操作手册】批量导入覆盖全系统 SOP 的问答；
+    日常增删用【新增FAQ】和列表里的编辑、删除。导入按问题去重，不会覆盖您已修改过的答案，可重复点击。
+    停用后的条目不对员工展示。
 </div>
 
 <div class="card shadow-sm help-admin-page">
@@ -28,7 +43,7 @@
                 <select class="form-select" name="category" aria-label="分类">
                     <option value="">全部分类</option>
                     {% for cat in category_options %}
-                        <option value="{{ cat }}" {% if category_value == cat %}selected{% endif %}>{{ cat }}</option>
+                        <option value="{{ cat }}" {% if category_value == cat %}selected{% endif %}>{{ cat|ct }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -121,7 +136,7 @@
                             {{ form.category.label(class="form-label") }}
                             {{ form.category(class="form-control", list="faqCategories", placeholder="如 考勤") }}
                             <datalist id="faqCategories">
-                                {% for cat in category_options %}<option value="{{ cat }}"></option>{% endfor %}
+                                {% for cat in category_options %}<option value="{{ cat }}">{{ cat|ct }}</option>{% endfor %}
                             </datalist>
                             {% for err in form.category.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                         </div>

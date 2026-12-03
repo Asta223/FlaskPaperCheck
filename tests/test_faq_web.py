@@ -11,6 +11,7 @@ from app.models.help import FaqItem
 from app.models.rbac import Role
 from app.models.user import User
 from app.services import faq_search_service
+from app.services.faq_handbook import HANDBOOK_ITEMS
 from scripts.seed_faq import seed_faq_items
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -111,7 +112,7 @@ def test_help_page_falls_back_when_no_hit(client):
 
 
 def test_help_page_category_filter(client):
-    """分类参数只保留对应分类的条目与热门入口。"""
+    """分类参数只保留对应分类的条目与热门入口，下拉框回显当前分类。"""
     clock = _add_faq(CLOCK_QUESTION, CLOCK_ANSWER, category='考勤', keywords='打卡')
     stock = _add_faq('怎么做出入库单？', '选择出入库类型、仓库、物料和数量后确认。',
                      category='仓库库存', keywords='出入库')
@@ -119,7 +120,34 @@ def test_help_page_category_filter(client):
     html = client.get('/help/?category=考勤').get_data(as_text=True)
     assert clock.question in html
     assert stock.question not in html
-    assert 'help-cat-badge active' in html
+    assert 'id="helpCategoryToggle"' in html
+    assert 'factory-help-cat-menu' in html
+    assert 'dropdown-item active' in html
+    assert '>考勤 · 1' in html
+    assert '<select' not in html
+
+
+def test_help_page_category_dropdown_options(client):
+    """分类浏览改为下拉框：全部选项在列，切换即按分类过滤热门问题。"""
+    _add_faq(CLOCK_QUESTION, CLOCK_ANSWER, category='考勤', sort_weight=100)
+    _add_faq('怎么做出入库单？', '选择出入库类型、仓库、物料和数量后确认。',
+             category='仓库库存', sort_weight=90)
+    login(client, 'staff1', '123456')
+    html = client.get('/help/').get_data(as_text=True)
+    assert 'id="helpCategoryToggle"' in html
+    assert 'factory-help-cat-menu' in html
+    assert 'data-bs-popper="static"' in html
+    assert '全部分类' in html
+    assert 'category=%E8%80%83%E5%8B%A4' in html or 'category=考勤' in html
+    assert 'help-cat-badge' not in html
+    assert '<select' not in html
+    # 下拉固定向下展开并限高滚动，不超出浏览器视口
+    assert 'max-height: min(320px, calc(100vh - 180px)); overflow-y: auto' in html
+    assert 'top: 100% !important; bottom: auto !important' in html
+    all_hot = client.get('/help/').get_data(as_text=True)
+    assert CLOCK_QUESTION in all_hot and '怎么做出入库单？' in all_hot
+    only_clock = client.get('/help/?category=考勤').get_data(as_text=True)
+    assert CLOCK_QUESTION in only_clock and '怎么做出入库单？' not in only_clock
 
 
 def test_api_ask_returns_top_answer_contract(client):
@@ -216,13 +244,14 @@ def test_bulk_delete_reports_success_and_failure(client):
 
 def test_seed_faq_items_is_idempotent(app_ctx):
     """种子执行两次数量不变，第二次全部跳过且不产生重复问题。"""
+    total = len(HANDBOOK_ITEMS)
     created, skipped = seed_faq_items()
-    assert (created, skipped) == (28, 0)
+    assert (created, skipped) == (total, 0)
     created, skipped = seed_faq_items()
-    assert (created, skipped) == (0, 28)
+    assert (created, skipped) == (0, total)
     rows = FaqItem.query.all()
-    assert len(rows) == 28
-    assert len({row.question for row in rows}) == 28
+    assert len(rows) == total
+    assert len({row.question for row in rows}) == total
 
 
 def test_seed_faq_items_keeps_edited_answer(app_ctx):
@@ -237,7 +266,7 @@ def test_seed_faq_items_keeps_edited_answer(app_ctx):
     again = FaqItem.query.filter_by(question=CLOCK_QUESTION).one()
     assert again.answer == '管理员维护后的解答\n第二行说明'
     assert again.category == '自定义分类'
-    assert FaqItem.query.count() == 28
+    assert FaqItem.query.count() == len(HANDBOOK_ITEMS)
 
 
 def test_float_entry_only_for_authenticated_users(client):
@@ -266,3 +295,55 @@ def test_faq_files_have_no_legacy_action_labels():
         if legacy.search(text):
             offenders.append(str(path.relative_to(PROJECT_ROOT)))
     assert not offenders, '存在旧操作文案：%s' % offenders
+
+
+def test_handbook_covers_all_modules():
+    """手册覆盖全系统主要分组，条目无重复问题、无空答案。"""
+    categories = {item['category'] for item in HANDBOOK_ITEMS}
+    for name in ('登录与账号', '组织人事', '角色与权限', '考勤', '生产工单',
+                 '工艺路线', '仓库库存', '销售采购', '成本核算', '薪资管理',
+                 '质量管理', '文件管理', '站内聊天', '系统管理', '帮助中心'):
+        assert name in categories, '手册缺少分类：%s' % name
+    assert len(HANDBOOK_ITEMS) >= 60
+    questions = [item['question'] for item in HANDBOOK_ITEMS]
+    assert len(questions) == len(set(questions))
+    assert all(item['answer'].strip() for item in HANDBOOK_ITEMS)
+
+
+def test_handbook_searchable_after_import(client, app_ctx):
+    """导入后，用户用模块关键词即可在帮助中心命中手册答案。"""
+    seed_faq_items()
+    login(client, 'admin', 'admin123')
+    resp = client.get('/help/', query_string={'q': '怎么请假'})
+    html = resp.get_data(as_text=True)
+    assert '怎么请假' in html
+    assert resp.status_code == 200
+
+
+def test_admin_import_route_is_idempotent(client, app_ctx):
+    """后台一键导入：首次新增、再次全跳过，且未覆盖已修改答案。"""
+    login(client, 'admin', 'admin123')
+    csrf = get_csrf(client, '/help/admin/faqs')
+    resp = client.post('/help/admin/faqs/import', data={'csrf_token': csrf})
+    assert resp.status_code == 302
+    assert FaqItem.query.count() == len(HANDBOOK_ITEMS)
+
+    target = FaqItem.query.filter_by(question=CLOCK_QUESTION).one()
+    target.answer = '管理员改过的答案'
+    db.session.commit()
+
+    csrf = get_csrf(client, '/help/admin/faqs')
+    client.post('/help/admin/faqs/import', data={'csrf_token': csrf})
+    db.session.expire_all()
+    assert FaqItem.query.count() == len(HANDBOOK_ITEMS)
+    assert FaqItem.query.filter_by(question=CLOCK_QUESTION).one().answer == '管理员改过的答案'
+
+
+def test_admin_import_requires_manage_permission(client, app_ctx):
+    """无 FAQ 管理权限的账号访问导入接口被拒绝。"""
+    seed_faq_items()
+    login(client, 'staff1', '123456')
+    csrf = get_csrf(client, '/auth/profile')
+    resp = client.post('/help/admin/faqs/import', data={'csrf_token': csrf})
+    assert resp.status_code in (302, 403)
+    assert FaqItem.query.count() == len(HANDBOOK_ITEMS)

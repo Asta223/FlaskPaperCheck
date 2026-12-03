@@ -1,6 +1,7 @@
 """薪资路由：薪资档案 CRUD、月度薪资单生成/查看/软删。"""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.forms.payroll import (
@@ -11,7 +12,7 @@ from app.models.user import User
 from app.services.log_service import log_operation
 from app.services.bulk_delete_service import register_bulk_delete
 from app.services.payroll_service import (
-    PayrollServiceError, calculate_salary, upsert_record,
+    PayrollServiceError, approved_overtime_hours, calculate_salary, upsert_record,
 )
 from app.services.soft_delete_service import mark_deleted
 from app.utils.pagination import paginate_latest
@@ -111,6 +112,34 @@ def record_list():
                            periods=periods)
 
 
+def _build_salary_preview(form):
+    """按提交参数重算预览（不写库）：返回 (preview, 错误文案, 自动带入提示)。"""
+    user = db.session.get(User, form.user_id.data)
+    profile = SalaryProfile.query.filter_by(user_id=form.user_id.data).first()
+    period = (form.period.data or '').strip()
+    if user is None or profile is None:
+        return None, '请选择员工并确认其薪资档案已建立', None
+    try:
+        manual_ot = form.overtime_hours.data or 0
+        approved_ot = approved_overtime_hours(user.id, period)
+        note = None
+        if manual_ot == 0 and approved_ot > 0:
+            overtime_hours = approved_ot
+            note = '已自动带入 %s 月已批准加班 %s 小时（手工填写可覆盖）' % (period, approved_ot)
+        else:
+            overtime_hours = manual_ot
+        preview = calculate_salary(
+            user.id, period, profile,
+            overtime_hours=overtime_hours,
+            allowance=form.allowance.data or 0,
+            deduction=form.deduction.data or 0,
+        )
+        preview['employee_name'] = '%s %s' % (user.employee_no, user.name)
+        return preview, None, note
+    except PayrollServiceError as exc:
+        return None, str(exc), None
+
+
 @bp.route('/records/new', methods=['GET', 'POST'])
 @login_required
 @permission_required('payroll.manage')
@@ -119,38 +148,36 @@ def record_new():
     fill_employee_choices(form)
     preview = None
     if request.method == 'POST':
-        if not form.validate_on_submit():
-            flash('薪资单表单校验失败', 'danger')
-        else:
-            user = db.session.get(User, form.user_id.data)
-            profile = SalaryProfile.query.filter_by(user_id=form.user_id.data).first()
-            period = (form.period.data or '').strip()
-            if user is None or profile is None:
-                flash('请选择员工并确认其薪资档案已建立', 'danger')
+        valid = form.validate_on_submit()
+        if not valid:
+            flash('薪资单表单校验失败，请检查输入后重试', 'danger')
+        # 与成本重算一致：任何 POST 都按提交参数重算预览，失败也保留结果供用户修正。
+        preview, error, note = _build_salary_preview(form)
+        if error:
+            flash(error, 'danger')
+        elif note:
+            flash(note, 'info')
+        if valid and preview is not None and 'save' in request.form:
+            existing = (SalaryRecord.query.execution_options(include_deleted=True)
+                        .filter_by(user_id=form.user_id.data,
+                                   period=preview['period']).first())
+            action = ('restore' if existing is not None and existing.is_deleted
+                      else 'create' if existing is None else 'update')
+            upsert_record(preview, current_user.id, (form.remark.data or '').strip())
+            log_operation(module='payroll', action=action,
+                          target_type='salary_record', target_id=0,
+                          summary='%s %s 薪资单：实发 ¥%s' % (
+                              preview['employee_name'], preview['period'], preview['net_pay']),
+                          operator_id=current_user.id)
+            try:
+                db.session.commit()
+            except IntegrityError:
+                db.session.rollback()
+                flash('保存失败：该员工该月份薪资单已存在，请返回列表刷新后重试', 'danger')
             else:
-                try:
-                    preview = calculate_salary(
-                        user.id, period, profile,
-                        overtime_hours=form.overtime_hours.data or 0,
-                        allowance=form.allowance.data or 0,
-                        deduction=form.deduction.data or 0,
-                    )
-                    preview['employee_name'] = '%s %s' % (user.employee_no, user.name)
-                except PayrollServiceError as exc:
-                    flash(str(exc), 'danger')
-                else:
-                    if 'save' in request.form:
-                        existing = SalaryRecord.query.filter_by(
-                            user_id=user.id, period=period).first()
-                        upsert_record(preview, current_user.id, (form.remark.data or '').strip())
-                        log_operation(module='payroll', action='create' if existing is None else 'update',
-                                      target_type='salary_record', target_id=0,
-                                      summary='%s %s 薪资单：实发 ¥%s' % (
-                                          user.name, period, preview['net_pay']),
-                                      operator_id=current_user.id)
-                        db.session.commit()
-                        flash('%s %s 薪资单已保存' % (user.name, period), 'success')
-                        return redirect(url_for('payroll.record_list', period=period))
+                flash('%s %s 薪资单已保存' % (
+                    preview['employee_name'], preview['period']), 'success')
+                return redirect(url_for('payroll.record_list', period=preview['period']))
     else:
         form.period.data = now().strftime('%Y-%m')
     return render_template('payroll/record_form.html', form=form, preview=preview)

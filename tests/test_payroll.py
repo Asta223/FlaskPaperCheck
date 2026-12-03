@@ -75,3 +75,85 @@ def test_invalid_period(app_ctx):
 def test_payroll_permission_denied_for_staff(client):
     login(client, 'staff1', '123456')
     assert client.get('/payroll/records').status_code == 403
+
+
+def test_save_salary_record_after_soft_delete(app_ctx, client):
+    """同月单据曾被软删：再次保存应复用并恢复，不能因唯一约束报 500。"""
+    with app_ctx.app_context():
+        u = User.query.filter_by(username='admin').first()
+        user_id = u.id
+        db.session.add(SalaryProfile(user_id=user_id, monthly_base=10, hourly_rate=1.5))
+        rec = SalaryRecord(user_id=user_id, period='2026-12', net_pay=1)
+        db.session.add(rec)
+        db.session.flush()
+        rec.is_deleted = True
+        db.session.commit()
+    login(client, 'admin', 'admin123')
+    token = get_csrf(client, '/payroll/records/new')
+    resp = client.post('/payroll/records/new', data={
+        'csrf_token': token, 'user_id': str(user_id), 'period': '2026-12',
+        'overtime_hours': '1', 'allowance': '10000', 'deduction': '0', 'save': '1',
+    }, follow_redirects=True)
+    text = resp.get_data(as_text=True)
+    assert resp.status_code == 200
+    assert '薪资单已保存' in text
+    assert '2026-12' in text
+    with app_ctx.app_context():
+        rows = SalaryRecord.query.execution_options(include_deleted=True).filter_by(
+            user_id=user_id, period='2026-12').all()
+        assert len(rows) == 1
+        assert rows[0].is_deleted is False
+        assert abs(float(rows[0].allowance) - 10000) < 0.01
+
+
+def test_save_validation_failure_keeps_preview(app_ctx, client):
+    """保存时字段校验失败也应保留预览，便于用户直接修正重试。"""
+    with app_ctx.app_context():
+        u = User.query.filter_by(username='admin').first()
+        user_id = u.id
+        db.session.add(SalaryProfile(user_id=user_id, monthly_base=10, hourly_rate=1.5))
+        db.session.commit()
+    login(client, 'admin', 'admin123')
+    token = get_csrf(client, '/payroll/records/new')
+    resp = client.post('/payroll/records/new', data={
+        'csrf_token': token, 'user_id': str(user_id), 'period': '2026-12',
+        'overtime_hours': '1', 'allowance': '-1', 'deduction': '0', 'save': '1',
+    }, follow_redirects=True)
+    text = resp.get_data(as_text=True)
+    assert resp.status_code == 200
+    assert '表单校验失败' in text
+    assert '确认保存薪资单' in text
+    assert '预览：EMP0001' in text
+
+
+def test_save_salary_record_two_step(app_ctx, client):
+    """生成预览 → 确认保存两步流程：保存后列表应出现该薪资单。"""
+    with app_ctx.app_context():
+        u = User.query.filter_by(username='admin').first()
+        user_id = u.id
+        db.session.add(SalaryProfile(user_id=user_id, monthly_base=10, hourly_rate=1.5))
+        db.session.commit()
+    login(client, 'admin', 'admin123')
+    token = get_csrf(client, '/payroll/records/new')
+    first = client.post('/payroll/records/new', data={
+        'csrf_token': token, 'user_id': str(user_id), 'period': '2026-12',
+        'overtime_hours': '1', 'allowance': '10000', 'deduction': '0', 'remark': '两步流程',
+    }, follow_redirects=True)
+    html = first.get_data(as_text=True)
+    assert '确认保存薪资单' in html, html[:500]
+    # 保存信号用隐藏字段承载，避免全局防重复提交禁用按钮后丢失 name/value
+    assert '<input type="hidden" name="save" value="1">' in html
+    assert '<button type="submit" class="btn btn-success">确认保存薪资单</button>' in html
+
+    token2 = get_csrf(client, '/payroll/records/new')
+    saved = client.post('/payroll/records/new', data={
+        'csrf_token': token2, 'save': '1', 'user_id': str(user_id), 'period': '2026-12',
+        'overtime_hours': '1', 'allowance': '10000', 'deduction': '0', 'remark': '两步流程',
+    }, follow_redirects=True)
+    text = saved.get_data(as_text=True)
+    assert '薪资单已保存' in text, text[-1500:]
+    assert '2026-12' in text, text[-1500:]
+    with app_ctx.app_context():
+        rec = SalaryRecord.query.filter_by(user_id=user_id, period='2026-12').first()
+        assert rec is not None
+        assert abs(float(rec.allowance) - 10000) < 0.01

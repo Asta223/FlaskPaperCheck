@@ -28,13 +28,13 @@
                 <tr class="{% if not r.is_active %}text-muted{% endif %}">
                     <td>{{ bulk_checkbox(r.id, r.name) }}</td>
                     <td>{{ r.code }}</td>
-                    <td class="fw-bold">{{ r.name }}</td>
-                    <td>{{ r.category or '-' }}</td>
+                    <td class="fw-bold">{{ r.name|ct }}</td>
+                    <td>{{ r.category|ct if r.category else '-' }}</td>
                     <td>
                         {% if r.is_active %}<span class="badge bg-success">启用</span>
                         {% else %}<span class="badge bg-secondary">停用</span>{% endif %}
                     </td>
-                    <td>{{ r.remark or '-' }}</td>
+                    <td>{{ r.remark|ct if r.remark else '-' }}</td>
                     <td class="text-end">
                         {% if can_manage %}
                             <a class="btn btn-sm btn-outline-primary"

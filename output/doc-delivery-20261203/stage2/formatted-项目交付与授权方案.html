@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>项目交付与授权方案</title><style>
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", monospace;
+  --fs-body: 12pt;
+  --fs-h1: 20pt;
+  --fs-h2: 16pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #212121;
+  --color-primary: #1F4E79;
+  --color-muted: #555555;
+  --color-border: #C9D3DD;
+  --color-code-bg: #F2F4F7;
+  --color-cover-bg: #FFFFFF;
+  --fw-bold: 700;
+  --indent-body: 2em;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16cm;
+  --cell-pad: 5px;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+    text-indent: var(--indent-body); margin: var(--spacing-paragraph) 0; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--ff-heading); color: var(--color-primary); font-weight: var(--fw-bold);
+    margin: var(--spacing-section) 0 var(--spacing-paragraph) 0; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-h3); }
+table { border-collapse: collapse; width: 100%; margin: var(--spacing-paragraph) 0; }
+th, td { border: 1px solid var(--color-border); padding: var(--cell-pad);
+         font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+         text-align: left; vertical-align: top; }
+th { font-weight: var(--fw-bold); }
+ul, ol { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.5; }
+pre { background: var(--color-code-bg); border: 1px solid var(--color-border);
+      padding: var(--cell-pad); font-family: var(--ff-mono); font-size: var(--fs-body);
+      white-space: pre-wrap; }
+code { font-family: var(--ff-mono); font-size: var(--fs-body); background: var(--color-code-bg); }
+blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body);
+             color: var(--color-muted); }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+               font-weight: var(--fw-bold); color: var(--color-primary); text-align: center;
+               text-indent: 0; margin-top: var(--spacing-section); }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+             color: var(--color-muted); text-align: center; text-indent: 0; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h2); color: var(--color-primary);
+             text-align: center; text-indent: 0; }
+.note { color: var(--color-muted); }
+</style></head><body>
+<section role="cover">
+<p class="cover-title">项目交付与授权方案</p>
+<p class="cover-sub">工厂管理系统 · 项目交付文档</p>
+<p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
+</section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 定期授权（软件 License）方案研究</a><ol><li><a href="#section-2">1.1 授权的两个维度</a></li></ol><ol><li><a href="#section-3">1.2 常见 License 模式对比</a></li></ol><ol><li><a href="#section-4">1.3 推荐方案</a></li></ol><ol><li><a href="#section-5">1.4 实施边界与当前状态</a></li></ol></li><li><a href="#section-6">2. 项目打包整体发布</a><ol><li><a href="#section-7">2.1 发布包口径</a></li></ol><ol><li><a href="#section-8">2.2 脚本与用法</a></li></ol><ol><li><a href="#section-9">2.3 实测验证</a></li></ol></li><li><a href="#section-10">3. 当前系统组织架构分析</a><ol><li><a href="#section-11">3.1 技术组织</a></li></ol><ol><li><a href="#section-12">3.2 业务组织（菜单顺序）</a></li></ol><ol><li><a href="#section-13">3.3 权限与角色组织</a></li></ol><ol><li><a href="#section-14">3.4 部门与数据组织</a></li></ol><ol><li><a href="#section-15">3.5 组织视角的交付边界</a></li></ol></li><li><a href="#section-16">4. 用户操作 SOP 与 FAQ 同步</a></li></ol></nav></section>
+<section role="body" data-page-restart="1">
+<blockquote><p>适用范围：中小工厂管理系统（Flask + Jinja2 + SQLAlchemy，内网单机/局域网部署）。 本文回答四件事：定期授权采用什么 license 模式、如何打包整体发布、当前系统组织架构如何、用户操作 SOP 如何同步到 FAQ 知识库。 文中所有数字均取自当前源码与实测结果；如后续版本变更，以源码与 <code>README.md</code> 为准同步修订。</p></blockquote>
+<p>---</p>
+<h1 id="section-1">1. 定期授权（软件 License）方案研究</h1>
+<h2 id="section-2">1.1 授权的两个维度</h2>
+<p>软件授权约束的是<strong>使用权</strong>，与<strong>数据归属</strong>是两个独立维度：</p>
+<ul><li><strong>授权模式</strong>回答：能用多久、装在几台机器、开放哪些模块、允许多人同时使用吗。</li><li><strong>数据归属</strong>回答：数据存在哪里、谁能导出和删除、合作终止后如何取回。</li></ul>
+<p>本系统为本地部署，所有业务数据保存在客户自有数据库与文件目录；无论采用哪种商务授权，数据都归客户控制，授权到期不应成为扣留业务数据的手段。这是方案设计的第一原则。</p>
+<h2 id="section-3">1.2 常见 License 模式对比</h2>
+<table><thead><tr><th>模式</th><th>计量口径</th><th>优点</th><th>主要代价</th><th>与本系统适配度</th></tr></thead><tbody><tr><td>永久授权 Perpetual</td><td>一次买断，版本永久可用；升级维护另计</td><td>客户预算简单，适合长期稳定环境</td><td>厂商无持续收入；需单独定义维护窗口</td><td>中：适合一次性交付，但不利于持续维护</td></tr><tr><td>订阅/定期授权 Subscription / Term</td><td>按年/按期付费，到期失效或降级</td><td>收入可持续，版本持续更新；是主流模式</td><td>需要可靠的到期判定、续期与时钟防回拨</td><td><strong>高：与“定期授权”诉求直接对应</strong></td></tr><tr><td>浮动/并发授权 Floating / Concurrent</td><td>N 个席位共享，同时在线数受控</td><td>人多但并发低时性价比高</td><td>需要许可服务器实时计数，断网处理复杂</td><td>低：本系统会话在应用层，无需独立许可服务</td></tr><tr><td>命名用户 Named User</td><td>绑定到账号，可多设备使用</td><td>便于人员流动时转移</td><td>需账号体系支撑（本系统已有）</td><td>中：可与 RBAC 账号体系结合，但工厂岗位相对固定</td></tr><tr><td>节点锁定 Node-Locked</td><td>绑定服务器硬件指纹/机器码</td><td>内网、离线场景简单可靠；防复制</td><td>换机、虚拟机迁移需重新签发</td><td><strong>高：适合固定服务器内网部署</strong></td></tr><tr><td>站点/企业授权 Site / Enterprise</td><td>一个合同覆盖整个厂区/组织</td><td>管理简单</td><td>前期投入大，边界需写清</td><td>中：多厂区客户可选</td></tr><tr><td>试用授权 Trial</td><td>限时全功能</td><td>利于转化</td><td>需防重复试用、防时钟回拨</td><td>中：实施前试用可用</td></tr><tr><td>按量计费 Metered</td><td>按调用量/用户数/存储计费</td><td>与实际使用匹配</td><td>需采集用量并回传</td><td>低：内网环境不宜外传用量</td></tr></tbody></table>
+<p>按载体又可分为<strong>在线激活</strong>（启动时连授权服务器）、<strong>离线激活</strong>（导入许可文件，可完全离线）、<strong>硬件加密锁</strong>（USB Dongle）和<strong>云授权</strong>（实时联网）。内网无外网的生产环境应优先选离线许可文件，避免授权服务器不可达导致停线。</p>
+<h2 id="section-4">1.3 推荐方案</h2>
+<p><strong>年度定期授权 + 服务器节点锁定 + 离线许可文件 + 续期码</strong>：</p>
+<ol><li><strong>期限</strong>：按合同签发 12 个月（或约定周期）的定期授权，许可文件中明确 <code>issue_date</code> / <code>expire_date</code> 与授权模块清单。</li><li><strong>绑定</strong>：采集部署服务器稳定的硬件指纹（主板/CPU/网卡 MAC 组合，允许有限漂移），一机一码；换机或虚拟机迁移时由实施方回收旧码并重签。</li><li><strong>离线</strong>：客户在内网机器上生成机器码文件，交实施方签发许可文件；系统启动时校验签名与有效期，<strong>不依赖外网</strong>。</li><li><strong>续期</strong>：续期只延长同一许可的到期日，不重新发整套系统、不重置业务数据；续期码导入后即时生效。</li><li><strong>到期策略</strong>：到期前 30 天在首页提示；到期后进入<strong>只读降级</strong>（可查询、导出、打印，禁止新增/编辑/确认），保证生产数据不丢、可随时取回。不采用直接锁死或删除数据的方式。</li><li><strong>防时钟回拨</strong>：到期判定同时参考系统时间与许可中记录的“已见最大时间”；时间倒退时按上次最大时间继续判定，避免改系统时间续命。</li><li><strong>授权范围</strong>：可按模块（生产/质量/经营闭环/国际化的启用范围）与实例数（服务器实例数）分项授权，但不按“账号数”限制——账号由 RBAC 管理。</li><li><strong>审计</strong>：授权签发、导入、续期、到期降级均写操作日志；实施方可查询当前授权状态与剩余天数。</li></ol>
+<h2 id="section-5">1.4 实施边界与当前状态</h2>
+<ul><li><strong>当前版本（本文对应代码）未内置任何 License 校验模块</strong>：源码中没有授权文件解析、硬件指纹采集、到期锁定或在线授权服务；业务数据不会因合同期限被系统锁住。</li><li>定期授权目前是<strong>商务与交付层约定</strong>：由合同约定期限、维护升级范围，实施人员负责交付与续期；系统层面不做强制开关。</li><li>若客户明确要求软件层强制授权，需作为独立增量实施：新增授权模型与后台页、许可签发工具、启动时校验中间件、到期只读降级策略，并补权限点与 README 同步（见 <code>tests/test_feature_governance.py</code> 的强制检查）。</li><li>不建议采用纯在线授权或强制硬件加密锁：前者与内网隔离部署冲突，后者增加现场运维与换机成本。</li></ul>
+<p>---</p>
+<h1 id="section-6">2. 项目打包整体发布</h1>
+<h2 id="section-7">2.1 发布包口径</h2>
+<p>发布包只包含<strong>完整源码 + 数据库表结构（迁移脚本） + 系统管理模块初始化数据</strong>，不包含任何业务数据。</p>
+<table><thead><tr><th>类别</th><th>内容</th><th>是否入包</th></tr></thead><tbody><tr><td>应用源码</td><td><code>app/</code> 下蓝图、模型、表单、服务、模板、静态资源</td><td>是</td></tr><tr><td>数据库结构</td><td><code>migrations/</code> 全部迁移脚本，当前 head <code>e6f7a8b9c0d1</code></td><td>是</td></tr><tr><td>系统管理初始化数据</td><td>48 权限点、10 内置角色、admin 超管、白班/夜班、考勤配置、国际化字典、帮助中心 FAQ</td><td>是（由 <code>seed_system.py</code> 现场生成）</td></tr><tr><td>配置与依赖</td><td><code>.env.example</code>、<code>requirements.txt</code>、<code>config.py</code></td><td>是</td></tr><tr><td>启动/部署脚本</td><td><code>start_server.py</code>、<code>run*.bat/sh</code>、<code>deploy*.bat/sh</code> 等</td><td>是</td></tr><tr><td>项目文档</td><td><code>docs/*.md</code>、<code>README.md</code></td><td>是</td></tr><tr><td>现场配置</td><td><code>.env</code>（含密码）</td><td><strong>否</strong></td></tr><tr><td>业务数据</td><td>数据库文件、<code>*.sql</code> 备份、<code>data/uploads</code>、<code>data/avatars</code></td><td><strong>否</strong></td></tr><tr><td>开发/测试资产</td><td><code>tests/</code>、<code>venv/</code>、<code>backups/</code>、<code>scripts/seed_test_data.py</code>、UI 预览快照</td><td><strong>否</strong></td></tr></tbody></table>
+<h2 id="section-8">2.2 脚本与用法</h2>
+<ul><li><code>scripts/seed_system.py</code>：只播种系统管理数据；<code>--verify</code> 同时断言业务表为空。</li><li><code>scripts/build_release.py</code>：构建 <code>dist/factory-mgmt-&lt;version&gt;/</code> 与同名 zip，<code>--list</code> 可查看打包范围。</li></ul>
+<p>首次部署顺序：</p>
+<pre>python -m venv venv
+venv\Scripts\python.exe -m pip install -r requirements.txt
+cp .env.example .env
+venv\Scripts\python.exe scripts/ensure_database.py
+venv\Scripts\python.exe -m flask db upgrade
+venv\Scripts\python.exe scripts/seed_system.py --verify
+venv\Scripts\python.exe start_server.py</pre>
+<p><code>scripts/seed.py</code> 是开发演示脚本，会额外写入示例部门、员工、物料、仓库、工单等业务数据，生产环境不要执行。</p>
+<h2 id="section-9">2.3 实测验证</h2>
+<ul><li>发布包构建：<code>dist/factory-mgmt-v1.0.0.zip</code>，278 个文件（app 205 / migrations 32 / docs 21），解压后无 <code>.env</code>、无 <code>.db/.sql</code>、无上传与头像目录。</li><li>干净库初始化：权限 48、角色 10、班次 1、考勤配置 1、admin 1、国际化词条 2005、FAQ 73；重复执行全部新增为 0，幂等成立。</li><li><code>--verify</code> 自检：部门、员工、物料、仓库、工单、考勤等业务表全部为空，通过。</li><li>迁移链：MySQL 5.5 已验证线性 upgrade 到 head <code>e6f7a8b9c0d1</code>；SQLite 在跨版本约束变更处不支持 ALTER，仅用于开发与测试（<code>db.create_all()</code> 路径），现场正式库请用 MySQL。</li></ul>
+<p>---</p>
+<h1 id="section-10">3. 当前系统组织架构分析</h1>
+<h2 id="section-11">3.1 技术组织</h2>
+<ul><li>单体 Flask 应用，工厂函数 <code>create_app()</code>；<strong>20 个蓝图</strong>：auth、main、hr、rbac、attendance、production、material、warehouse、stockops、sales、purchase、cost、payroll、quality、files、chat、help、i18n、system、data_import。</li><li>分层：<code>app/routes</code>（HTTP 入口）→ <code>app/services</code>（业务口径与事务）→ <code>app/models</code>（57 张表，含关联表）→ <code>app/templates</code> + <code>app/static</code>（Jinja2 + Bootstrap 5）。</li><li>公共能力集中在 <code>app/utils</code>：权限守卫、菜单注册、数据权限收窄、分页、时间、头像；<code>app/models/mixins.py</code> 提供全局软删除过滤。</li></ul>
+<h2 id="section-12">3.2 业务组织（菜单顺序）</h2>
+<p>菜单注册表 <code>MENU_REGISTRY</code> 共 <strong>14 个分组、47 个入口</strong>，按业务流转顺序排列：</p>
+<p>工作台 → 销售管理 → 采购管理 → 物料仓库 → 生产资料 → 生产管理 → 质量管理 → 成本核算 → 组织人事 → 考勤管理 → 薪资管理 → 文件管理 → 系统管理 → 帮助中心。</p>
+<ul><li>【生产资料】放产品/客户/工序/工艺路线/不良原因，【生产管理】只放工单/排程/看板；分组调整不改路由、URL 与权限码。</li><li>站内聊天不占侧栏菜单，由顶栏铃铛直达；帮助中心固定置底。</li><li>菜单按权限动态过滤，无权限入口不显示；折叠状态与滚动位置存浏览器本地。</li></ul>
+<h2 id="section-13">3.3 权限与角色组织</h2>
+<ul><li>权限点采用 <code>模块.动作</code> 两级命名，<strong>48 项</strong>唯一声明在 <code>app/utils/permissions.py</code> 的 <code>PERMISSION_REGISTRY</code>；路由用 <code>@permission_required</code> 守卫，superadmin 硬放行。</li><li><strong>10 个内置角色</strong>：superadmin、leader、keeper、producer、seller、buyer、accountant、quality、staff、archivist。用户可挂多角色，权限取并集。</li><li>加班申请/审批权限随请假权限自动授予内置角色，避免新增功能漏配。</li><li>新增页面/功能必须由 <code>tests/test_feature_governance.py</code> 检查路由守卫、权限注册与 README 权限表一致性。</li></ul>
+<h2 id="section-14">3.4 部门与数据组织</h2>
+<ul><li>用户属于<strong>一个部门</strong>、可挂<strong>多个角色</strong>；部门为树形结构，可指定负责人。</li><li>数据权限收窄集中在 <code>app/utils/data_scope.py</code> 与各蓝图 <code>base_query</code> 出口：主管默认看本部门及子部门数据，superadmin 豁免。</li><li>文件可见范围以 <code>models/file.py::can_view()</code> 为准，父部门授权对子部门生效。</li><li>软删除统一用 <code>is_deleted</code> + Session 级 <code>with_loader_criteria</code> 过滤；管理员在回收站恢复，彻底删除为物理清除。</li></ul>
+<h2 id="section-15">3.5 组织视角的交付边界</h2>
+<ul><li>单工厂、单组织；没有多租户/多公司维度。</li><li>角色与权限是“功能边界”，部门是“数据边界”，两者叠加决定用户可见与可操作范围。</li><li>商务授权（本文第 1 章）与系统内 RBAC 相互独立：前者决定能不能用、用到什么时候，后者决定登录后能做什么。</li></ul>
+<p>---</p>
+<h1 id="section-16">4. 用户操作 SOP 与 FAQ 同步</h1>
+<p><code>app/services/faq_handbook.py</code> 是用户操作 SOP 的唯一内容源，命令行 <code>scripts/seed_faq.py</code> 与帮助中心后台【一键导入操作手册】共用同一份数据。当前内置 <strong>73 条、18 个分类</strong>。</p>
+<p>本轮补充的 SOP 条目：</p>
+<table><thead><tr><th>问题</th><th>覆盖场景</th></tr></thead><tbody><tr><td>我的单据在哪里看请假和加班？</td><td>页签顺序、两个申请按钮、待我审批双栏</td></tr><tr><td>产能排程怎么生成？确认后会影响工单吗？</td><td>建议只读、甘特、确认回写、人工锁定</td></tr><tr><td>白班夜班怎么设置？排程怎么区分工作和休息时间？</td><td>班次档案、员工班次、跨天归集、时段排程</td></tr><tr><td>新建质检单时被检物料和被检产品为什么不能同时选？</td><td>互斥置灰、服务端校验</td></tr><tr><td>导入模板下载后为什么是空的？</td><td>空白模板与导出 CSV 的区别</td></tr><tr><td>月度薪资单点了确认保存，返回列表却没有数据怎么办？</td><td>两步保存、软删复用、提示识别</td></tr><tr><td>新工厂第一次部署，怎么只初始化系统管理数据？</td><td><code>seed_system.py --verify</code> 与生产环境禁忌</td></tr><tr><td>系统有软件授权或授权到期提醒吗？</td><td>当前无内置 License，商务年度授权口径</td></tr></tbody></table>
+<p>导入按问题判重，不覆盖管理员已编辑的答案；涉及考勤班次的答案使用 <code>{SHIFT_START}</code> 等占位符，展示时按【系统管理 → 班次设置】的当前值渲染。FAQ 问答属于系统内容，按项目国际化约定<strong>保持原文，不做片段翻译</strong>。</p>
+<p class="note">— 文档结束 —</p>
+</section>
+</body></html>

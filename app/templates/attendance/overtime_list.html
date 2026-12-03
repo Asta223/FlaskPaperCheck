@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from '_macros.html' import render_pagination, page_header, empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
+{% block title %}我的加班 - 工厂管理系统{% endblock %}
+{% block content %}
+{% call page_header('我的加班', '累计已批准加班 %s 小时' % approved_hours) %}
+    <a class="btn btn-primary" href="{{ url_for('attendance.overtime_new') }}"><i class="bi bi-plus-lg"></i> 加班申请单</a>
+{% endcall %}
+<div class="card shadow-sm"><div class="card-body p-0">
+{{ bulk_form_start('overtime_request') }}
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr>
+        <th>{{ bulk_check_all() }}</th>
+        <th>加班日期</th><th>时段</th><th>时长（小时）</th><th>类型</th><th>事由</th><th>状态</th>
+        <th>审批意见</th><th class="text-end">删除</th>
+    </tr></thead>
+    <tbody>
+    {% for ot in pagination.items %}
+        <tr>
+            <td>{{ bulk_checkbox(ot.id) }}</td>
+            <td class="text-nowrap">{{ ot.work_date }}</td>
+            <td class="text-nowrap small">{{ ot.start_time.strftime('%H:%M') }} ~ {{ ot.end_time.strftime('%H:%M') }}</td>
+            <td>{{ ot.hours }}</td>
+            <td>{{ ot.overtime_type }}</td>
+            <td>{{ ot.reason or '-' }}</td>
+            <td>
+                {% if ot.status == 'approved' %}<span class="badge bg-success">已批准</span>
+                {% elif ot.status == 'rejected' %}<span class="badge bg-danger">已驳回</span>
+                {% else %}<span class="badge bg-warning text-dark">待审批</span>{% endif %}
+            </td>
+            <td class="text-muted small">{{ ot.approve_comment or '-' }}</td>
+            <td class="text-end">
+                {{ bulk_row_delete('overtime_request',
+                   url_for('attendance.overtime_delete', overtime_id=ot.id),
+                   '删除加班申请 #%s？可在回收站恢复。' % ot.id) }}
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="9">{{ empty_state('暂无加班申请') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{{ bulk_form_end() }}
+</div></div>
+{{ render_pagination(pagination, 'attendance.overtime_list') }}
+{% endblock %}

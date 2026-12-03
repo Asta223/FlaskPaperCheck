@@ -29,7 +29,7 @@
                                     <span class="tree-node-icon {% if not children %}tree-node-icon--leaf{% endif %}">
                                         <i class="bi bi-{% if children %}folder2{% else %}tag{% endif %}"></i>
                                     </span>
-                                    <a class="tree-label" href="{{ url_for('material.category_list', edit_id=c.id) }}">{{ c.name }}</a>
+                                    <a class="tree-label" href="{{ url_for('material.category_list', edit_id=c.id) }}">{{ c.name|ct }}</a>
                                     <span class="tree-meta">{{ c.materials | length }} 物料</span>
                                     {% if can_manage %}
                                         <span class="tree-actions">

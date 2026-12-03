@@ -32,7 +32,7 @@
                     <td>{{ r.product_name or '-' }}</td>
                     <td>
                         {% for item in r.items %}
-                            <span class="badge bg-light text-dark border">{{ item.seq }}. {{ item.process.name if item.process else '#' ~ item.process_id }}</span>
+                            <span class="badge bg-light text-dark border">{{ item.seq }}. {{ item.process.name|ct if item.process else '#' ~ item.process_id }}</span>
                         {% else %}
                             <span class="text-muted small">未配置工序</span>
                         {% endfor %}

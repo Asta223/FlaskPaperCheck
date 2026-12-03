@@ -29,17 +29,17 @@
                                     <div class="board-column-gridline" style="bottom: {{ (tick * 100.0 / due_max) if due_max else 0 }}%;"></div>
                                 {% endfor %}
                                 {% for group in due_chart %}
-                                    <div class="board-column" title="{{ group.full_label }}：共 {{ group.total }} 单"
+                                    <div class="board-column" title="{{ group.full_label|tr }}：共 {{ group.total }} 单"
                                          data-due="{{ group.full_label }}" data-total="{{ group.total }}">
                                         <div class="board-column-bars">
                                             {% for bar in group.bars %}
                                                 <div class="board-column-bar {{ bar.bar_class }}{% if not bar.count %} board-column-bar--empty{% endif %}"
                                                      data-status="{{ bar.status }}" data-count="{{ bar.count }}"
-                                                     title="{{ bar.label }} {{ bar.count }} 单"
+                                                     title="{{ bar.label|tr }} {{ bar.count }} 单"
                                                      style="height: {{ bar.height }}%;"></div>
                                             {% endfor %}
                                         </div>
-                                        <div class="board-column-label">{{ group.label }}</div>
+                                        <div class="board-column-label">{{ group.label|tr }}</div>
                                     </div>
                                 {% endfor %}
                             </div>
@@ -47,7 +47,7 @@
                         </div>
                         <div class="board-column-legend">
                             {% for status, label in [('pending', '待开始'), ('in_progress', '进行中'), ('completed', '已完成'), ('accepted', '已验收')] %}
-                                <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--{{ status }}"></i>{{ label }}</span>
+                                <span class="board-column-legend-item"><i class="board-pie-dot board-pie-dot--{{ status }}"></i>{{ label|tr }}</span>
                             {% endfor %}
                         </div>
                         <div class="small text-muted mt-2">横轴为交期，纵轴为工单数量（单状态最大 {{ due_max }} 单）；同一交期内四状态并列显示，数量为 0 保留空位，无交期工单归入「未设交期」。</div>
@@ -72,7 +72,7 @@
                                 {% for slice in pie_slices %}
                                     <li class="board-pie-legend-item">
                                         <span class="board-pie-dot board-pie-dot--{{ slice.status }}"></span>
-                                        <span class="board-pie-legend-label">{{ slice.label }}</span>
+                                        <span class="board-pie-legend-label">{{ slice.label|tr }}</span>
                                         <span class="board-pie-legend-count">{{ slice.count }} 单</span>
                                         <span class="board-pie-legend-percent">{{ slice.percent }}%</span>
                                     </li>
@@ -93,7 +93,7 @@
         <div class="col-md-3">
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-white d-flex justify-content-between">
-                    <span class="fw-bold">{{ label }}</span>
+                    <span class="fw-bold">{{ label|tr }}</span>
                     <span class="badge {{ badge_map[status] }}" title="共 {{ status_totals[status] }} 单，本页 {{ orders | length }} 单">本页 {{ orders | length }} / 共 {{ status_totals[status] }}</span>
                 </div>
                 <div class="card-body p-2">
@@ -103,7 +103,7 @@
                         <div class="border rounded p-2 mb-2 bg-white{% if ps.overdue or ps.warning %} border-danger{% endif %}">
                             <a href="{{ url_for('production.order_detail', order_id=order.id) }}" class="fw-bold d-block">{{ order.order_no }}</a>
                             <div class="small">{{ order.product_name }} × {{ order.quantity }}
-                                <span class="badge priority-badge priority-badge--{{ pcode }} ms-1" title="优先级">{{ priority_labels.get(pcode, pcode) }}</span>
+                                <span class="badge priority-badge priority-badge--{{ pcode }} ms-1" title="优先级">{{ priority_labels.get(pcode, pcode)|tr }}</span>
                             </div>
                             <div class="small text-muted">负责人：{{ order.leader.display_name() if order.leader else '-' }}{% if order.due_date %} · 交期 {{ order.due_date | fmt_date }}{% endif %}</div>
                             {% if order.remark %}
@@ -119,7 +119,7 @@
                                 </div>
                             {% endif %}
                             {% if ps.label %}
-                                <div class="mt-1"><span class="badge {% if ps.overdue %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ ps.label }}</span></div>
+                                <div class="mt-1"><span class="badge {% if ps.overdue %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ ps.label|tr }}</span></div>
                             {% endif %}
                         </div>
                     {% else %}

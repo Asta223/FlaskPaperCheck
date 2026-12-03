@@ -15,7 +15,7 @@
         <select name="type" class="form-select form-select-sm">
             <option value="">全部类型</option>
             {% for code, label in type_labels.items() %}
-            <option value="{{ code }}" {% if code == type_code %}selected{% endif %}>{{ label }}</option>
+            <option value="{{ code }}" {% if code == type_code %}selected{% endif %}>{{ label|tr }}</option>
             {% endfor %}
         </select>
     </div>
@@ -23,7 +23,7 @@
         <select name="result" class="form-select form-select-sm">
             <option value="">全部判定</option>
             {% for code, label in result_labels.items() %}
-            <option value="{{ code }}" {% if code == result %}selected{% endif %}>{{ label }}</option>
+            <option value="{{ code }}" {% if code == result %}selected{% endif %}>{{ label|tr }}</option>
             {% endfor %}
         </select>
     </div>
@@ -42,7 +42,7 @@
         <tr>
             <td>{{ bulk_checkbox(o.id, o.inspection_no) }}</td>
             <td class="nowrap"><a href="{{ url_for('quality.inspection_detail', inspection_id=o.id) }}">{{ o.inspection_no }}</a></td>
-            <td><span class="badge bg-light text-dark border">{{ type_labels.get(o.type, o.type) }}</span></td>
+            <td><span class="badge bg-light text-dark border">{{ type_labels.get(o.type, o.type)|tr }}</span></td>
             <td>{{ o.object_name() }}</td>
             <td class="text-muted small">{{ o.source_name or '-' }}</td>
             <td class="nowrap">{{ o.inspection_date }}</td>

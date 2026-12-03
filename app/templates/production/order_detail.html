@@ -5,18 +5,18 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0">工单 {{ order.order_no }}
-        <span class="badge bg-secondary align-middle">{{ status_labels.get(order.status, order.status) }}</span>
+        <span class="badge bg-secondary align-middle">{{ status_labels.get(order.status, order.status)|tr }}</span>
     </h4>
     <div>
         {% if 'production.manage' in current_user|perm_codes %}
             {% set next_status = order.next_status() %}
             {% if next_status %}
                 <form class="d-inline" method="POST" action="{{ url_for('production.order_status', order_id=order.id, tab=active_tab) }}"
-                      onsubmit="return confirm('确认流转为「{{ status_labels.get(next_status) }}」？');">
+                      onsubmit="return confirm('确认流转为「{{ status_labels.get(next_status)|tr }}」？');">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="status" value="{{ next_status }}">
                     <button class="btn btn-primary" type="submit">
-                        流转至「{{ status_labels.get(next_status) }}」<i class="bi bi-arrow-right"></i>
+                        流转至「{{ status_labels.get(next_status)|tr }}」<i class="bi bi-arrow-right"></i>
                     </button>
                 </form>
             {% endif %}
@@ -96,14 +96,14 @@
         </div>
         <div class="row mt-2 border-top pt-2">
             {% set pcode = order.priority or 'normal' %}
-            <div class="col-md-2"><span class="text-muted">优先级：</span><span class="priority-text priority-text--{{ pcode }}">{{ priority_labels.get(pcode, pcode) }}</span></div>
+            <div class="col-md-2"><span class="text-muted">优先级：</span><span class="priority-text priority-text--{{ pcode }}">{{ priority_labels.get(pcode, pcode)|tr }}</span></div>
             <div class="col-md-3"><span class="text-muted">计划开工日：</span>{{ order.plan_start_date | fmt_date }}
                 {% if plan.manual %}<span class="badge bg-secondary ms-1" title="人工指定">人工</span>{% endif %}
             </div>
             <div class="col-md-3"><span class="text-muted">计划完工日：</span>{{ order.plan_end_date | fmt_date }}</div>
             <div class="col-md-4"><span class="text-muted">倒排剩余：</span>
                 {% if plan.days is none %}-{% elif plan.days > 0 %}还剩 {{ plan.days }} 个工作日{% elif plan.days == 0 %}今天最晚开工{% else %}已过 {{ 0 - plan.days }} 个工作日{% endif %}
-                {% if plan.label %}<span class="badge {% if plan.overdue %}bg-danger{% else %}bg-warning text-dark{% endif %} ms-2">{{ plan.label }}</span>{% endif %}
+                {% if plan.label %}<span class="badge {% if plan.overdue %}bg-danger{% else %}bg-warning text-dark{% endif %} ms-2">{{ plan.label|tr }}</span>{% endif %}
             </div>
         </div>
         <div class="mt-2 small text-muted">计划来源：{% if plan.manual %}人工指定（重新倒排可解除）{% else %}按交期自动倒排{% endif %}</div>
@@ -273,7 +273,7 @@
     </div>
     {% else %}
     <div class="alert alert-light border small py-2 mb-3">
-        <i class="bi bi-lock"></i> 工单当前为「{{ status_labels.get(order.status, order.status) }}」状态，
+        <i class="bi bi-lock"></i> 工单当前为「{{ status_labels.get(order.status, order.status)|tr }}」状态，
         工序清单已冻结，不能添加或删除工序；如需调整请由管理员撤销开工回到「待开始」。
     </div>
     {% endif %}
@@ -289,7 +289,7 @@
     <div class="card-body">
         {% if not can_run_steps %}
             <div class="alert alert-light border small py-2 mb-3">
-                <i class="bi bi-lock"></i> 工单当前为「{{ status_labels.get(order.status, order.status) }}」状态，
+                <i class="bi bi-lock"></i> 工单当前为「{{ status_labels.get(order.status, order.status)|tr }}」状态，
                 工序流转与工时修正已锁定；待开始是计划态，请先将工单流转至「进行中」。
                 {% if order.status == 'in_progress' %}工单进行中，工序也不允许删除。{% endif %}
             </div>
@@ -301,9 +301,9 @@
                         <div class="me-2">{{ bulk_checkbox(step.id, step.name) }}</div>
                         <div>
                             <span class="fw-bold">{{ step.seq }}. {{ step.name }}</span>
-                            {% if step.status == 'pending' %}<span class="badge bg-secondary ms-2">{{ step.STATUS_LABELS[step.status] }}</span>
-                            {% elif step.status == 'in_progress' %}<span class="badge bg-primary ms-2">{{ step.STATUS_LABELS[step.status] }}</span>
-                            {% else %}<span class="badge bg-success ms-2">{{ step.STATUS_LABELS[step.status] }}</span>{% endif %}
+                            {% if step.status == 'pending' %}<span class="badge bg-secondary ms-2">{{ step.STATUS_LABELS[step.status]|tr }}</span>
+                            {% elif step.status == 'in_progress' %}<span class="badge bg-primary ms-2">{{ step.STATUS_LABELS[step.status]|tr }}</span>
+                            {% else %}<span class="badge bg-success ms-2">{{ step.STATUS_LABELS[step.status]|tr }}</span>{% endif %}
                             <span class="badge bg-light text-dark border ms-1" title="消耗工时">
                                 <i class="bi bi-stopwatch"></i> {{ step.total_hours_display }} h
                             </span>
@@ -323,7 +323,7 @@
                                             form="bulkForm-step"
                                             formaction="{{ url_for('production.step_status', step_id=step.id, tab='steps') }}"
                                             name="status" value="{{ step_next }}">
-                                        → {{ step.STATUS_LABELS[step_next] }}
+                                        → {{ step.STATUS_LABELS[step_next]|tr }}
                                     </button>
                                 {% endif %}
                                 {% if can_run_steps and step.status == 'completed' %}

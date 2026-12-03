@@ -117,12 +117,14 @@ def test_staff_menu_filtered(client):
         assert ('href="%s"' % absent_href).encode() not in html, \
             'staff 页面不应含链接: %s' % absent_href
     # 应出现有权限路由链接与免权限菜单
-    for present in ['工作台', '考勤打卡', '打卡记录', '文件资料', '站内聊天']:
+    for present in ['工作台', '考勤打卡', '打卡记录', '文件资料']:
         assert present.encode() in html, 'staff 菜单应含: %s' % present
     # 菜单注册表过滤（单元级验证）
     names = _menu_names(User.query.filter_by(username='staff1').first())
     assert '生产工单' not in names and '人员管理' not in names and '角色权限' not in names
     assert '考勤打卡' in names and '文件资料' in names and '工作台' in names
+    # 站内聊天已从侧栏移除（顶部铃铛直达），不应作为菜单项出现
+    assert '站内聊天' not in names
 
 
 def test_admin_menu_full(client):

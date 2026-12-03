@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% from '_macros.html' import render_pagination, empty_state %}
+{% from '_bulk_delete.html' import bulk_form_start, bulk_form_end, bulk_check_all, bulk_checkbox, bulk_row_delete %}
+{% block title %}字典翻译 - 工厂管理系统{% endblock %}
+{% block head %}
+<style>
+    .i18n-admin-page .factory-pagination { justify-content: center; flex-wrap: wrap; gap: .5rem; }
+    .i18n-table td { vertical-align: top; font-size: .875rem; }
+    .i18n-table .col-source { min-width: 150px; font-weight: 500; }
+    .i18n-table .col-trans { min-width: 170px; word-break: break-word; }
+    .i18n-table .missing { color: var(--bs-secondary); }
+</style>
+{% endblock %}
+{% block content %}
+{% set pager = pagination %}
+{% set rows = pager.items if pager else [] %}
+{% set editing = edit_item %}
+{% set category_options = categories | default([]) %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-translate"></i> 字典翻译</h4>
+    <div class="d-flex gap-2">
+        <form method="POST" action="{{ url_for('i18n.import_builtin') }}">
+            {{ form.csrf_token }}
+            <button class="btn btn-outline-primary" type="submit">
+                <i class="bi bi-download"></i> 导入内置词条</button>
+        </form>
+        <form method="POST" action="{{ url_for('i18n.collect') }}">
+            {{ form.csrf_token }}
+            <button class="btn btn-outline-secondary" type="submit">
+                <i class="bi bi-search"></i> 采集页面中文</button>
+        </form>
+        <form method="POST" action="{{ url_for('i18n.sync_config') }}">
+            {{ form.csrf_token }}
+            <button class="btn btn-outline-secondary" type="submit">
+                <i class="bi bi-gear"></i> 同步配置数据</button>
+        </form>
+        <a class="btn btn-primary" href="{{ url_for('i18n.admin_list', new='entry') }}"><i class="bi bi-plus-lg"></i> 新增词条</a>
+    </div>
+</div>
+
+<div class="alert alert-light border small mb-3">
+    <i class="bi bi-info-circle"></i>
+    系统页面中的中文由本字典翻译成英文 / 日文 / 韩文。顶部状态栏右侧可切换语言，默认中文。
+    内置词条开箱即用；点【导入内置词条】把常用文案写入本表后可逐条修改；点【采集页面中文】自动发现模板里尚未收录的文案。
+    角色、部门、分类、单位、仓库、工序、不良原因等配置数据只需在中文界面维护一次，点【同步配置数据】后在此填写译文，各语言页面通用。
+    已停用或被删除的词条不参与翻译，删除后可在【系统管理 → 回收站】恢复。
+</div>
+
+<div class="card shadow-sm i18n-admin-page">
+    <div class="card-body">
+        <form class="row g-2 mb-3" method="GET" action="{{ url_for('i18n.admin_list') }}">
+            <div class="col-md-5">
+                <input type="text" class="form-control" name="keyword" value="{{ keyword }}"
+                       placeholder="查询中文原文或译文" aria-label="查询词条">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="category" aria-label="分类">
+                    <option value="">全部分类</option>
+                    {% for cat in category_options %}<option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat|ct }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-primary" type="submit">查询</button>
+                <a class="btn btn-outline-secondary" href="{{ url_for('i18n.admin_list') }}">重置</a>
+            </div>
+        </form>
+
+        {{ bulk_form_start('translation_entry', label='批量删除') }}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle i18n-table">
+                <thead>
+                <tr>
+                    <th style="width:38px;">{{ bulk_check_all() }}</th>
+                    <th>中文原文</th>
+                    <th>English</th>
+                    <th>日本語</th>
+                    <th>한국어</th>
+                    <th>分类</th>
+                    <th>状态</th>
+                    <th style="width:190px;">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ bulk_checkbox(row.id) }}</td>
+                    <td class="col-source">{{ row.source }}</td>
+                    <td class="col-trans {% if not row.en %}missing{% endif %}">{{ row.en or '—' }}</td>
+                    <td class="col-trans {% if not row.ja %}missing{% endif %}">{{ row.ja or '—' }}</td>
+                    <td class="col-trans {% if not row.ko %}missing{% endif %}">{{ row.ko or '—' }}</td>
+                    <td>{{ row.category|ct }}</td>
+                    <td>
+                        {% if row.is_active %}<span class="badge bg-success">启用</span>
+                        {% else %}<span class="badge bg-secondary">停用</span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1 flex-wrap">
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="{{ url_for('i18n.admin_list', edit_id=row.id, keyword=keyword, category=category) }}">编辑</a>
+                            <form method="POST" action="{{ url_for('i18n.admin_toggle', entry_id=row.id) }}">
+                                {{ form.csrf_token }}
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">
+                                    {{ '停用' if row.is_active else '启用' }}</button>
+                            </form>
+                            {{ bulk_row_delete('translation_entry', row.id, label='词条') }}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8">{{ empty_state('暂无词条，点【导入内置词条】或【新增词条】开始') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ bulk_form_end() }}
+        {{ render_pagination(pager, 'i18n.admin_list') }}
+    </div>
+</div>
+
+<div class="modal fade" id="entryModal" tabindex="-1" aria-labelledby="entryModalLabel" aria-hidden="true"
+     data-form-modal="entry" data-edit-param="edit_id" {% if is_new %}data-show-new="1"{% endif %}>
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="entryModalLabel">{{ '编辑词条' if editing else '新增词条' }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <form method="POST"
+                  action="{{ url_for('i18n.admin_edit', entry_id=editing.id) if editing else url_for('i18n.admin_new') }}">
+                <div class="modal-body">
+                    {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-12">
+                            {{ form.source.label(class="form-label") }}
+                            {{ form.source(class="form-control", placeholder="如 生产工单") }}
+                            {% for err in form.source.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.en.label(class="form-label") }}
+                            {{ form.en(class="form-control", placeholder="English") }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.ja.label(class="form-label") }}
+                            {{ form.ja(class="form-control", placeholder="日本語") }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.ko.label(class="form-label") }}
+                            {{ form.ko(class="form-control", placeholder="한국어") }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.category.label(class="form-label") }}
+                            {{ form.category(class="form-control", list="entryCategories", placeholder="如 内置词条") }}
+                            <datalist id="entryCategories">
+                                {% for cat in category_options %}<option value="{{ cat }}">{{ cat|ct }}</option>{% endfor %}
+                            </datalist>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="form-check">
+                                {{ form.is_active(class="form-check-input") }}
+                                {{ form.is_active.label(class="form-check-label") }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-text mt-2">译文留空的语种会保留中文原文；数据库词条优先于内置词条。</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

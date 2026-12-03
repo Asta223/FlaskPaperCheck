@@ -1,6 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="{{ current_lang | default('zh') }}">
 {% from 'help/_help_float.html' import help_float_scripts %}
+{% macro language_switcher() %}
+<div class="nav-item dropdown factory-lang-switcher">
+    <a class="nav-link dropdown-toggle d-flex align-items-center gap-1 px-2" href="#"
+       data-bs-toggle="dropdown" title="{{ tr('语言') }}" aria-label="{{ tr('语言') }}">
+        <i class="bi bi-globe2"></i>
+        <span class="d-none d-sm-inline">{{ language_labels.get(current_lang, '中文') }}</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end factory-lang-menu" data-bs-popper="static">
+        {% for code in languages %}
+        <li>
+            <a class="dropdown-item {% if current_lang == code %}active{% endif %}"
+               href="{{ url_for('i18n.switch', lang=code, next=request.full_path if request.query_string else request.path) }}">
+                {{ language_labels[code] }}{% if current_lang == code %} <i class="bi bi-check2"></i>{% endif %}
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endmacro %}
 {% set help_float_access = namespace(allowed=false) %}
 <head>
     <meta charset="UTF-8">
@@ -29,6 +48,8 @@
             {% if item.endpoint == 'help.index' %}{% set help_float_access.allowed = true %}{% endif %}
         {% endif %}
     {% endfor %}
+    {# 站内聊天已从侧栏移除（顶部铃铛直达），面包屑在此补齐页面名 #}
+    {% if request.endpoint == 'chat.index' and not crumb.page %}{% set crumb.page = '站内聊天' %}{% endif %}
     <!-- 顶部栏：与侧栏同色，左侧导航区连成一体 -->
     <nav class="navbar navbar-light factory-topbar fixed-top flex-md-nowrap p-0" style="height:60px;">
         <div class="d-flex align-items-center w-100">
@@ -40,21 +61,22 @@
             {% if request.endpoint != 'main.index' %}
                 <div class="topbar-breadcrumb ms-2">
                     <a href="{{ url_for('main.index') }}"><i class="bi bi-house-door"></i> 首页</a>
-                    {% if crumb.group %}<span class="sep">/</span><span>{{ crumb.group }}</span>{% endif %}
-                    {% if crumb.page %}<span class="sep">/</span><span class="current">{{ crumb.page }}</span>{% endif %}
+                    {% if crumb.group %}<span class="sep">/</span><span>{{ tr(crumb.group) }}</span>{% endif %}
+                    {% if crumb.page %}<span class="sep">/</span><span class="current">{{ tr(crumb.page) }}</span>{% endif %}
                 </div>
             {% endif %}
         </div>
         <div class="navbar-nav flex-row ms-auto pe-3 align-items-center">
-            <a class="nav-link position-relative px-3" href="{{ url_for('chat.index') }}" title="站内消息">
+            <a class="nav-link position-relative px-3" href="{{ url_for('chat.index') }}" title="{{ tr('站内消息') }}">
                 <i class="bi bi-bell fs-5"></i>
                 <span id="chatBadge" class="position-absolute translate-middle badge rounded-pill bg-danger d-none"
                       style="top:8px;left:calc(100% - 14px);">0</span>
             </a>
+            {{ language_switcher() }}
             <div class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown">
                     <img class="topbar-avatar" src="{{ avatar_url(current_user) }}" alt="">
-                    {{ current_user.display_name() }}{% if current_user.department %}（{{ current_user.department.name }}）{% endif %}
+                    {{ current_user.display_name() }}{% if current_user.department %}（{{ current_user.department.name|ct }}）{% endif %}
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li>
@@ -62,7 +84,7 @@
                             <img class="topbar-avatar topbar-avatar--menu" src="{{ avatar_url(current_user) }}" alt="">
                             <div class="topbar-user-menu-meta">
                                 <div class="topbar-user-menu-name">{{ current_user.display_name() }}</div>
-                                {% if current_user.department %}<div class="topbar-user-menu-dept">{{ current_user.department.name }}</div>{% endif %}
+                                {% if current_user.department %}<div class="topbar-user-menu-dept">{{ current_user.department.name|ct }}</div>{% endif %}
                             </div>
                         </div>
                     </li>
@@ -350,10 +372,13 @@
 {% else %}
     <!-- 未登录：简洁顶栏 -->
     <nav class="navbar navbar-light factory-topbar factory-topbar-anon">
-        <div class="container">
+        <div class="container d-flex justify-content-between align-items-center">
             <a class="navbar-brand" href="{{ url_for('auth.login') }}">
                 <i class="bi bi-building-gear"></i> 工厂管理系统
             </a>
+            <div class="navbar-nav flex-row align-items-center">
+                {{ language_switcher() }}
+            </div>
         </div>
     </nav>
     <div class="container mt-4">
@@ -406,6 +431,77 @@
         input.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') { e.preventDefault(); go(); }
         });
+    });
+})();
+
+// 全站回车：GET 查询栏输入文本后回车即提交（走服务端模糊查询）；
+// POST 录入表单单行字段跳到下一项、末项提交；多行文本保留换行，Ctrl+Enter 提交。
+// 已有专属回车逻辑的输入框（聊天、帮助提问、悬浮咨询、分页）由 defaultPrevented 与无 form 守卫跳过。
+(function () {
+    var SKIP_TYPES = { hidden: 1, submit: 1, button: 1, reset: 1, file: 1, checkbox: 1, radio: 1, image: 1 };
+
+    function fieldsOf(form) {
+        return Array.prototype.filter.call(form.querySelectorAll('input, select, textarea'), function (el) {
+            return !SKIP_TYPES[el.type] && !el.disabled && !el.readOnly && el.id !== 'chatInput';
+        });
+    }
+
+    function submitForm(form) {
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            var btn = form.querySelector('[type="submit"], button:not([type])');
+            if (btn) { btn.click(); }
+        }
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.defaultPrevented) { return; }
+        if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.isComposing) { return; }
+
+        var el = e.target;
+        if (!el || !el.form) { return; }
+        var tag = el.tagName.toLowerCase();
+        if (tag !== 'input' && tag !== 'select' && tag !== 'textarea') { return; }
+        if (SKIP_TYPES[el.type] || el.disabled || el.readOnly) { return; }
+        if (el.id === 'chatInput') { return; }
+
+        var method = (el.form.getAttribute('method') || 'get').toLowerCase();
+
+        // 查询栏（GET）：文本输入框回车即提交，执行服务端模糊查询。
+        // 专属 handler（帮助提问框）会先 preventDefault，上面的守卫已跳过，不会双提交。
+        if (method !== 'post') {
+            if (tag !== 'input') { return; }
+            e.preventDefault();
+            submitForm(el.form);
+            return;
+        }
+
+        if (tag === 'textarea') { return; }
+
+        var fields = fieldsOf(el.form);
+        var index = fields.indexOf(el);
+        if (index < 0) { return; }
+        e.preventDefault();
+        if (index < fields.length - 1) {
+            var next = fields[index + 1];
+            next.focus();
+            if (typeof next.select === 'function') { try { next.select(); } catch (err) {} }
+        } else {
+            submitForm(el.form);
+        }
+    });
+
+    // 多行文本框的 Ctrl+Enter 提交；聊天框沿用自身的发送/换行语义，单独排除。
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.defaultPrevented) { return; }
+        if (!e.ctrlKey && !e.metaKey) { return; }
+        if (e.shiftKey || e.altKey || e.isComposing) { return; }
+        var el = e.target;
+        if (!el || el.tagName.toLowerCase() !== 'textarea' || !el.form || el.id === 'chatInput') { return; }
+        if ((el.form.getAttribute('method') || 'get').toLowerCase() !== 'post') { return; }
+        e.preventDefault();
+        submitForm(el.form);
     });
 })();
 </script>

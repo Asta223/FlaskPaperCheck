@@ -17,7 +17,7 @@
 <div class="row">
     <!-- 左：会话列表 -->
     <div class="col-md-4 col-lg-3">
-        {{ bulk_form_start('chat_conversation', label='批量移除会话',
+        {{ bulk_form_start('chat_conversation', label='批量移除',
                            confirm_text='从最近会话移除所选会话？聊天记录会保留。') }}
         <div class="card shadow-sm mb-3">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -26,7 +26,7 @@
             </div>
             <div class="list-group list-group-flush" id="convList">
                 {% for conv in conv_pagination.items %}
-                    <div class="list-group-item d-flex justify-content-between align-items-center py-2 {% if peer and conv.peer.id == peer.id %}active{% endif %}">
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2 {% if peer and conv.peer.id == peer.id %}chat-selected{% endif %}">
                         {{ bulk_checkbox(conv.peer.id, conv.peer.display_name()) }}
                         <a class="text-decoration-none text-reset flex-grow-1 d-flex align-items-center gap-2"
                            style="min-width:0" href="{{ url_for('chat.index', peer_id=conv.peer.id, q=q) }}">
@@ -72,7 +72,7 @@
             </div>
             <div class="list-group list-group-flush" style="max-height:40vh;overflow-y:auto;">
                 {% for u in colleague_pagination.items %}
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2 {% if peer and u.id == peer.id %}active{% endif %}"
+                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2 {% if peer and u.id == peer.id %}chat-selected{% endif %}"
                        href="{{ url_for('chat.index', peer_id=u.id, q=q) }}">
                         <span class="d-flex align-items-center gap-2 text-truncate" style="min-width:0">
                             <img class="chat-avatar chat-avatar--sm" src="{{ avatar_url(u) }}" alt="">
@@ -81,7 +81,7 @@
                                 <small class="text-muted ms-1">{{ u.employee_no }}</small>
                             </span>
                         </span>
-                        {% if u.department %}<small class="text-muted text-nowrap ms-2">{{ u.department.name }}</small>{% endif %}
+                        {% if u.department %}<small class="text-muted text-nowrap ms-2">{{ u.department.name|ct }}</small>{% endif %}
                     </a>
                 {% else %}
                     <div class="p-3 text-center text-muted small">未找到匹配的同事</div>

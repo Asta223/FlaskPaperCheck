@@ -19,11 +19,11 @@
                     <td>{{ bulk_checkbox(role.id) }}</td>
                     <td>{{ role.id }}</td>
                     <td><code>{{ role.code }}</code></td>
-                    <td>{{ role.name }}</td>
+                    <td>{{ role.name|ct }}</td>
                     <td>{% if role.is_builtin %}<span class="badge bg-info">内置</span>{% else %}<span class="badge bg-light text-dark">自定义</span>{% endif %}</td>
                     <td>{{ role.permissions | length }}</td>
                     <td>{{ role.users | length }}</td>
-                    <td class="text-muted">{{ role.remark or '-' }}</td>
+                    <td class="text-muted">{{ (role.remark or '-')|ct }}</td>
                     <td class="text-end">
                         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('rbac.role_edit', role_id=role.id) }}">编辑</a>
                         {% if not role.is_builtin %}

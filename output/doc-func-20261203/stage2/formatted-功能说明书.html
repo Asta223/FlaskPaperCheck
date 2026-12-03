@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>功能说明书</title><style>
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", monospace;
+  --fs-body: 12pt;
+  --fs-h1: 20pt;
+  --fs-h2: 16pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #212121;
+  --color-primary: #1F4E79;
+  --color-muted: #555555;
+  --color-border: #C9D3DD;
+  --color-code-bg: #F2F4F7;
+  --color-cover-bg: #FFFFFF;
+  --fw-bold: 700;
+  --indent-body: 2em;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16cm;
+  --cell-pad: 5px;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+    text-indent: var(--indent-body); margin: var(--spacing-paragraph) 0; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--ff-heading); color: var(--color-primary); font-weight: var(--fw-bold);
+    margin: var(--spacing-section) 0 var(--spacing-paragraph) 0; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-h3); }
+table { border-collapse: collapse; width: 100%; margin: var(--spacing-paragraph) 0; }
+th, td { border: 1px solid var(--color-border); padding: var(--cell-pad);
+         font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+         text-align: left; vertical-align: top; }
+th { font-weight: var(--fw-bold); }
+ul, ol { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.5; }
+pre { background: var(--color-code-bg); border: 1px solid var(--color-border);
+      padding: var(--cell-pad); font-family: var(--ff-mono); font-size: var(--fs-body);
+      white-space: pre-wrap; }
+code { font-family: var(--ff-mono); font-size: var(--fs-body); background: var(--color-code-bg); }
+blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body);
+             color: var(--color-muted); }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+               font-weight: var(--fw-bold); color: var(--color-primary); text-align: center;
+               text-indent: 0; margin-top: var(--spacing-section); }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+             color: var(--color-muted); text-align: center; text-indent: 0; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h2); color: var(--color-primary);
+             text-align: center; text-indent: 0; }
+.note { color: var(--color-muted); }
+</style></head><body>
+<section role="cover">
+<p class="cover-title">功能说明书</p>
+<p class="cover-sub">工厂管理系统 · 项目交付文档</p>
+<p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
+</section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 系统能力总览</a></li><li><a href="#section-2">2. 菜单分组与功能</a><ol><li><a href="#section-3">2.1 工作台</a></li></ol><ol><li><a href="#section-4">2.2 销售管理</a></li></ol><ol><li><a href="#section-5">2.3 采购管理</a></li></ol><ol><li><a href="#section-6">2.4 物料仓库</a></li></ol><ol><li><a href="#section-7">2.5 生产资料</a></li></ol><ol><li><a href="#section-8">2.6 生产管理</a></li></ol><ol><li><a href="#section-9">2.7 质量管理</a></li></ol><ol><li><a href="#section-10">2.8 成本核算</a></li></ol><ol><li><a href="#section-11">2.9 组织人事</a></li></ol><ol><li><a href="#section-12">2.10 考勤管理</a></li></ol><ol><li><a href="#section-13">2.11 薪资管理</a></li></ol><ol><li><a href="#section-14">2.12 文件资料</a></li></ol><ol><li><a href="#section-15">2.13 系统管理</a></li></ol><ol><li><a href="#section-16">2.14 帮助中心</a></li></ol></li><li><a href="#section-17">3. 公共功能</a></li><li><a href="#section-18">4. 交付与授权</a></li></ol></nav></section>
+<section role="body" data-page-restart="1">
+<blockquote><p>面向实施与客户的系统功能清单，按菜单分组说明每个模块能做什么、关键口径与所需权限。 详细设计见 <code>docs/功能设计说明书.md</code>，表结构见 <code>docs/数据库设计说明书.md</code>，需求边界见 <code>docs/适用范围需求文档.md</code>。</p></blockquote>
+<p>---</p>
+<h1 id="section-1">1. 系统能力总览</h1>
+<p>本系统是内网部署的中小工厂轻量管理系统，覆盖「接单 → 采购 → 生产 → 质检 → 进出存 → 算成本/薪资」的经营闭环，并集成人事、考勤、文件、聊天、帮助中心与国际化。系统<strong>不是完整 ERP</strong>：不含总账、应收应付核销、发票、MRP 与 APS。</p>
+<ul><li>20 个蓝图、57 张表、14 个菜单分组（47 个入口）、48 个权限点、10 个内置角色。</li><li>单工厂单组织；用户属一个部门、可挂多角色；superadmin 硬放行。</li><li>所有业务数据删除为软删除，页面隐藏、数据库保留，管理员可在回收站恢复；彻底删除仅管理员可用且不可恢复。</li></ul>
+<p>---</p>
+<h1 id="section-2">2. 菜单分组与功能</h1>
+<h2 id="section-3">2.1 工作台</h2>
+<p>汇总我的工单、进行中工单、未读消息、库存预警与待我审批数量，提供新建工单、进度看板等快捷入口；统计受部门数据权限限制。工作台【待我审批】统一处理请假与加班申请。</p>
+<h2 id="section-4">2.2 销售管理</h2>
+<ul><li><strong>销售订单</strong>：客户 + 产品明细，数量/单位/单价/金额服务端计算；同一产品可多行（不同单位/单价）；客户名称由档案带出且提交时以档案为准；单位从单位档案选择并保存快照。</li><li><strong>发货单</strong>：可由订单自动带出未发完明细、一单多产品同时发货，也可手工追加；按 BOM 折算物料出库量，确认后扣库存、写流水并回写订单发货数；库存不足整体回滚；删除自动冲销、恢复重新入账。</li></ul>
+<p>权限：<code>sales.view</code> / <code>sales.manage</code>。</p>
+<h2 id="section-5">2.3 采购管理</h2>
+<ul><li><strong>采购订单</strong>：供应商 + 物料明细，单位下拉、同一物料可多行，金额服务端计算。</li><li><strong>收货单</strong>：关联订单分批收货，确认后增加库存并写流水，删除冲销、恢复重新入账。</li></ul>
+<p>权限：<code>purchase.view</code> / <code>purchase.manage</code>。</p>
+<h2 id="section-6">2.4 物料仓库</h2>
+<p>物料分类（树）、物料档案（含仓位/货位）、单位档案与换算、仓库档案、供应商档案、出入库单据、库存查询、库存流水、盘点单与调拨单。</p>
+<ul><li>换算口径：1 换算单位 = 系数 × 基本单位；删除换算后重建自动恢复原软删行。</li><li>盘点按「实盘 − 账面」差异调整库存；调拨两仓同事务增减；均需先建单后确认。</li><li>库存预警按安全库存生成站内通知；所有库存变动写流水，可追溯冲销记录。</li></ul>
+<p>权限：<code>material.manage</code> / <code>material.unit.manage</code> / <code>warehouse.view</code> / <code>warehouse.manage</code> / <code>warehouse.ledger.view</code> / <code>warehouse.stocktake</code>。</p>
+<h2 id="section-7">2.5 生产资料</h2>
+<p>产品档案与 BOM、客户档案、工序档案、工艺路线、不良原因。这些页面只调整过菜单分组，路由、URL 与权限码仍属 <code>production</code> 系列。</p>
+<h2 id="section-8">2.6 生产管理</h2>
+<ul><li><strong>生产工单</strong>：工序流转、消耗工时、领料余量校验、成品/良品/不良数量与不良原因；待开始工单锁定工序执行，只有进行中工单可流转。</li><li><strong>产能排程</strong>：L1 交期倒排与超期预警；L2 有限产能正排、甘特图、按优先级/交期排序、跳过周末、只读建议、确认回写计划日期、人工锁定保护。</li><li><strong>进度看板</strong>：按交期的并列柱状图 + 状态占比环形图，与工单列表同源数据。</li></ul>
+<p>权限：<code>production.view</code> / <code>production.manage</code> / <code>production.schedule</code> / <code>production.issue</code>。</p>
+<h2 id="section-9">2.7 质量管理</h2>
+<p>质检单支持 IQC 来料 / IPQC 制程 / OQC 出货检验，可关联采购来料、工单、产品与供应商，名称存快照。被检物料与被检产品严格二选一（选中一个另一个置灰禁用并清空）。检验项目逐条记录标准、实测值、判定与备注，整单判定由明细自动汇总，存在不合格必须选不良原因。</p>
+<p>权限：<code>quality.view</code> / <code>quality.manage</code>。</p>
+<h2 id="section-10">2.8 成本核算</h2>
+<p>人工费率参数；按工单/产品核算成本（BOM 用量 × 最近采购价 + 工序工时 × 费率），支持「预览 → 确认保存」两步，金额服务端计算；历史记录为快照，不受参数变化影响。</p>
+<p>权限：<code>cost.view</code> / <code>cost.manage</code>。</p>
+<h2 id="section-11">2.9 组织人事</h2>
+<p>部门树（可指定负责人、维护层级）、人员管理（新建/停用/多角色分配/头像）。部门负责人自动获得本部门及子部门的考勤、请假与工单数据权限。</p>
+<p>权限：<code>dept.manage</code> / <code>hr.view</code> / <code>hr.manage</code>。</p>
+<h2 id="section-12">2.10 考勤管理</h2>
+<p>打卡与迟到早退判定（按班次工作时段）、打卡记录、月度统计、请假申请、我的单据、加班申请单、待我审批。</p>
+<ul><li><strong>我的单据</strong>：页签为「我的请假 → 我的加班 → 待我审批」，顶部两个申请按钮；加班单提交后自动流转到待我审批加班栏。</li><li><strong>待我审批</strong>：<code>?kind=leave|overtime</code> 双栏审批，主管按部门数据权限处理，已处理单据不可重复审批。</li><li><strong>加班申请单</strong>：跨天结束时间视为次日，时长服务端计算；已批准加班小时自动带入薪资单。</li></ul>
+<p>权限：<code>attendance.clock</code> / <code>attendance.view</code> / <code>attendance.view_all</code> / <code>attendance.leave.apply</code> / <code>attendance.leave.approve</code> / <code>attendance.overtime.apply</code> / <code>attendance.overtime.approve</code> / <code>attendance.summary.view</code>。</p>
+<h2 id="section-13">2.11 薪资管理</h2>
+<p>薪资档案（月薪 + 小时费率）与月度薪资单。薪资单按当月打卡、已批准请假、已批准加班计算：缺勤扣款按工作日折算，加班费 = 小时 × 费率 × 1.5，加补贴减扣款得应发/实发；实发为人工确认口径，不含个税社保。保存走「生成预览 → 确认保存」，校验失败保留预览，同月软删记录自动恢复。</p>
+<p>权限：<code>payroll.view</code> / <code>payroll.manage</code>。</p>
+<h2 id="section-14">2.12 文件资料</h2>
+<p>文件分类树、上传/下载、按分类/角色/部门设置可见范围，图片/PDF 内联预览，TXT/CSV/docx/xlsx/xls 内容级解析预览，旧 doc/ppt 提示下载。</p>
+<p>权限：<code>files.view</code> / <code>files.manage</code>。</p>
+<h2 id="section-15">2.13 系统管理</h2>
+<p>角色权限、权限点总览、操作日志、字典翻译、班次设置、回收站。</p>
+<ul><li><strong>班次设置</strong>：白班/夜班可自定义多个工作时段与休息时段；夜班跨天按上班日归集；员工在人员档案指定班次。</li><li><strong>字典翻译</strong>：中/英/日/韩四语字典，支持采集页面中文、导入内置词条、同步配置数据；业务数据不翻译。</li><li><strong>回收站</strong>：所有软删数据统一恢复入口，可彻底删除；彻底删除会清理外键引用且不可恢复。</li></ul>
+<p>权限：<code>rbac.manage</code> / <code>system.log.view</code> / <code>system.i18n.manage</code> / <code>system.attendance.manage</code> / <code>system.recycle</code> / <code>system.export</code> / <code>system.import</code>。</p>
+<h2 id="section-16">2.14 帮助中心</h2>
+<p>咨询问答（本地 FAQ 检索，悬浮按钮 + 侧栏入口）与 FAQ 维护（超管）。内置 73 条操作手册 SOP，覆盖 18 个分类；检索纯本地、不联网、不调用大模型；导入按问题幂等，不覆盖管理员编辑。</p>
+<p>权限：<code>help.faq.view</code> / <code>help.faq.manage</code>。</p>
+<p>---</p>
+<h1 id="section-17">3. 公共功能</h1>
+<table><thead><tr><th>功能</th><th>说明</th></tr></thead><tbody><tr><td>登录与访问控制</td><td>全局未登录拦截；不写 remember cookie；旧 remember_token 主动清除</td></tr><tr><td>国际化</td><td>顶部语言切换；静态文案 <code>tr</code>、配置数据 <code>ct</code> 整句翻译，业务数据保持原文</td></tr><tr><td>全站分页</td><td>创建时间倒序；每页 10/20/50/100 或 1~200 自定义，cookie 记忆；一页多列表独立参数</td></tr><tr><td>批量删除</td><td>统一入口与 handler，逐条执行、部分成功汇总；单条与批量共用守卫</td></tr><tr><td>弹窗录入</td><td>档案页列表 + Modal 表单，URL 参数控制打开</td></tr><tr><td>回车交互</td><td>查询框回车查询；录入表单末字段回车提交；textarea Ctrl+Enter 提交</td></tr><tr><td>数据导入</td><td>人员/考勤/库存支持 CSV/Excel；下载模板只含列名，不含业务数据</td></tr><tr><td>操作日志</td><td>新增/编辑/删除/审批/确认/冲销等关键动作留痕，可按人与时间筛选</td></tr><tr><td>软删除</td><td>页面隐藏、数据库保留；回收站恢复；彻底删除需管理员二次确认</td></tr></tbody></table>
+<p>---</p>
+<h1 id="section-18">4. 交付与授权</h1>
+<ul><li>发布包只含源码、迁移（表结构）、配置模板与系统管理初始化数据；业务数据不打包。</li><li>现场 <code>flask db upgrade</code> 后用 <code>scripts/seed_system.py --verify</code> 初始化，断言业务表为空。</li><li>商务授权推荐年度定期授权 + 节点锁定 + 离线许可文件 + 续期码；当前源码未内置 License 强制校验，详见 <code>docs/项目交付与授权方案.md</code>。</li></ul>
+<p>---</p>
+<p>*本说明书按当前源码与 <code>README.md</code> 功能清单编写；新增功能必须同步更新本文件与权限表。*</p>
+<p class="note">— 文档结束 —</p>
+</section>
+</body></html>

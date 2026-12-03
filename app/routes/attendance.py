@@ -1,8 +1,8 @@
-"""考勤路由：打卡（含迟到判定落库）、个人记录、月度统计、部门汇总、请假申请与审批。
+"""考勤路由：打卡（含迟到判定落库）、个人记录、月度统计、部门汇总、请假/加班申请与审批。
 
 数据权限按部门过滤；写操作（审批）显式校验目标部门在管辖范围内，否则 403。
 """
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -11,8 +11,10 @@ from sqlalchemy import func
 from app import db
 from app.forms.attendance import ClockForm
 from app.forms.leave import LeaveApplyForm, LeaveApproveForm
+from app.forms.overtime import OvertimeApplyForm, OvertimeApproveForm
 from app.models.attendance import AttendanceRecord
 from app.models.leave import LeaveRequest
+from app.models.overtime import OvertimeRequest
 from app.models.org import Department
 from app.models.user import User
 from app.services import attendance_service
@@ -45,42 +47,60 @@ def base_attendance_query():
     return query.filter(AttendanceRecord.user_id.in_(allowed_ids))
 
 
+def _overtime_hours(start_time, end_time) -> float:
+    """加班时长：结束 ≤ 开始视为跨天到次日，服务端计算并保留 2 位。"""
+    base = date(2000, 1, 1)
+    start = datetime.combine(base, start_time)
+    end = datetime.combine(base, end_time)
+    if end <= start:
+        end += timedelta(days=1)
+    return round((end - start).total_seconds() / 3600.0, 2)
+
+
 @bp.route('/clock', methods=['GET', 'POST'])
 @login_required
 @permission_required('attendance.clock')
 def clock():
-    """每日签到/签退大按钮 + 当日状态（重复点击幂等）；判定落库。"""
+    """签到/签退大按钮（重复点击幂等）；按员工班次判定，跨天夜班签退归到上班日。"""
+    from app.services import shift_service
     form = ClockForm()
+    shift = shift_service.get_shift(user=current_user)
     work_date = today()
     record = AttendanceRecord.query.filter_by(user_id=current_user.id,
                                               work_date=work_date).first()
     if form.validate_on_submit():
         action = request.form.get('action', 'in')
-        record = AttendanceRecord.query.filter_by(user_id=current_user.id,
-                                                  work_date=work_date).first()
+        current_time = now()
         if action == 'in':
+            record = AttendanceRecord.query.filter_by(user_id=current_user.id,
+                                                      work_date=work_date).first()
             if record is None:
                 record = AttendanceRecord(user_id=current_user.id, work_date=work_date,
-                                          check_in_at=now())
+                                          check_in_at=current_time)
                 db.session.add(record)
                 attendance_service.evaluate_record(record)
                 db.session.commit()
                 flash('签到成功：%s' % record.check_in_at.strftime('%H:%M:%S'), 'success')
             elif record.check_in_at is None:
-                record.check_in_at = now()
+                record.check_in_at = current_time
                 attendance_service.evaluate_record(record)
                 db.session.commit()
                 flash('签到成功：%s' % record.check_in_at.strftime('%H:%M:%S'), 'success')
             else:
                 flash('今日已签到，无需重复操作', 'info')
-        else:  # out
+        else:  # out：跨天夜班凌晨签退归到上班日
+            target_date = shift_service.resolve_check_out_work_date(shift, current_time)
+            record = AttendanceRecord.query.filter_by(user_id=current_user.id,
+                                                      work_date=target_date).first()
             if record is None or record.check_in_at is None:
                 flash('请先签到再签退', 'warning')
             elif record.check_out_at is None:
-                record.check_out_at = now()
+                record.check_out_at = current_time
                 attendance_service.evaluate_record(record)
                 db.session.commit()
-                flash('签退成功：%s' % record.check_out_at.strftime('%H:%M:%S'), 'success')
+                flash('签退成功：%s（归属班次日期 %s）'
+                      % (record.check_out_at.strftime('%H:%M:%S'), target_date.isoformat()),
+                      'success')
             else:
                 flash('今日已签退', 'info')
         return redirect(url_for('attendance.clock'))
@@ -88,7 +108,7 @@ def clock():
     recent = (base_attendance_query().filter_by(user_id=current_user.id)
               .order_by(AttendanceRecord.work_date.desc()).limit(10).all())
     return render_template('attendance/clock.html', form=form, record=record,
-                           work_date=work_date, recent=recent)
+                           work_date=work_date, recent=recent, shift=shift)
 
 
 @bp.route('/records')
@@ -280,28 +300,75 @@ def leave_new():
 
 @bp.route('/leave/list')
 @login_required
-@permission_required('attendance.leave.apply')
 def leave_list():
-    """我的请假：时间线状态列表。"""
+    """我的单据：本人请假与加班统一入口，?kind=leave|overtime 切换页签。"""
+    kind = request.args.get('kind', 'leave')
+    if kind not in ('leave', 'overtime'):
+        kind = 'leave'
+    if kind == 'overtime':
+        if not has_permission(current_user, 'attendance.overtime.apply'):
+            abort(403)
+        pagination = paginate_latest(
+            OvertimeRequest.query.filter_by(applicant_id=current_user.id), OvertimeRequest)
+        approved_hours = db.session.query(func.coalesce(func.sum(OvertimeRequest.hours), 0)).filter(
+            OvertimeRequest.applicant_id == current_user.id,
+            OvertimeRequest.status == 'approved',
+        ).scalar()
+        return render_template('attendance/leave_list.html', pagination=pagination,
+                               view='mine', kind='overtime',
+                               approved_hours=round(float(approved_hours or 0), 2),
+                               status_labels=OvertimeRequest.STATUS_LABELS)
+    if not has_permission(current_user, 'attendance.leave.apply'):
+        abort(403)
     pagination = paginate_latest(LeaveRequest.query.filter_by(applicant_id=current_user.id),
                                  LeaveRequest)
     return render_template('attendance/leave_list.html', pagination=pagination,
-                           view='mine', status_labels=LeaveRequest.STATUS_LABELS)
+                           view='mine', kind='leave', status_labels=LeaveRequest.STATUS_LABELS)
 
 
 @bp.route('/leave/approvals')
 @login_required
-@permission_required('attendance.leave.approve')
 def leave_approvals():
-    """待我审批：仅本部门（含子部门）的 pending 申请（数据权限收窄）。"""
+    """待我审批：请假与加班两类 pending 申请同页分栏，均按本部门（含子部门）收窄。
+
+    权限：请假审批与加班审批任一即可进入；只有加班审批权限时自动落到加班栏。
+    """
+    can_leave = has_permission(current_user, 'attendance.leave.approve')
+    can_overtime = has_permission(current_user, 'attendance.overtime.approve')
+    if not (can_leave or can_overtime):
+        abort(403)
+
+    kind = request.args.get('kind', 'leave')
+    if kind not in ('leave', 'overtime'):
+        kind = 'leave'
+    if kind == 'leave' and not can_leave and can_overtime:
+        return redirect(url_for('attendance.leave_approvals', kind='overtime'))
+    if kind == 'overtime' and not can_overtime:
+        abort(403)
+
     scope = visible_department_ids(current_user)
-    query = LeaveRequest.query.filter_by(status='pending')
-    if scope is not None:
-        query = query.filter(LeaveRequest.department_id.in_(scope or [-1]))
-    pagination = paginate_latest(query, LeaveRequest)
-    return render_template('attendance/leave_list.html', pagination=pagination,
-                           view='approvals', status_labels=LeaveRequest.STATUS_LABELS,
-                           approve_form=LeaveApproveForm())
+    pagination = None
+    overtime_pagination = None
+    if kind == 'leave':
+        query = LeaveRequest.query.filter_by(status='pending')
+        if scope is not None:
+            query = query.filter(LeaveRequest.department_id.in_(scope or [-1]))
+        pagination = paginate_latest(query, LeaveRequest)
+    else:
+        query = OvertimeRequest.query.filter_by(status='pending')
+        if scope is not None:
+            query = query.filter(OvertimeRequest.department_id.in_(scope or [-1]))
+        overtime_pagination = paginate_latest(
+            query, OvertimeRequest, page_param='ot_page', per_page_param='ot_per_page')
+
+    return render_template('attendance/leave_list.html',
+                           pagination=pagination, overtime_pagination=overtime_pagination,
+                           view='approvals', kind=kind,
+                           can_leave=can_leave, can_overtime=can_overtime,
+                           status_labels=LeaveRequest.STATUS_LABELS,
+                           overtime_status_labels=OvertimeRequest.STATUS_LABELS,
+                           approve_form=LeaveApproveForm(),
+                           overtime_approve_form=OvertimeApproveForm())
 
 
 @bp.route('/leave/<int:leave_id>/approve', methods=['POST'])
@@ -364,8 +431,121 @@ def leave_delete(leave_id):
     """软删除请假申请：申请人本人可删；审批人可删管辖范围内的申请，回收站可恢复。"""
     ok, message = _delete_leave_request(leave_id)
     flash(message, 'success' if ok else 'danger')
-    # 审批人从待办页删除则回待办页；本人删除则回我的请假
+    # 审批人从待办页删除则回待办页；本人删除则回我的单据
     from_approvals = request.referrer and '/leave/approvals' in request.referrer
     return redirect(url_for('attendance.leave_approvals' if from_approvals
                             else 'attendance.leave_list'))
+
+
+# ---------------- 加班申请单 ----------------
+
+@bp.route('/overtime/new', methods=['GET', 'POST'])
+@login_required
+@permission_required('attendance.overtime.apply')
+def overtime_new():
+    """提交加班申请：日期/时段/类型/事由，时长服务端计算，状态 pending。"""
+    form = OvertimeApplyForm()
+    if form.validate_on_submit():
+        hours = _overtime_hours(form.start_time.data, form.end_time.data)
+        if hours <= 0:
+            form.end_time.errors.append('加班时长必须大于 0')
+        else:
+            record = OvertimeRequest(
+                applicant_id=current_user.id,
+                department_id=current_user.department_id,
+                work_date=form.work_date.data,
+                start_time=form.start_time.data,
+                end_time=form.end_time.data,
+                hours=hours,
+                overtime_type=form.overtime_type.data,
+                reason=form.reason.data.strip(),
+                status='pending',
+                created_at=now(),
+            )
+            db.session.add(record)
+            db.session.commit()
+            flash('加班申请已提交，等待审批', 'success')
+            return redirect(url_for('attendance.overtime_list'))
+    return render_template('attendance/overtime_form.html', form=form)
+
+
+@bp.route('/overtime/list')
+@login_required
+@permission_required('attendance.overtime.apply')
+def overtime_list():
+    """我的加班：本人全部申请 + 已批准小时数汇总。"""
+    query = OvertimeRequest.query.filter_by(applicant_id=current_user.id)
+    pagination = paginate_latest(query, OvertimeRequest)
+    approved_hours = db.session.query(func.coalesce(func.sum(OvertimeRequest.hours), 0)).filter(
+        OvertimeRequest.applicant_id == current_user.id,
+        OvertimeRequest.status == 'approved',
+    ).scalar()
+    return render_template('attendance/overtime_list.html', pagination=pagination,
+                           approved_hours=round(float(approved_hours or 0), 2),
+                           status_labels=OvertimeRequest.STATUS_LABELS)
+
+
+@bp.route('/overtime/<int:overtime_id>/approve', methods=['POST'])
+@login_required
+@permission_required('attendance.overtime.approve')
+def overtime_approve(overtime_id):
+    """审批加班：批准/驳回（单级终态），越部门 403，重复处理拒绝。"""
+    record = db.get_or_404(OvertimeRequest, overtime_id)
+    scope = visible_department_ids(current_user)
+    if scope is not None and record.department_id not in scope:
+        abort(403)
+    if record.status != 'pending':
+        flash('该申请已处理，不能重复审批', 'warning')
+        return redirect(url_for('attendance.leave_approvals', kind='overtime'))
+
+    form = OvertimeApproveForm()
+    decision = request.form.get('decision', '')
+    if decision not in ('approve', 'reject'):
+        abort(400)
+    if not form.validate_on_submit():
+        flash('审批意见格式不正确', 'danger')
+        return redirect(url_for('attendance.leave_approvals', kind='overtime'))
+
+    record.status = 'approved' if decision == 'approve' else 'rejected'
+    record.approver_id = current_user.id
+    record.approved_at = now()
+    record.approve_comment = form.approve_comment.data or ''
+    log_operation(module='attendance', action='approve', target_type='overtime_request',
+                  target_id=record.id,
+                  summary='%s加班申请#%s（%s）' % (
+                      '批准' if decision == 'approve' else '驳回',
+                      record.id, record.applicant.display_name()))
+    db.session.commit()
+    flash('已%s' % ('批准' if decision == 'approve' else '驳回'), 'success')
+    return redirect(url_for('attendance.leave_approvals', kind='overtime'))
+
+
+@register_bulk_delete('overtime_request', permission='attendance.overtime.apply', label='加班申请')
+def _delete_overtime_request(overtime_id):
+    """加班申请软删除统一 handler：单条与批量删除共用。"""
+    record = db.get_or_404(OvertimeRequest, overtime_id)
+    applicant = db.session.get(User, record.applicant_id)
+    allowed = record.applicant_id == current_user.id or (
+        has_permission(current_user, 'attendance.overtime.approve')
+        and applicant is not None and _user_in_scope(applicant)
+    )
+    if not allowed:
+        abort(403)
+    oid = record.id
+    applicant_name = applicant.display_name() if applicant else '未知员工'
+    mark_deleted(record, module='attendance', target_type='overtime_request',
+                 summary='删除 %s 的加班申请#%s，可在回收站恢复' % (applicant_name, oid))
+    return True, '加班申请 #%s 已删除，可在回收站恢复' % oid
+
+
+@bp.route('/overtime/<int:overtime_id>/delete', methods=['POST'])
+@login_required
+@permission_required('attendance.overtime.apply')
+def overtime_delete(overtime_id):
+    """软删除加班申请：本人可删，审批人可删管辖范围内的申请。"""
+    ok, message = _delete_overtime_request(overtime_id)
+    flash(message, 'success' if ok else 'danger')
+    from_approvals = request.referrer and '/approvals' in request.referrer
+    return redirect(url_for('attendance.leave_approvals', kind='overtime') if from_approvals
+                    else url_for('attendance.overtime_list'))
 

@@ -133,6 +133,7 @@ def employee_new():
             phone=form.phone.data or None,
             position=form.position.data or None,
             department_id=form.department_id.data or None,
+            shift_id=form.shift_id.data or None,
             hire_date=form.hire_date.data,
         )
         user.set_password(form.password.data)
@@ -168,6 +169,7 @@ def employee_edit(user_id):
         user.phone = form.phone.data or None
         user.position = form.position.data or None
         user.department_id = form.department_id.data or None
+        user.shift_id = form.shift_id.data or None
         user.hire_date = form.hire_date.data
         user.roles = Role.query.filter(Role.id.in_(form.roles.data or [])).all()
         if form.password.data:

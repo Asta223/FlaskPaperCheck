@@ -9,28 +9,17 @@ from flask import current_app
 from app import db
 from app.models.attendance import AttendanceRecord
 from app.models.leave import LeaveRequest
+from app.services import attendance_config_service
 from app.utils.time_utils import today, workdays_in_month
 
 
-def _parse_hhmm(value: str) -> time:
-    """解析 'HH:MM' 配置字符串为 time。"""
-    try:
-        hour, minute = str(value).split(':')
-        return time(int(hour), int(minute))
-    except (ValueError, AttributeError):
-        return time(9, 0)
-
-
 def _thresholds() -> tuple:
-    """返回 (shift_start, late_cutoff, shift_end, early_cutoff) 四个 time。"""
-    cfg = current_app.config
-    shift_start = _parse_hhmm(cfg.get('SHIFT_START', '09:00'))
-    shift_end = _parse_hhmm(cfg.get('SHIFT_END', '18:00'))
-    late_grace = int(cfg.get('LATE_GRACE_MIN', 15))
-    early_grace = int(cfg.get('EARLY_GRACE_MIN', 15))
-    late_cutoff = (datetime.combine(today(), shift_start) + timedelta(minutes=late_grace)).time()
-    early_cutoff = (datetime.combine(today(), shift_end) - timedelta(minutes=early_grace)).time()
-    return shift_start, late_cutoff, shift_end, early_cutoff
+    """返回 (shift_start, late_cutoff, shift_end, early_cutoff) 四个 time。
+
+    兼容保留：默认白班的阈值，供仍按单例口径读取的调用方使用。
+    实际打卡判定已改为按员工所属班次（见 evaluate_record）。
+    """
+    return attendance_config_service.thresholds()
 
 
 def is_workday(day) -> bool:
@@ -40,31 +29,26 @@ def is_workday(day) -> bool:
 
 
 def evaluate_record(record: AttendanceRecord) -> AttendanceRecord:
-    """在打卡写入时判定迟到/早退并落库（不 commit，由调用方随业务提交）。
+    """在打卡写入时按员工所属班次判定迟到/早退并落库（不 commit）。
 
-    规则：工作日签到晚于 09:15 → late_minutes>0；签退早于 17:45 → early_leave_minutes>0；
-    非工作日不判。day_status 用逗号分隔短码（可组合 late,early）。
+    规则：工作日签到晚于「班次上班时间+迟到宽限」→ late_minutes>0；
+    签退早于「班次下班时间-早退宽限」→ early_leave_minutes>0；非工作日不判。
+    跨天夜班的下班时间落在次日，判定用完整 datetime 计算，避免负分钟。
+    day_status 用逗号分隔短码（可组合 late,early）。
     """
     late_minutes = 0
     early_minutes = 0
     codes = []
 
     if is_workday(record.work_date):
-        shift_start, late_cutoff, shift_end, early_cutoff = _thresholds()
-        if record.check_in_at:
-            check_in = record.check_in_at.time()
-            if check_in > late_cutoff:
-                late_minutes = max(0, int(
-                    (datetime.combine(record.work_date, check_in)
-                     - datetime.combine(record.work_date, shift_start)).total_seconds() // 60))
-                codes.append(AttendanceRecord.DAY_LATE)
-        if record.check_out_at:
-            check_out = record.check_out_at.time()
-            if check_out < early_cutoff:
-                early_minutes = max(0, int(
-                    (datetime.combine(record.work_date, shift_end)
-                     - datetime.combine(record.work_date, check_out)).total_seconds() // 60))
-                codes.append(AttendanceRecord.DAY_EARLY)
+        from app.services import shift_service
+        user = getattr(record, 'user', None)
+        shift = shift_service.get_shift(user=user)
+        result = shift_service.judge_clock(
+            shift, record.work_date, record.check_in_at, record.check_out_at)
+        late_minutes = result['late_minutes']
+        early_minutes = result['early_minutes']
+        codes = [c for c in result['day_status'].split(',') if c and c != 'normal']
 
     record.late_minutes = late_minutes
     record.early_leave_minutes = early_minutes

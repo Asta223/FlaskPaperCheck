@@ -95,7 +95,7 @@
                         <tr>
                             {% if can_manage %}<td>{{ bulk_checkbox(f.id, f.name) }}</td>{% endif %}
                             <td><i class="bi bi-file-earmark"></i> {{ f.name }}</td>
-                            <td>{{ f.category.name if f.category else '-' }}</td>
+                            <td>{{ f.category.name|ct if f.category else '-' }}</td>
                             <td>{{ f.size_display }}</td>
                             <td>
                                 {% if f.visibility_type == 'all' %}<span class="badge bg-success">全员</span>

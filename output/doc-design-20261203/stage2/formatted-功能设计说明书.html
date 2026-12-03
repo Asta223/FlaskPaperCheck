@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>功能设计说明书</title><style>
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", monospace;
+  --fs-body: 12pt;
+  --fs-h1: 20pt;
+  --fs-h2: 16pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #212121;
+  --color-primary: #1F4E79;
+  --color-muted: #555555;
+  --color-border: #C9D3DD;
+  --color-code-bg: #F2F4F7;
+  --color-cover-bg: #FFFFFF;
+  --fw-bold: 700;
+  --indent-body: 2em;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16cm;
+  --cell-pad: 5px;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+    text-indent: var(--indent-body); margin: var(--spacing-paragraph) 0; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--ff-heading); color: var(--color-primary); font-weight: var(--fw-bold);
+    margin: var(--spacing-section) 0 var(--spacing-paragraph) 0; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-h3); }
+table { border-collapse: collapse; width: 100%; margin: var(--spacing-paragraph) 0; }
+th, td { border: 1px solid var(--color-border); padding: var(--cell-pad);
+         font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+         text-align: left; vertical-align: top; }
+th { font-weight: var(--fw-bold); }
+ul, ol { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.5; }
+pre { background: var(--color-code-bg); border: 1px solid var(--color-border);
+      padding: var(--cell-pad); font-family: var(--ff-mono); font-size: var(--fs-body);
+      white-space: pre-wrap; }
+code { font-family: var(--ff-mono); font-size: var(--fs-body); background: var(--color-code-bg); }
+blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body);
+             color: var(--color-muted); }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+               font-weight: var(--fw-bold); color: var(--color-primary); text-align: center;
+               text-indent: 0; margin-top: var(--spacing-section); }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+             color: var(--color-muted); text-align: center; text-indent: 0; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h2); color: var(--color-primary);
+             text-align: center; text-indent: 0; }
+.note { color: var(--color-muted); }
+</style></head><body>
+<section role="cover">
+<p class="cover-title">功能设计说明书</p>
+<p class="cover-sub">工厂管理系统 · 项目交付文档</p>
+<p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
+</section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 概述</a><ol><li><a href="#section-2">1.1 技术架构</a></li></ol><ol><li><a href="#section-3">1.2 分层结构</a></li></ol><ol><li><a href="#section-4">1.3 数据表总览</a></li></ol></li><li><a href="#section-5">2. 权限设计</a><ol><li><a href="#section-6">2.1 权限点注册表</a></li></ol><ol><li><a href="#section-7">2.2 装饰器与 superadmin 硬放行</a></li></ol><ol><li><a href="#section-8">2.3 内置角色（6 → 10）</a></li></ol><ol><li><a href="#section-9">2.4 菜单按权限过滤</a></li></ol><ol><li><a href="#section-10">2.5 部门数据权限收窄</a></li></ol></li><li><a href="#section-11">3. 分模块功能设计</a><ol><li><a href="#section-12">3.1 认证与个人信息（<code>auth</code>）</a></li></ol><ol><li><a href="#section-13">3.2 工作台（<code>main</code>）</a></li></ol><ol><li><a href="#section-14">3.3 人事与部门（<code>hr</code>）</a></li></ol><ol><li><a href="#section-15">3.4 角色权限 RBAC（<code>rbac</code>）</a></li></ol><ol><li><a href="#section-16">3.5 考勤（<code>attendance</code>）</a></li></ol><ol><li><a href="#section-17">3.6 生产（<code>production</code>）</a></li></ol><ol><li><a href="#section-18">3.7 物料与单位换算（<code>material</code> + <code>warehouse</code> 单位部分）</a></li></ol><ol><li><a href="#section-19">3.8 仓库（<code>warehouse</code> + <code>stockops</code>）</a></li></ol><ol><li><a href="#section-20">3.9 销售（<code>sales</code>）</a></li></ol><ol><li><a href="#section-21">3.10 采购（<code>purchase</code>）</a></li></ol><ol><li><a href="#section-22">3.11 成本核算（<code>cost</code>）</a></li></ol><ol><li><a href="#section-23">3.12 薪资管理（<code>payroll</code>）</a></li></ol><ol><li><a href="#section-24">3.13 质量检验（<code>quality</code>）</a></li></ol><ol><li><a href="#section-25">3.14 文件（<code>files</code>）</a></li></ol><ol><li><a href="#section-26">3.15 站内聊天（<code>chat</code>）</a></li></ol><ol><li><a href="#section-27">3.16 系统管理（<code>system</code>）</a></li></ol><ol><li><a href="#section-28">3.17 数据导入（<code>data_import</code>）</a></li></ol></li><li><a href="#section-29">4. 公共机制</a><ol><li><a href="#section-30">4.1 软删除 + 回收站</a></li></ol><ol><li><a href="#section-31">4.2 数据权限收窄</a></li></ol><ol><li><a href="#section-32">4.3 全站分页</a></li></ol><ol><li><a href="#section-33">4.4 批量删除统一 handler</a></li></ol><ol><li><a href="#section-34">4.5 弹窗录入机制</a></li></ol><ol><li><a href="#section-35">4.6 备注列与查询</a></li></ol><ol><li><a href="#section-36">4.7 树形样式与 UI 设计系统</a></li></ol></li><li><a href="#section-37">5. 关键业务口径</a><ol><li><a href="#section-38">5.1 单号规则</a></li></ol><ol><li><a href="#section-39">5.2 库存联动与冲销</a></li></ol><ol><li><a href="#section-40">5.3 成本计算口径（<code>cost_service.py</code>）</a></li></ol><ol><li><a href="#section-41">5.4 薪资计算口径（<code>payroll_service.py</code>）</a></li></ol><ol><li><a href="#section-42">5.5 L1 排产倒推口径（<code>scheduling_service.py</code>）</a></li></ol><ol><li><a href="#section-43">5.6 考勤判定口径</a></li></ol><ol><li><a href="#section-44">5.7 工作日历工具（<code>time_utils.py</code>）</a></li></ol></li><li><a href="#section-45">6. 配置与部署要点</a></li><li><a href="#section-46">7. 授权与发布包设计</a><ol><li><a href="#section-47">7.1 商务授权与系统权限的分界</a></li></ol><ol><li><a href="#section-48">7.2 发布包功能边界</a></li></ol></li></ol></nav></section>
+<section role="body" data-page-restart="1">
+<blockquote><p>文档版本：v1.0 ｜ 编写日期：2026-12-01 ｜ 状态：交付说明 项目：工厂管理系统（<code>factory-mgmt</code>），Flask 单体 + Jinja2 + Bootstrap5，中文内网部署 编写依据：<code>README.md</code>、<code>docs/PRD*.md</code>、<code>docs/ARCHITECTURE*.md</code>，以及 <code>app/</code>（<code>models/</code>、<code>routes/</code>、<code>services/</code>、<code>utils/</code>）、<code>scripts/seed.py</code>、<code>config.py</code> 真实源码 读者：开发、实施、系统管理员</p></blockquote>
+<p>---</p>
+<h1 id="section-1">1. 概述</h1>
+<h2 id="section-2">1.1 技术架构</h2>
+<table><thead><tr><th>层</th><th>技术</th><th>说明</th></tr></thead><tbody><tr><td>Web 框架</td><td>Flask 2.2.5（应用工厂模式）</td><td><code>app/__init__.py</code> 的 <code>create_app()</code> 初始化扩展、注册蓝图、注入上下文</td></tr><tr><td>ORM</td><td>Flask-SQLAlchemy 3.0.5</td><td>模型位于 <code>app/models/</code>，<strong>48 张 ORM 表 + 4 张多对多关联表</strong></td></tr><tr><td>登录</td><td>Flask-Login</td><td><code>UserMixin</code> + <code>user_loader</code>，<code>login_manager.login_view = 'auth.login'</code></td></tr><tr><td>表单</td><td>Flask-WTF</td><td>全站表单 CSRF 防护，<code>app/forms/</code> 分模块维护</td></tr><tr><td>迁移</td><td>Flask-Migrate（Alembic）</td><td>单一线性迁移链，head <code>e6f7a8b9c0d1</code></td></tr><tr><td>前端</td><td>Jinja2 服务端渲染 + Bootstrap 5（本地托管）+ Bootstrap Icons</td><td>无前后端分离、无 CDN 外链、无前端构建步骤</td></tr><tr><td>图表</td><td>纯 HTML/CSS（flex 柱状图 + <code>conic-gradient</code> 环形图）</td><td>未引入 ECharts 等依赖，内网离线可用</td></tr><tr><td>服务运行</td><td>Waitress</td><td><code>start_server.py</code>，端口/线程数由 <code>.env</code> 配置</td></tr><tr><td>数据库</td><td>MySQL（正式，<code>FactoryManagementSystem</code>）或 SQLite（开发验证）</td><td><code>DATABASE_URL</code> 优先，其次 <code>DB_ENGINE</code>，最后 MySQL 分项变量</td></tr></tbody></table>
+<h2 id="section-3">1.2 分层结构</h2>
+<pre>Route(蓝图/Controller)  →  Form(Flask-WTF 校验)  →  Model(SQLAlchemy)
+                                              ↘  Service(业务事务：库存/考勤/聊天/成本/薪资/排产/导入/批量删除)
+                                              ↘  Utils(权限/菜单/时间/数据权限/分页/头像)</pre>
+<ul><li><strong>18 个蓝图路由文件</strong>（<code>app/routes/</code>），共 6000+ 行路由代码。</li><li><strong>统一入口</strong>：<code>app/__init__.py</code> 注册全部蓝图，并注入 <code>current_menu</code>（按权限过滤）、<code>unit_name_choices</code>、<code>avatar_url</code>、<code>default_avatar_url</code>、<code>static_version</code> 等模板上下文。</li><li><strong>统一过滤器</strong>：<code>fmt_dt</code>（<code>YYYY-MM-DD HH:mm</code>）、<code>fmt_date</code>（<code>YYYY-MM-DD</code>）、<code>perm_codes</code>（权限码集合）。</li><li><strong>错误页</strong>：403、404 统一模板；业务页面返回 <code>Cache-Control: no-store, must-revalidate</code>。</li></ul>
+<h2 id="section-4">1.3 数据表总览</h2>
+<table><thead><tr><th>域</th><th>表</th></tr></thead><tbody><tr><td>用户与权限</td><td><code>users</code>、<code>roles</code>、<code>permissions</code>、<code>user_roles</code>、<code>role_permissions</code></td></tr><tr><td>组织与考勤</td><td><code>departments</code>、<code>attendance_records</code>、<code>leave_requests</code></td></tr><tr><td>生产</td><td><code>products</code>、<code>bom_items</code>、<code>processes</code>、<code>process_routes</code>、<code>process_route_items</code>、<code>defect_reasons</code>、<code>work_orders</code>、<code>work_order_steps</code></td></tr><tr><td>物料与单位</td><td><code>material_categories</code>、<code>materials</code>、<code>units</code>、<code>unit_conversions</code></td></tr><tr><td>仓储</td><td><code>warehouses</code>、<code>inventories</code>、<code>stock_documents</code>、<code>stock_ledgers</code>、<code>stock_warning_states</code>、<code>notifications</code></td></tr><tr><td>经营</td><td><code>customers</code>、<code>suppliers</code>、<code>sales_orders</code>、<code>sales_order_items</code>、<code>delivery_notes</code>、<code>delivery_note_items</code>、<code>purchase_orders</code>、<code>purchase_order_items</code>、<code>purchase_receipts</code>、<code>purchase_receipt_items</code></td></tr><tr><td>质量</td><td><code>inspection_orders</code>、<code>inspection_items</code></td></tr><tr><td>成本与薪资</td><td><code>cost_configs</code>、<code>cost_records</code>、<code>salary_profiles</code>、<code>salary_records</code></td></tr><tr><td>盘点调拨</td><td><code>stocktakings</code>、<code>stocktaking_items</code>、<code>stock_transfers</code></td></tr><tr><td>文件与聊天</td><td><code>file_categories</code>、<code>factory_files</code>、<code>file_role_visibility</code>、<code>file_department_visibility</code>、<code>chat_messages</code>、<code>conversation_reads</code></td></tr><tr><td>系统</td><td><code>operation_logs</code></td></tr></tbody></table>
+<p>---</p>
+<h1 id="section-5">2. 权限设计</h1>
+<h2 id="section-6">2.1 权限点注册表</h2>
+<p><code>app/utils/permissions.py</code> 的 <code>PERMISSION_REGISTRY</code> 是<strong>唯一声明处</strong>，结构为 <code>{模块中文名: {权限点: 中文名}}</code>，共 14 个分组、约 40 个权限点，供四处共用：</p>
+<ol><li>菜单渲染（<code>app/utils/menu.py</code>）</li><li>角色勾选矩阵（<code>app/templates/rbac/role_form.html</code>）</li><li>种子数据（<code>scripts/seed.py</code>）</li><li>装饰器校验（<code>@permission_required</code>）</li></ol>
+<p>命名约定：<code>模块.动作</code>，全部小写；动作分页面级（<code>view</code>）与操作级（<code>manage</code>/<code>clock</code>/<code>issue</code>/<code>approve</code> 等）。</p>
+<table><thead><tr><th>分组</th><th>权限点</th></tr></thead><tbody><tr><td>人员管理</td><td><code>hr.view</code>、<code>hr.manage</code></td></tr><tr><td>部门管理</td><td><code>dept.manage</code></td></tr><tr><td>角色权限</td><td><code>rbac.manage</code></td></tr><tr><td>考勤管理</td><td><code>attendance.clock</code>、<code>attendance.view</code>、<code>attendance.view_all</code>、<code>attendance.leave.apply</code>、<code>attendance.leave.approve</code>、<code>attendance.summary.view</code></td></tr><tr><td>生产管理</td><td><code>production.view</code>、<code>production.manage</code>、<code>production.issue</code>、<code>production.product.manage</code>、<code>production.process.manage</code>、<code>production.route.manage</code>、<code>production.defect_reason.manage</code>、<code>production.customer.manage</code>、<code>production.schedule</code>（L2 产能排程）</td></tr><tr><td>物料管理</td><td><code>material.manage</code>、<code>material.unit.manage</code></td></tr><tr><td>仓库管理</td><td><code>warehouse.view</code>、<code>warehouse.manage</code>、<code>warehouse.ledger.view</code>、<code>warehouse.supplier.manage</code>、<code>warehouse.stocktake</code></td></tr><tr><td>文件管理</td><td><code>files.view</code>、<code>files.manage</code></td></tr><tr><td>销售管理</td><td><code>sales.view</code>、<code>sales.manage</code></td></tr><tr><td>采购管理</td><td><code>purchase.view</code>、<code>purchase.manage</code></td></tr><tr><td>成本核算</td><td><code>cost.view</code>、<code>cost.manage</code></td></tr><tr><td>薪资管理</td><td><code>payroll.view</code>、<code>payroll.manage</code></td></tr><tr><td>质量管理</td><td><code>quality.view</code>、<code>quality.manage</code></td></tr><tr><td>系统管理</td><td><code>system.log.view</code>、<code>system.export</code>、<code>system.import</code>、<code>system.recycle</code></td></tr></tbody></table>
+<h2 id="section-7">2.2 装饰器与 superadmin 硬放行</h2>
+<pre>@bp.route(&#x27;/employees&#x27;)
+@login_required
+@permission_required(&#x27;hr.view&#x27;)
+def employee_list(): ...</pre>
+<ul><li><code>permission_required(*codes)</code>：<strong>任一</strong>权限点满足即放行，否则 <code>abort(403)</code> → 渲染 <code>errors/403.html</code>。</li><li>持内置角色 <code>superadmin</code>（<code>SUPERADMIN_CODE = 'superadmin'</code>）的用户<strong>直接放行全部权限</strong>，走代码硬编码分支，不查库。</li><li>权限码按请求缓存到 <code>flask.g</code>（键 <code>_perm_codes_&lt;user.id&gt;</code>），同一请求内不重复查库。</li><li>权限查询路径：<code>user_roles → role_permissions → permissions.code</code>。</li></ul>
+<pre>flowchart TD
+    A[&quot;请求受保护路由&quot;] --&gt; B[&quot;@login_required&quot;]
+    B --&gt;|&quot;未登录&quot;| C[&quot;重定向 /auth/login&quot;]
+    B --&gt;|&quot;已登录&quot;| D{&quot;持 superadmin?&quot;}
+    D --&gt;|&quot;是&quot;| E[&quot;硬放行&quot;]
+    D --&gt;|&quot;否&quot;| F[&quot;查 user_roles→role_permissions→permissions.code&quot;]
+    F --&gt; G{&quot;含所需权限点?&quot;}
+    G --&gt;|&quot;是&quot;| E
+    G --&gt;|&quot;否&quot;| H[&quot;abort(403) → errors/403.html&quot;]
+    E --&gt; I[&quot;进入视图：再过部门数据权限&quot;]</pre>
+<h2 id="section-8">2.3 内置角色（6 → 10）</h2>
+<p><code>scripts/seed.py</code> 的 <code>BUILTIN_ROLES</code> 现含 <strong>10 个内置角色</strong>（P0 为 6 个，P3 新增 4 个业务角色）。<code>is_builtin=True</code> 的角色不可删除。</p>
+<table><thead><tr><th>角色 code</th><th>名称</th><th>权限概要</th></tr></thead><tbody><tr><td><code>superadmin</code></td><td>超级管理员</td><td>全部权限点（代码硬编码放行）</td></tr><tr><td><code>leader</code></td><td>部门主管</td><td>本部门人员/考勤、工单调度、请假审批、导入导出、经营闭环各模块</td></tr><tr><td><code>keeper</code></td><td>仓管员</td><td>打卡/出入库/库存/物料/流水/领料/盘点调拨/库存导入</td></tr><tr><td><code>producer</code></td><td>生产管理员</td><td>打卡/工单创建与流转、领料、质检、成本查看</td></tr><tr><td><code>seller</code></td><td>销售员</td><td>打卡/销售订单与发货、查看工单进度</td></tr><tr><td><code>buyer</code></td><td>采购员</td><td>打卡/采购订单与收货、供应商、库存查看</td></tr><tr><td><code>accountant</code></td><td>财务/成本</td><td>打卡/成本核算、薪资核算、查看销售采购与考勤、导出</td></tr><tr><td><code>quality</code></td><td>质检员</td><td>打卡/IQC-IPQC-OQC 质检单维护、查看工单与库存</td></tr><tr><td><code>staff</code></td><td>普通员工</td><td>打卡/查考勤/看文件/请假</td></tr><tr><td><code>archivist</code></td><td>档案管理员</td><td>打卡/文件上传/分类/可见范围</td></tr></tbody></table>
+<ul><li>用户属<strong>一个部门</strong>（<code>users.department_id</code>），可挂<strong>多个角色</strong>（<code>user_roles</code>）。</li><li><code>seed.py</code> 幂等：已存在角色只更新名称/备注与权限绑定，不重复创建。</li><li>种子账号：<code>admin/admin123</code>（超管，首登改密）、<code>leader1</code>、<code>keeper1</code>、<code>producer1</code>、<code>staff1</code>、<code>arch1</code>（示例账号，上线前修改）。</li></ul>
+<h2 id="section-9">2.4 菜单按权限过滤</h2>
+<p><code>app/utils/menu.py</code> 的 <code>MENU_REGISTRY</code> 定义菜单树（名称/图标/endpoint/权限/子项）。<code>get_current_menu(user)</code> 遍历注册表：</p>
+<ul><li>检查 endpoint 已在 <code>current_app.view_functions</code> 注册（<code>_endpoint_available</code>），防止蓝图缺失导致 <code>url_for</code> 断链。</li><li>检查 <code>permission</code> 为空或 <code>has_permission(user, perm)</code> 为真。</li><li>可见子项为空则整组剔除。</li></ul>
+<p>菜单顺序按业务流转：工作台 → 站内聊天 → 销售 → 采购 → 物料仓库 → 生产 → 质量 → 成本 → 组织人事 → 考勤 → 薪资 → 文件 → 系统管理。</p>
+<h2 id="section-10">2.5 部门数据权限收窄</h2>
+<p><code>app/utils/data_scope.py</code> 仅在<strong>读查询出口</strong>注入过滤，与功能权限取交集（非并集）：</p>
+<table><thead><tr><th>用户</th><th><code>visible_department_ids()</code></th><th>效果</th></tr></thead><tbody><tr><td><code>superadmin</code></td><td><code>None</code></td><td>完全豁免，不收窄</td></tr><tr><td>持 <code>leader</code> 且为某 <code>Department.leader_id</code></td><td>该部门 + 全部子孙 id（<code>descendant_ids()</code>）</td><td>只可看本部门子树数据</td></tr><tr><td>其他角色</td><td><code>None</code></td><td>不收窄（不因缺 <code>view_all</code> 而越权）</td></tr></tbody></table>
+<ul><li><code>apply_dept_scope(query, column, user)</code> 追加 <code>column IN (ids)</code>；空集合注入恒假条件返回空结果，不报错。</li><li>结果缓存 <code>flask.g</code>（键 <code>_scope_dept_ids_&lt;user.id&gt;</code>）。</li><li>工单口径：<code>coalesce(WorkOrder.related_department_id, 负责人.部门)</code> 参与过滤。</li><li>CSV 导出复用同一 <code>base_query</code>，保证"能看多少就能导多少"。</li></ul>
+<p>---</p>
+<h1 id="section-11">3. 分模块功能设计</h1>
+<blockquote><p>说明：下列 URL 均为"蓝图前缀 + 路由后缀"的真实路径；权限点为源码 <code>@permission_required</code> 实际声明值。</p></blockquote>
+<h2 id="section-12">3.1 认证与个人信息（<code>auth</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET/POST /auth/login</code>、<code>GET /auth/logout</code>、<code>GET/POST /auth/profile</code>、<code>GET /auth/avatar/&lt;path:filename&gt;</code></td></tr><tr><td>权限点</td><td>仅 <code>@login_required</code>（无独立权限点）</td></tr><tr><td>数据表</td><td><code>users</code></td></tr></tbody></table>
+<p><strong>核心流程</strong></p>
+<ol><li>登录：<code>User.query.filter_by(username=...)</code> → <code>check_password()</code> → <code>login_user()</code> → 302 到工作台；未登录访问受保护页跳 <code>/auth/login</code>。</li><li>个人资料：修改姓名/邮箱/手机/岗位；改密走单独表单（<code>generate_password_hash</code> 存储）。</li><li>头像：个人资料页上传，图片限 PNG/JPG/JPEG/GIF/WebP、最大 2MB（<code>AVATAR_MAX_BYTES</code>）；写 <code>data/avatars/</code>，数据库 <code>users.avatar</code> 只存 <code>uuid + 扩展名</code>；再次上传删除旧文件；读取走 <code>/auth/avatar/&lt;filename&gt;</code>，仅登录用户可访问且文件名严格白名单，阻断路径穿越；缺省由 <code>app/utils/avatar.py</code> 回退到本地 <code>app/static/avatar-default.svg</code>。</li></ol>
+<p><strong>关键校验</strong>：Flask-WTF CSRF；登录失败 flash 提示；头像文件大小与扩展名双重校验。</p>
+<h2 id="section-13">3.2 工作台（<code>main</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /</code></td></tr><tr><td>权限点</td><td><code>@login_required</code>（无独立权限点）</td></tr><tr><td>数据表</td><td>聚合 <code>users</code>、<code>work_orders</code>、<code>leave_requests</code>、<code>inventory</code>、<code>chat_messages</code>、<code>notifications</code></td></tr></tbody></table>
+<p><strong>核心流程</strong>：<code>index()</code> 计算统计卡片 —— 我的工单数、未完工工单数与最近 6 条、待审批请假数（有 <code>attendance.leave.approve</code> 时）、库存预警数（有 <code>warehouse.view</code> 时）、聊天未读数、库存预警未读消息数、在职员工数、在用物料数。</p>
+<p><strong>关键口径</strong>：工单查询复用生产数据权限（<code>coalesce</code> 归属部门）；待审批请假按 <code>LeaveRequest.department_id</code> 收窄；预警数按 <code>quantity &lt;= warn_threshold</code> 统计。</p>
+<h2 id="section-14">3.3 人事与部门（<code>hr</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /hr/employees</code>、<code>/hr/employees/new</code>、<code>/hr/employees/&lt;id&gt;/edit</code>、<code>POST /hr/employees/&lt;id&gt;/toggle</code>、<code>/hr/employees/&lt;id&gt;/delete</code>、<code>GET /hr/employees/export.csv</code>；<code>GET /hr/departments</code>、<code>POST /hr/departments/new</code>、`/hr/departments/&lt;id&gt;/edit</td><td>delete</td><td>purge`</td></tr><tr><td>权限点</td><td>列表/导出 <code>hr.view</code>（导出叠加 <code>system.export</code>），增删改 <code>hr.manage</code>，部门 <code>dept.manage</code></td></tr><tr><td>数据表</td><td><code>users</code>、<code>departments</code>、<code>user_roles</code></td></tr></tbody></table>
+<p><strong>核心流程</strong></p>
+<ul><li>员工列表：左侧部门树筛选（<code>?dept_id=x</code>）+ 关键词搜索 + 服务端分页；表单内多选角色。</li><li>离职 = <code>is_active=False</code>（停用账号、保留历史数据），可复用启用。</li><li>部门树：邻接表 <code>parent_id</code> 自引用 + <code>leader_id</code> 指向用户（<code>use_alter</code> 解循环）；<code>Department.get_tree()</code> 在 Python 层内存组装；管理页左侧树 + 右侧只读详情。</li><li>CSV 导出：按当前筛选与数据权限导出（工号/姓名/部门/岗位/手机/邮箱/状态）。</li></ul>
+<p><strong>关键校验</strong>：工号、登录名应用层唯一（只校验未删除记录）；删除守卫：当前登录账号、仍被考勤/请假/工单/文件引用的员工拒绝删除；部门有子部门或在职员工拒绝删除。</p>
+<h2 id="section-15">3.4 角色权限 RBAC（<code>rbac</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /rbac/roles</code>、<code>/rbac/roles/new</code>、<code>/rbac/roles/&lt;id&gt;/edit</code>、<code>POST /rbac/roles/&lt;id&gt;/delete</code>、<code>GET /rbac/permissions</code></td></tr><tr><td>权限点</td><td><code>rbac.manage</code></td></tr><tr><td>数据表</td><td><code>roles</code>、<code>permissions</code>、<code>role_permissions</code>、<code>user_roles</code></td></tr></tbody></table>
+<p><strong>核心流程</strong>：角色列表 → 新建/编辑（按 <code>PERMISSION_REGISTRY</code> 分组渲染权限勾选矩阵）→ 保存 <code>role_permissions</code>；<code>permissions</code> 表由 <code>seed_permissions()</code> 从注册表幂等同步；权限点总览页只读展示注册表。用户挂角色在人员编辑页完成。</p>
+<p><strong>关键校验</strong>：内置角色不可删除；仍被用户持有的角色拒绝删除；权限码禁止模板硬编码，一律引用注册表。</p>
+<h2 id="section-16">3.5 考勤（<code>attendance</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET/POST /attendance/clock</code>、<code>GET /attendance/records</code>、<code>POST /attendance/records/&lt;id&gt;/delete</code>、<code>GET /attendance/monthly</code>、<code>GET /attendance/export/csv</code>、<code>GET/POST /attendance/leave/new</code>、<code>GET /attendance/leave/list</code>、<code>GET /attendance/leave/approvals</code>、<code>POST /attendance/leave/&lt;id&gt;/approve</code>、<code>POST /attendance/leave/&lt;id&gt;/delete</code></td></tr><tr><td>权限点</td><td><code>attendance.clock</code>、<code>attendance.view</code>、<code>attendance.view_all</code>、<code>attendance.leave.apply</code>、<code>attendance.leave.approve</code>、<code>attendance.summary.view</code>；导出 <code>system.export</code></td></tr><tr><td>数据表</td><td><code>attendance_records</code>、<code>leave_requests</code>、<code>users</code>、<code>departments</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong></p>
+<ul><li><strong>打卡</strong>：<code>(user_id, work_date)</code> 唯一；重复签到为更新（幂等）。班次阈值由【系统管理 → 班次设置】单例配置决定（默认 09:00–18:00、宽限 15 分钟）：签到晚于「上班时间+迟到宽限」记迟到（<code>late_minutes &gt; 0</code>），签退早于「下班时间-早退宽限」记早退（<code>early_leave_minutes &gt; 0</code>）；<code>day_status</code> 取正常/迟到/早退/缺卡/请假；判定结果<strong>落库</strong>，阈值调整不影响历史。</li><li><strong>请假</strong>：提交时校验起止时间有效、跨度 &gt; 0，状态 <code>pending</code>；主管在"待我审批"只见本部门（含子部门）的 pending 申请；批准/驳回记录审批人、时间、意见；批准的时段不计缺卡、不判迟到早退。</li><li><strong>月度统计</strong>：<code>attendance_service</code> 取当月记录 + 工作日历（周一～周五，无节假日），算出勤天数（有 <code>check_in</code>）与缺卡天数（工作日无记录且在入职/离职区间内）；部门汇总列每位员工的出勤/迟到/早退/请假/缺卡天数。</li><li><strong>导出</strong>：CSV（UTF-8 BOM）复用当前筛选与数据权限，上限 <code>MAX_EXPORT_ROWS=10000</code>。</li></ul>
+<h2 id="section-17">3.6 生产（<code>production</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /production/orders</code>、<code>/orders/new</code>、<code>/orders/&lt;id&gt;/edit</code>、<code>/orders/&lt;id&gt;</code>、<code>POST /orders/&lt;id&gt;/status</code>、<code>/orders/&lt;id&gt;/reopen</code>、<code>/orders/&lt;id&gt;/plan/recalculate</code>、<code>GET /production/board</code>；L2 排程 <code>GET /production/schedule</code>、<code>POST /schedule/generate</code>、<code>/schedule/adjust</code>、<code>/schedule/reset</code>、<code>/schedule/confirm</code>；工序 <code>/processes*</code>；产品 <code>/products*</code>；客户 <code>/customers*</code>；工艺路线 <code>/process-routes*</code>；不良原因 <code>/defect-reasons*</code>；<code>POST /orders/&lt;id&gt;/steps/new</code>、<code>/steps/&lt;id&gt;/status</code>、<code>/steps/&lt;id&gt;/labor</code>、<code>/steps/&lt;id&gt;/delete</code>、<code>/orders/&lt;id&gt;/quality</code>、<code>/orders/&lt;id&gt;/issue</code>、<code>GET /production/api/stock</code></td></tr><tr><td>权限点</td><td>查看 <code>production.view</code>；工单写 <code>production.manage</code>；领料 <code>production.issue</code>；档案 <code>production.product/process/route/defect_reason/customer.manage</code>；L2 产能排程 <code>production.schedule</code>（查看/生成/调整/回写统一）</td></tr><tr><td>数据表</td><td><code>work_orders</code>、<code>work_order_steps</code>、<code>products</code>、<code>bom_items</code>、<code>processes</code>、<code>process_routes</code>、<code>process_route_items</code>、<code>defect_reasons</code>、<code>customers</code></td></tr></tbody></table>
+<p><strong>核心流程</strong></p>
+<ol><li><strong>工单</strong>：四态流转 <code>pending → in_progress → completed → accepted</code>（另有 <code>reopen</code> 路由）；单号 <code>WO + YYYYMMDD + 3 位当日序号</code>（<code>_generate_order_no()</code>）；新建/编辑时若未人工覆盖则自动倒排计划日期。</li><li><strong>工序</strong>：工序档案独立维护（编码/名称/参考工时/排序/启用），工单只能下拉引用启用工序，名称写快照；工序三态 <code>pending → in_progress → completed</code>；流转到完成时按起止时间自动算 <code>labor_hours</code>（保留 2 位），可"修工时"弹窗按实际修正并记操作日志。</li><li><strong>状态守卫</strong>：<code>WorkOrder.can_run_steps</code> 仅 <code>status == 'in_progress'</code> 为真；待开始工单锁定工序流转/修工时；已完成/已验收为终态。</li><li><strong>质量记录</strong>：<code>record_quality()</code> 校验数量非负、<code>良品 + 不良 = 成品</code>、有不良必须选原因，计算良率/不良率；仅进行中/已完成工单可录入。</li><li><strong>领料</strong>：弹窗 <code>/production/api/stock</code> 联动显示仓库+物料余量，超限红字禁用提交；服务端前置校验 + 库存事务 <code>with_for_update()</code> 行锁强校验；成功后生成出库单（<code>doc_type=out</code>、<code>related_order_id=本工单</code>）并写工单操作日志。</li><li><strong>L1 排产</strong>：见 §5.5。</li><li><strong>进度看板</strong>：顶部左栏按交期的并列柱状图（四状态同交期并排）、右栏状态占比环形图（最大余数法分配至 100.0%）；数据由 <code>board()</code> 计算，纯 CSS 绘制；卡片按数据权限收窄、图表统计保持全量口径。</li></ol>
+<p><strong>关键校验</strong>：工序存在且启用；计划态锁定；库存不足整体回滚；工单无审批流（生产侧仅状态流转与日志）。</p>
+<h2 id="section-18">3.7 物料与单位换算（<code>material</code> + <code>warehouse</code> 单位部分）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td>物料：<code>GET /material/categories</code>、<code>POST /material/categories/new</code>、`/categories/&lt;id&gt;/edit</td><td>delete</td><td>purge<code>；</code>GET /material/list<code>、</code>/material/new<code>、</code>/material/&lt;id&gt;/edit<code>、</code>POST /material/&lt;id&gt;/toggle</td><td>delete<code>；单位：</code>GET /warehouse/units<code>、</code>POST /warehouse/units/new<code>、</code>/units/&lt;id&gt;/edit</td><td>toggle</td><td>delete<code>；换算：</code>POST /warehouse/unit-conversions/new<code>、</code>/unit-conversions/&lt;id&gt;/edit</td><td>delete<code>；</code>GET /warehouse/api/units`</td></tr><tr><td>权限点</td><td>物料 <code>material.manage</code>；单位与换算 <code>material.unit.manage</code></td></tr><tr><td>数据表</td><td><code>material_categories</code>、<code>materials</code>、<code>units</code>、<code>unit_conversions</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong></p>
+<ul><li>物料分类树（<code>parent_id</code> 自引用）+ 物料档案（编码/名称/规格/单位/分类/库位 <code>storage_location</code>）；库位为单字段文本（如「原材料仓 A区-03排-2层」），不建独立库位表。</li><li><strong>单位一律取自单位档案</strong>：产品/物料档案为单位下拉（默认「个」）；销售/采购订单明细单位下拉，保存为名称快照，服务端拒绝档案外单位；历史自由文本单位作为兼容项保留。</li><li><strong>换算口径</strong>：<code>1 换算单位 = 系数 × 物料基本单位</code>；换算单位不得与基本单位相同；删除换算为软删，重新新增时自动恢复并更新原软删行（唯一键 <code>uq_unit_conversion_mat_unit</code> 不冲突）。</li><li><code>resolve_base_quantity()</code>（<code>app/services/unit_service.py</code>）统一折算为基本单位整数，库存记账始终按基本单位。</li></ul>
+<h2 id="section-19">3.8 仓库（<code>warehouse</code> + <code>stockops</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td>供应商 <code>GET /warehouse/suppliers</code> 及 `/suppliers/new</td><td>&lt;id&gt;/edit</td><td>toggle</td><td>delete<code>；仓库 </code>GET /warehouse/warehouses<code> 及 </code>/warehouses/new</td><td>&lt;id&gt;/edit</td><td>toggle</td><td>delete<code>；单据 </code>GET /warehouse/docs<code>、</code>GET/POST /warehouse/docs/new<code>、</code>POST /warehouse/docs/&lt;id&gt;/delete<code>；库存 </code>GET /warehouse/inventory<code>、</code>POST /warehouse/inventory/&lt;id&gt;/threshold<code>、导出 </code>/inventory/export.csv<code>；流水 </code>GET /warehouse/ledger<code>；预警已读 </code>POST /warehouse/notifications/&lt;id&gt;/read<code>；盘点 </code>GET /stockops/takings<code> 及 </code>/takings/new</td><td>&lt;id&gt;</td><td>edit</td><td>confirm</td><td>delete<code>；调拨 </code>GET /stockops/transfers<code> 及 </code>/transfers/new</td><td>&lt;id&gt;</td><td>edit</td><td>confirm</td><td>delete`</td></tr><tr><td>权限点</td><td><code>warehouse.view</code>、<code>warehouse.manage</code>、<code>warehouse.ledger.view</code>、<code>warehouse.supplier.manage</code>、<code>warehouse.stocktake</code>；导出 <code>system.export</code></td></tr><tr><td>数据表</td><td><code>warehouses</code>、<code>inventories</code>、<code>stock_documents</code>、<code>stock_ledgers</code>、<code>stock_warning_states</code>、<code>notifications</code>、<code>suppliers</code>、<code>stocktakings</code>、<code>stocktaking_items</code>、<code>stock_transfers</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong></p>
+<ul><li><strong>出入库单据</strong>：<code>apply_stock_document()</code> 单事务 —— 校验仓库/物料有效且启用、数量 &gt; 0 → <code>with_for_update()</code> 行锁取库存 → 入库累加/出库校验余量 → 写单据行 → 写 <code>StockLedger</code> 流水（含变动前后余额、关联工单）→ 记操作日志 → commit → 触发库存预警（失败隔离）。单号 <code>IN/OUT + YYYYMMDD + 4 位序号</code>。</li><li><strong>库存查询</strong>：列表按仓库/物料筛选，低于阈值标红；阈值可维护；支持 CSV 导出与 Excel/CSV 导入（导入为库存快照覆盖，不生成单据）。</li><li><strong>库存流水</strong>：不可变审计记录，支持按物料/仓库/日期/类型筛选，可在工单详情聚合展示领料记录。</li><li><strong>预警</strong>：<code>quantity &lt;= warn_threshold</code> 时向 <code>keeper</code> 角色推送站内消息；同一「仓库+物料」低位期间只推一次，回升后再跌破可再推；推送失败仅记日志。</li><li><strong>盘点</strong>：按仓库录实盘，账面数服务端读取，确认时按差异（实盘 − 账面）调整库存并写 <code>-ADJ</code> 流水。</li><li><strong>调拨</strong>：调出仓扣减、调入仓增加，同事务完成并各写一条流水（<code>-OUT</code>/<code>-IN</code>）；可按单位换算拆箱录入。</li><li><strong>仓库档案</strong>：可逆停用/启用（库存 &gt; 0 禁止停用）、软删除（无库存/单据/流水引用）、按名称/位置搜索；操作全部记日志。</li><li><strong>删除与恢复</strong>：已确认单据删除反向冲销库存并追加 <code>-R</code> 流水；回收站恢复重新入账并追加 <code>-RS</code> 流水。</li></ul>
+<h2 id="section-20">3.9 销售（<code>sales</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /sales/orders</code>、<code>/orders/new</code>、<code>/orders/&lt;id&gt;/edit</code>、<code>POST /orders/&lt;id&gt;/delete</code>；<code>GET /sales/deliveries</code>、<code>/deliveries/&lt;id&gt;</code>、<code>/deliveries/new</code>、<code>POST /deliveries/&lt;id&gt;/confirm</code>、<code>/deliveries/&lt;id&gt;/delete</code></td></tr><tr><td>权限点</td><td><code>sales.view</code>、<code>sales.manage</code></td></tr><tr><td>数据表</td><td><code>sales_orders</code>、<code>sales_order_items</code>、<code>delivery_notes</code>、<code>delivery_note_items</code>、<code>customers</code>、<code>products</code>、<code>bom_items</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong></p>
+<ul><li>销售订单：客户档案选择时服务端注入 id→名称映射自动带出并置灰（清空可手工填）；提交以客户档案名称为准落库；产品明细可多行（不同单位/单价），单位下拉并保存快照；单价按该单位计，金额 = 数量 × 单价服务端计算。</li><li>发货单：新建页选销售订单自动带出未发完明细（订单数/已发数/未发数），可勾选多行、一单多产品；也可不选订单手工追加独立明细行。</li><li>出库数量默认取产品 BOM 首个物料、按「单件用量 × 本次产品发货数」预填，可修正；单位从单位档案选择，服务端口径折算基本单位。</li><li><strong>产品口径数量与物料口径数量分离</strong>：本次发货（产品）数回写订单已发数，出库数量按物料扣减库存，避免 BOM 一产品耗多物料时进度虚增。</li><li>确认发货逐行扣库存 + 写流水；库存不足整体回滚；删除已确认发货单冲销库存、回收站恢复重新出库并回写订单发货数/状态。</li></ul>
+<h2 id="section-21">3.10 采购（<code>purchase</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /purchase/orders</code>、<code>/orders/new</code>、<code>/orders/&lt;id&gt;/edit</code>、<code>POST /orders/&lt;id&gt;/delete</code>；<code>GET /purchase/receipts</code>、<code>/receipts/&lt;id&gt;</code>、<code>/receipts/new</code>、<code>POST /receipts/&lt;id&gt;/confirm</code>、<code>/receipts/&lt;id&gt;/delete</code></td></tr><tr><td>权限点</td><td><code>purchase.view</code>、<code>purchase.manage</code></td></tr><tr><td>数据表</td><td><code>purchase_orders</code>、<code>purchase_order_items</code>、<code>purchase_receipts</code>、<code>purchase_receipt_items</code>、<code>suppliers</code>、<code>materials</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong>：采购订单（供应商 + 物料明细 + 交期 + 状态），明细显示单位并自动带出物料基本单位、保存快照；同一物料可多行不同单位/单价；订购数量按基本单位记账与累计收货；收货单关联订单、分批收货，确认时逐行加库存 + 写流水、入库单自动带供应商；删除已确认收货单冲销入库、回收站恢复重新入库并回写订单累计收货数/状态。金额服务端计算。</p>
+<h2 id="section-22">3.11 成本核算（<code>cost</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET/POST /cost/config</code>、<code>GET /cost/records</code>、<code>GET/POST /cost/calculate</code></td></tr><tr><td>权限点</td><td><code>cost.view</code>、<code>cost.manage</code></td></tr><tr><td>数据表</td><td><code>cost_configs</code>、<code>cost_records</code></td></tr></tbody></table>
+<p><strong>核心流程</strong>：<code>cost_service.py</code> 提供 <code>calculate_work_order_cost(order)</code> 与 <code>calculate_product_cost(product, quantity)</code>，返回 dict 不写库；<code>save_record()</code> 落库为成本快照（历史不受参数变化影响）。</p>
+<p><strong>计算口径</strong>：见 §5.3。</p>
+<h2 id="section-23">3.12 薪资管理（<code>payroll</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /payroll/profiles</code>、<code>POST /profiles/new</code>、`/profiles/&lt;id&gt;/edit</td><td>delete<code>；</code>GET /payroll/records<code>、</code>/records/new<code>、</code>/records/&lt;id&gt;<code>、</code>POST /records/&lt;id&gt;/delete`</td></tr><tr><td>权限点</td><td><code>payroll.view</code>、<code>payroll.manage</code></td></tr><tr><td>数据表</td><td><code>salary_profiles</code>、<code>salary_records</code></td></tr></tbody></table>
+<p><strong>核心流程</strong>：薪资档案（员工 + 月薪 + 小时费率，员工唯一）→ 月度薪资单（按 <code>(user_id, period)</code> upsert）→ 计算时复用当月打卡（出勤天数）与已批准请假（请假天数），录入加班小时/补贴/扣款 → 生成应发/实发。</p>
+<p><strong>计算口径</strong>：见 §5.4。<strong>实发为人工确认口径，页面明确提示未含个税/社保</strong>。</p>
+<h2 id="section-24">3.13 质量检验（<code>quality</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /quality/inspections</code>、<code>/inspections/new</code>、<code>/inspections/&lt;id&gt;</code>、<code>/inspections/&lt;id&gt;/edit</code>、<code>POST /inspections/&lt;id&gt;/delete</code></td></tr><tr><td>权限点</td><td><code>quality.view</code>、<code>quality.manage</code></td></tr><tr><td>数据表</td><td><code>inspection_orders</code>、<code>inspection_items</code>、<code>defect_reasons</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong></p>
+<ul><li>质检单类型：IQC 来料 / IPQC 制程 / OQC 出货；可关联采购来料、工单、产品与供应商，名称/供应商存快照不随主数据改名变化。</li><li>每条检验项目记录标准、实测值、判定与备注；最终判定由明细自动汇总（任一不合格 → 不合格；全部合格 → 合格）；<strong>存在不合格项目时必须选择不良原因</strong>。</li><li>编辑时整组替换检验项目；软删除与回收站恢复。</li></ul>
+<h2 id="section-25">3.14 文件（<code>files</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /files/</code>、<code>GET/POST /files/upload</code>、<code>GET /files/&lt;id&gt;/preview</code>、<code>/files/&lt;id&gt;/preview_file</code>、<code>/files/&lt;id&gt;/download</code>、`POST /files/&lt;id&gt;/delete</td><td>purge<code>、</code>POST /files/categories/new<code>、</code>/categories/&lt;id&gt;/edit</td><td>delete</td><td>purge`</td></tr><tr><td>权限点</td><td><code>files.view</code>（列表/下载/预览）、<code>files.manage</code>（上传/分类/删除）</td></tr><tr><td>数据表</td><td><code>file_categories</code>、<code>factory_files</code>、<code>file_role_visibility</code>、<code>file_department_visibility</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong></p>
+<ul><li>分类树（<code>parent_id</code> 自引用）+ 文件列表（名称/分类检索）+ 上传（分类 + 可见范围）。</li><li><strong>可见范围</strong> <code>visibility_type ∈ {all, roles, departments}</code>：可见 = 全员 ∪ 角色命中 ∪ 部门命中（含子部门）；上传人与 <code>superadmin</code> 始终可见；下载/预览前统一走 <code>FactoryFile.can_view()</code>，越权返回 403。</li><li>磁盘文件用 uuid 防冲突，原文件名存库；上传目录 <code>data/uploads</code>，上限 50MB，扩展名白名单见 <code>config.py</code>。</li><li><strong>在线预览</strong>：图片/PDF 内联原始字节；TXT/CSV 文本解析（自动识别编码/分隔符）；DOCX/XLSX/XLS 内容级解析（保留标题/表格/公式缓存值）；DOC/PPT 给"另存新版或下载"提示；其他格式跳转下载。解析上限：文本 2MB、表格 200×30、Excel 20 表、Word 300 块；模板自动转义杜绝注入。</li></ul>
+<h2 id="section-26">3.15 站内聊天（<code>chat</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /chat/</code>、<code>POST /chat/send</code>、<code>POST /chat/conversations/&lt;peer_id&gt;/delete</code>、<code>POST /chat/messages/&lt;msg_id&gt;/delete</code>、<code>GET /chat/api/unread</code>、<code>GET /chat/api/messages</code>、<code>POST /chat/api/read</code></td></tr><tr><td>权限点</td><td>仅 <code>@login_required</code>（全体用户）</td></tr><tr><td>数据表</td><td><code>chat_messages</code>、<code>conversation_reads</code>、<code>users</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong></p>
+<ul><li>一对一消息收发；会话列表按对方分组取最近消息 + 未读数。</li><li>未读角标：base.html 每 13s 轮询 <code>/chat/api/unread</code>；未读按 <code>user + peer</code> 持久化 <code>ConversationRead.last_read_message_id</code>，打开会话即清零，多标签以服务端位点为准。</li><li>历史分页：<code>/chat/api/messages</code> 用 <code>before_id</code> 加载更早消息、<code>after_id</code> 拉增量，二者互斥；默认加载最近 20 条。</li><li>最近会话、同事列表、消息气泡均显示发送人头像（<code>sender_avatar</code> 由服务端给出）。</li><li>批量移除会话仅隐藏本端入口；消息撤回仅发送人本人有效。</li></ul>
+<h2 id="section-27">3.16 系统管理（<code>system</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET /system/logs</code>、<code>GET /system/recycle</code>、<code>POST /system/recycle/&lt;type_key&gt;/&lt;id&gt;/restore</code>、<code>POST /system/recycle/&lt;type_key&gt;/&lt;id&gt;/purge</code>、<code>POST /system/bulk-delete</code></td></tr><tr><td>权限点</td><td><code>system.log.view</code>、<code>system.recycle</code>；批量删除按各 handler 声明的权限点</td></tr><tr><td>数据表</td><td><code>operation_logs</code> + 全部软删除表</td></tr></tbody></table>
+<p><strong>核心流程</strong>：操作日志（模块/操作人/时间/动作筛选 + 分页，只读，复用 <code>log_operation()</code> 统一写入）；回收站（33 类 <code>RECYCLE_REGISTRY</code>，恢复前校验唯一性/引用/库存余量）；批量删除（33 类注册 handler，逐条部分成功汇总）；CSV 导出（见各模块）；数据导入（见 §3.17）。</p>
+<p><code>system/bulk-delete</code> 入口仅 <code>@login_required</code>，<strong>逐条 handler 内部再校验各自权限</strong>，防止越权；<code>return_to</code> 限定本站绝对路径防开放重定向。</p>
+<h2 id="section-28">3.17 数据导入（<code>data_import</code>）</h2>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody><tr><td>入口 URL</td><td><code>GET/POST /import/hr/employees</code>、<code>/import/attendance/monthly</code>、<code>/import/warehouse/inventory</code></td></tr><tr><td>权限点</td><td><strong>双权限</strong>：对应模块管理权限 + <code>system.import</code>（人员 <code>hr.manage</code> / 考勤 <code>attendance.view_all</code> / 库存 <code>warehouse.manage</code>）</td></tr><tr><td>数据表</td><td><code>users</code>、<code>attendance_records</code>、<code>inventories</code>、<code>materials</code></td></tr></tbody></table>
+<p><strong>核心流程与口径</strong></p>
+<table><thead><tr><th>页面</th><th>唯一键</th><th>处理口径</th></tr></thead><tbody><tr><td>人员管理</td><td>工号</td><td>已存在更新、不存在新建；新建账号登录名=工号，初始密码取 <code>IMPORT_DEFAULT_PASSWORD</code>（默认 <code>123456</code>）</td></tr><tr><td>月度考勤</td><td>部门 + 姓名 + 日期</td><td>已存在更新、不存在新建；按文件值落库，不重算迟到/早退</td></tr><tr><td>库存查询</td><td>仓库 + 物料编码</td><td>已存在更新、不存在新建；规格/存放位置同步回物料档案；导入为库存快照覆盖，不生成出入库单据</td></tr></tbody></table>
+<p>支持 <code>.csv</code>（UTF-8/BOM/GBK）、<code>.xlsx</code>、<code>.xls</code>；模板复用各自导出文件；先全量校验再单事务写库，任一行失败整份不落库并一次列出所有错误；部门主管仍受数据权限限制。</p>
+<p>---</p>
+<h1 id="section-29">4. 公共机制</h1>
+<h2 id="section-30">4.1 软删除 + 回收站</h2>
+<ul><li><code>app/models/mixins.py</code> 的 <code>SoftDeleteMixin</code> 提供 <code>is_deleted</code>；通过 SQLAlchemy 2.0 <code>with_loader_criteria</code> 在 Session 级统一过滤，列表/详情/下拉/懒加载/<code>Session.get</code> 自动排除已删除行。</li><li>回收站查询显式 <code>.execution_options(include_deleted=True)</code> 绕过过滤。</li><li>删除/恢复经 <code>soft_delete_service</code> 写 <code>OperationLog</code>（action=<code>delete</code>/<code>restore</code>），同事务提交。</li><li><code>app/utils/delete_guard.py</code> 引用守卫只统计未删除引用行；已软删子记录不再阻塞主记录删除。</li><li>唯一性由应用层只校验未删除记录，软删后可用同编码/名称重建；回收站恢复冲突时拒绝。</li><li>系统自动生成数据（操作日志、库存流水、通知、预警状态、权限点）不提供删除。</li><li>回收站共 33 个 <code>type_key</code>（<code>system.py</code> 的 <code>RECYCLE_REGISTRY</code>）。</li></ul>
+<h2 id="section-31">4.2 数据权限收窄</h2>
+<p>见 §2.5。要点：只注入读出口、与功能权限取交集、<code>superadmin</code> 豁免、CSV 导出复用同一 <code>base_query</code>。</p>
+<h2 id="section-32">4.3 全站分页</h2>
+<p><code>app/utils/pagination.py</code> 统一口径：</p>
+<ul><li><code>page</code> / <code>per_page</code> 由 <code>request.args</code> 读取；<code>per_page</code> 支持快捷档 10/20/50/100 与自定义 <code>1~200</code>（<code>MIN_PER_PAGE=1</code>、<code>MAX_PER_PAGE=200</code>）。</li><li>用户选择写入 cookie <code>factory_per_page</code>，下次进入未带 <code>per_page</code> 的页面自动沿用。</li><li>排序统一「创建时间倒序」：<code>created_at DESC</code>（无该字段按 <code>id DESC</code> 代理），并以 <code>id DESC</code> 兜底稳定。</li><li>分页条由 <code>_macros.html</code> 的 <code>render_pagination()</code> 渲染：左侧总数说明、中间页码、右侧每页条数控件。</li><li>一页多列表（单位/换算、聊天会话/同事、月度考勤明细、树与详情）使用独立 <code>page_param</code> / <code>per_page_param</code>，互不干扰。</li><li><code>paginate()</code>（Query）、<code>paginate_items()</code>（内存聚合）、<code>paginate_tree()</code> / <code>paginate_tree_nodes()</code>（树按根节点分页并保留当前页子树）分别覆盖不同数据来源。</li></ul>
+<h2 id="section-33">4.4 批量删除统一 handler</h2>
+<ul><li><code>app/services/bulk_delete_service.py</code> 的 <code>_HANDLERS</code> 由 <code>@register_bulk_delete(target_type, permission, label)</code> 注册，<strong>共 33 类</strong>。</li><li>单条与批量共用同一 handler，引用守卫/库存冲销/订单回写/日志/软删语义完全一致。</li><li>逐条执行、<strong>部分成功并汇总</strong>（成功 N / 失败 M，失败原因逐条 danger 提示），不因一条失败中断整批。</li><li>回收站"彻底删除"为物理删除，批量值用 <code>type_key:id</code> 复合格式并二次确认。</li><li>模板统一用 <code>_bulk_delete.html</code> 宏 + base.html 全选/勾选 JS；行内单条按钮通过 <code>form</code>/<code>formaction</code> 关联外层表单，避免嵌套 form。</li></ul>
+<h2 id="section-34">4.5 弹窗录入机制</h2>
+<ul><li>档案页（部门/单位/仓库/供应商/物料分类/客户/产品/工序/工艺路线/不良原因/薪资档案等）改为「列表页 + 居中 Modal 弹窗」。</li><li><code>base.html</code> 的 <code>{% block scripts %}</code> 通用脚本按 URL 参数 <code>?new=&lt;key&gt;</code> / <code>?edit_id=x</code> / <code>?conv_edit_id=x</code> 自动打开带 <code>data-form-modal</code> 的弹窗。</li><li>表单仍在 DOM 中（CSRF 可抓取、服务端零路由改动）；校验失败 redirect 后弹窗自然关闭并显示 flash。</li><li>部门管理页右侧只保留只读详情，树节点名称本身即详情入口（<code>?dept_id=x</code>）；薪资档案由行按钮 JS 填表并切换 action；物料分类「+子分类」走 <code>?new=category&amp;parent_id=x</code> 整页重载预选父级。</li></ul>
+<h2 id="section-35">4.6 备注列与查询</h2>
+<ul><li>销售订单/发货单、采购订单/收货单、质检单、盘点单、调拨单、生产工单、出入库单列表统一增加「备注」列（多数在操作列左侧）。</li><li>长备注显示前 24 字 + 省略号，<code>title</code> 悬浮查看全文；Jinja 自动转义。</li><li>渲染统一收敛到 <code>_macros.html</code> 的 <code>remark_cell</code> 宏，空状态 <code>colspan</code> 同步更新。</li><li>上述列表关键词查询框把「备注」纳入搜索范围；生产工单/出入库单据补关键词查询框（工单号/产品/备注、单据号/物料/备注）。</li></ul>
+<h2 id="section-36">4.7 树形样式与 UI 设计系统</h2>
+<ul><li>部门树、文件分类树、物料分类树统一用 <code>app.css</code> 的 <code>.factory-tree</code> 样式：节点行卡片化、层级缩进虚线引导、图标、选中态左侧品牌色竖条 + 浅底高亮；维护型树行内操作按钮悬停显现（触屏常显）。</li><li>设计 token <code>--factory-*</code>、<code>--priority-*</code>、<code>--board-pie-*</code> 统一定义，模板不写死颜色。</li><li>通用宏：<code>status_badge</code>、<code>empty_state</code>、<code>render_field_errors</code>、<code>render_pagination</code>、<code>remark_cell</code>、<code>page_header</code>。</li><li>全站自动面包屑由 <code>base.html</code> 按 endpoint 从菜单注册表反查；表单错误红框 + 全局提交防重复；打印友好样式。</li><li>静态资源带自动版本号（<code>?v=文件修改时间</code>）；业务页面 <code>Cache-Control: no-store</code>。</li></ul>
+<p>---</p>
+<h1 id="section-37">5. 关键业务口径</h1>
+<h2 id="section-38">5.1 单号规则</h2>
+<p><code>app/services/document_service.py</code> 的 <code>next_doc_no(prefix, model, no_field)</code> 与 <code>inventory_service._generate_doc_no()</code> 统一实现：</p>
+<pre>单号 = 前缀 + YYYYMMDD + 当日 4 位序号（从 0001 起）</pre>
+<table><thead><tr><th>前缀</th><th>对象</th><th>单号字段</th><th>生成函数</th></tr></thead><tbody><tr><td><code>SO</code></td><td>销售订单</td><td><code>order_no</code></td><td><code>sales_service.create_order_no()</code></td></tr><tr><td><code>DN</code></td><td>发货单</td><td><code>delivery_no</code></td><td><code>sales_service.create_delivery_no()</code></td></tr><tr><td><code>PO</code></td><td>采购订单</td><td><code>order_no</code></td><td><code>purchase_service.create_order_no()</code></td></tr><tr><td><code>RN</code></td><td>收货单</td><td><code>receipt_no</code></td><td><code>purchase_service.create_receipt_no()</code></td></tr><tr><td><code>QC</code></td><td>质检单</td><td><code>inspection_no</code></td><td><code>quality_service.create_inspection_no()</code></td></tr><tr><td><code>TK</code></td><td>盘点单</td><td><code>taking_no</code></td><td><code>stockops_service.create_taking_no()</code></td></tr><tr><td><code>TR</code></td><td>调拨单</td><td><code>transfer_no</code></td><td><code>stockops_service.create_transfer_no()</code></td></tr><tr><td><code>IN</code>/<code>OUT</code></td><td>入库/出库单</td><td><code>doc_no</code></td><td><code>inventory_service._generate_doc_no()</code></td></tr><tr><td><code>WO</code></td><td>生产工单</td><td><code>order_no</code></td><td><code>production.py</code> 的 <code>_generate_order_no()</code>（3 位序号）</td></tr></tbody></table>
+<p><strong>关键口径</strong>：生成时查询 <code>execution_options(include_deleted=True)</code>，含已删除记录，避免软删单据占用号被复用导致唯一键冲突。</p>
+<h2 id="section-39">5.2 库存联动与冲销</h2>
+<pre>flowchart TD
+    A[&quot;提交出入库/发货/收货/领料/盘点/调拨&quot;] --&gt; B[&quot;单事务 BEGIN&quot;]
+    B --&gt; C[&quot;行锁 with_for_update 取库存&quot;]
+    C --&gt; D{&quot;出库/调出/扣减 且余量不足?&quot;}
+    D --&gt;|&quot;是&quot;| E[&quot;ROLLBACK + 提示可用余量&quot;]
+    D --&gt;|&quot;否&quot;| F[&quot;增减库存 + 写单据 + 写 StockLedger 流水 + 记日志&quot;]
+    F --&gt; G[&quot;COMMIT&quot;]
+    G --&gt; H[&quot;触发库存预警（失败隔离）&quot;]
+    I[&quot;软删除已确认单据&quot;] --&gt; J[&quot;反向冲销 + 追加 -R 流水&quot;]
+    K[&quot;回收站恢复&quot;] --&gt; L[&quot;重新入账 + 追加 -RS 流水&quot;]</pre>
+<ul><li>盘点差异流水单号 <code>&lt;taking_no&gt;-ADJ</code>，冲销/恢复分别追加 <code>-R</code>/<code>-RS</code>；调拨流水 <code>&lt;transfer_no&gt;-OUT</code>/<code>-IN</code> + 后缀。</li><li>库存不足整体回滚，单据与库存原子一致；原流水作为不可变审计保留。</li></ul>
+<h2 id="section-40">5.3 成本计算口径（<code>cost_service.py</code>）</h2>
+<pre>总参考工时 H_total = Σ(各工序 standard_hours) × quantity   # 倒排/产品成本
+物料成本 = Σ(BOM 单件用量 × 物料最近采购价) × 数量
+物料最近采购价 = 最近一张&quot;已确认收货单&quot;明细对应的采购订单明细单价（无则 0，标记 missing_price）
+工单人工工时 = Σ(工单步骤 labor_hours &gt; 0 取实际)；若无步骤工时，回退为 Σ(工序 standard_hours × 数量)
+产品人工工时 = 工艺路线（首个启用）各工序 standard_hours 之和 × 数量
+人工成本 = 人工工时 × 人工费率（cost_configs.labor_rate，元/小时）
+总成本 = 物料成本 + 人工成本
+单位成本 = 总成本 / 数量</pre>
+<ul><li>全部金额服务端计算、保留 2 位；<code>calculate_*</code> 返回 dict 不写库，<code>save_record()</code> 落库为快照。</li><li>缺采购价按 0 计并在页面提示；不含制造费用分摊。</li></ul>
+<h2 id="section-41">5.4 薪资计算口径（<code>payroll_service.py</code>）</h2>
+<pre>workdays        = 当月周一~周五天数（无节假日表）
+attendance_days = 当月有未删除打卡记录的工作日数（去重 work_date）
+leave_days      = 当月已批准请假（status=&#x27;approved&#x27;）的 days 之和
+日工资          = 月基本工资 / max(1, workdays)
+缺勤扣款        = 日工资 × max(0, workdays - attendance_days - leave_days)
+加班费          = 加班小时 × 小时费率 × 1.5（不区分周末/节假日）
+应发 gross      = 月基本工资 - 缺勤扣款 + 加班费 + 补贴 - 其他扣款
+实发 net        = 应发（不含个税/社保，页面标注&quot;人工确认口径&quot;）</pre>
+<ul><li>按 <code>(user_id, period)</code> upsert；<code>period</code> 格式 <code>YYYY-MM</code>。</li></ul>
+<h2 id="section-42">5.5 L1 排产倒推口径（<code>scheduling_service.py</code>）</h2>
+<pre>H_total          = Σ(未删除工序行的 process.standard_hours) × quantity  # 单件单工序参考工时 × 数量
+D                = max(1, ceil(H_total / DAILY_CAPACITY_HOURS))        # 需要工作日数
+plan_end_date    = due_date                                            # 计划完工日 = 交期原值
+plan_start_date  = 从 plan_end_date（含）向前取第 D 个工作日             # 跳过周末
+倒排剩余天数      = 按工作日计算 plan_start_date - today()
+  &gt;0 → &quot;还剩 N 个工作日&quot;；=0 → &quot;今天最晚开工&quot;；&lt;0 → &quot;已过 N 个工作日&quot;</pre>
+<ul><li>日产能 <code>DAILY_CAPACITY_HOURS</code> 默认 8 小时/天，可由环境变量覆盖；全局单值，不区分班组/产线。</li><li>人工覆盖：手工填两个计划日期后置 <code>plan_manual=True</code>，自动重算不再改写；"重新倒排"清除标记回到自动。</li><li>超期判定（未完工）：<code>due_date &lt; today</code> → "已超期"；<code>plan_start_date &lt;= today &lt;= due_date</code> → "开工预警"；已超期优先；终态不标红。</li><li>边界：无交期/无工序/工时合计为 0 时计划日期留空、不标红、不伪造 1 天；交期落周末时 <code>plan_end_date</code> 保留原值但回退不计周末。</li></ul>
+<h2 id="section-43">5.6 考勤判定口径</h2>
+<pre>工作日：周一~周五（WORKDAYS=(0,1,2,3,4)），无节假日表
+标准班次：09:00–18:00（SHIFT_START / SHIFT_END）
+迟到：签到 &gt; 上班时间 + 迟到宽限（默认 09:15）→ late_minutes &gt; 0，day_status 含&quot;迟到&quot;
+早退：签退 &lt; 下班时间 - 早退宽限（默认 17:45）→ early_leave_minutes &gt; 0，day_status 含&quot;早退&quot;
+请假批准的时段：不计缺卡、不判迟到早退
+判定结果落库，阈值调整不影响历史</pre>
+<h2 id="section-44">5.7 工作日历工具（<code>time_utils.py</code>）</h2>
+<p><code>now()</code>（Asia/Shanghai naive）、<code>fmt_dt</code>/<code>fmt_date</code>、<code>workdays_in_month(year, month)</code>、<code>prev_workday_incl()</code>、<code>prev_workday()</code>、<code>workday_diff()</code> 统一提供；倒排、月度考勤、薪资均复用，禁止散落 <code>datetime.now()</code>/<code>utcnow()</code>。</p>
+<p>---</p>
+<h1 id="section-45">6. 配置与部署要点</h1>
+<table><thead><tr><th>配置项</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td><code>SECRET_KEY</code></td><td><code>factory-mgmt-secret-key</code></td><td>可由环境变量覆盖</td></tr><tr><td><code>SQLALCHEMY_DATABASE_URI</code></td><td>见 <code>config.py</code></td><td><code>DATABASE_URL</code> &gt; <code>DB_ENGINE=sqlite</code> &gt; MySQL 分项变量</td></tr><tr><td><code>TIMEZONE</code></td><td><code>Asia/Shanghai</code></td><td>全站统一本地时间</td></tr><tr><td><code>UPLOAD_FOLDER</code> / <code>MAX_CONTENT_LENGTH</code></td><td><code>data/uploads</code> / 50MB</td><td>文件附件</td></tr><tr><td><code>AVATAR_FOLDER</code> / <code>AVATAR_MAX_BYTES</code></td><td><code>data/avatars</code> / 2MB</td><td>头像</td></tr><tr><td><code>PREVIEW_*</code></td><td>见 §3.14</td><td>在线预览上限</td></tr><tr><td><code>MAX_EXPORT_ROWS</code></td><td>10000</td><td>单次导出/导入上限</td></tr><tr><td><code>IMPORT_DEFAULT_PASSWORD</code></td><td><code>123456</code></td><td>导入新建账号初始密码</td></tr><tr><td><code>DAILY_CAPACITY_HOURS</code></td><td>8</td><td>L1 日产能（小时/工作日）</td></tr><tr><td><code>SERVER_HOST</code> / <code>SERVER_PORT</code> / <code>SERVER_THREADS</code></td><td><code>0.0.0.0</code> / <code>5000</code> / <code>8</code></td><td>Waitress 服务参数</td></tr></tbody></table>
+<p>部署脚本：<code>deploy_env.bat</code> / <code>deploy.sh</code>（部署）、<code>run_system.bat</code> / <code>run_system.sh</code>（运行）、<code>启动系统.bat</code> / <code>start.sh</code>（一键）。迁移 <code>flask db upgrade</code>，种子 <code>scripts/seed.py</code>（幂等）。测试基线：全量 pytest 843 项、端到端冒烟 39 项。发布包初始化请用 <code>scripts/seed_system.py --verify</code>（只含系统管理数据），<code>seed.py</code> 仅用于开发演示。</p>
+<p>---</p>
+<h1 id="section-46">7. 授权与发布包设计</h1>
+<h2 id="section-47">7.1 商务授权与系统权限的分界</h2>
+<ul><li><strong>商务授权（License）</strong>决定“能不能用、用到什么时候、开放哪些模块”；推荐年度定期授权 + 服务器节点锁定 + 离线许可文件 + 续期码，到期只读降级且不锁业务数据。</li><li><strong>系统权限（RBAC）</strong>决定“登录后能做什么”：48 个 <code>模块.动作</code> 权限点、10 个内置角色、用户单部门多角色、superadmin 硬放行。</li><li>两者相互独立：当前版本源码不含 License 校验模块，如需软件层强制授权须作为独立增量，并按交付检查清单同步权限点、菜单、README 与测试。</li></ul>
+<h2 id="section-48">7.2 发布包功能边界</h2>
+<table><thead><tr><th>组件</th><th>职责</th><th>入口</th></tr></thead><tbody><tr><td><code>scripts/build_release.py</code></td><td>打包源码 + 迁移 + 配置模板 + 文档，排除业务数据与现场配置</td><td><code>dist/factory-mgmt-&lt;version&gt;.zip</code></td></tr><tr><td><code>scripts/seed_system.py --verify</code></td><td>现场初始化权限/角色/admin/班次/考勤配置/字典/FAQ，并断言业务表为空</td><td>首次部署执行一次</td></tr><tr><td><code>flask db upgrade</code></td><td>建立全部表结构（head <code>e6f7a8b9c0d1</code>）</td><td>初始化种子之前</td></tr><tr><td><code>scripts/seed.py</code></td><td>开发演示种子，含业务数据</td><td>生产环境禁止执行</td></tr></tbody></table>
+<p>发布包不附带 <code>.env</code>、数据库文件、备份、上传文件与头像；业务数据由客户现场导入或日常业务产生。详细授权方案对比与组织架构分析见 <code>docs/项目交付与授权方案.md</code>。</p>
+<p>---</p>
+<p>*本说明书所有 URL、权限点、表名与计算口径均取自当前源码；如后续版本变更，以源码为准同步修订。*</p>
+<p class="note">— 文档结束 —</p>
+</section>
+</body></html>

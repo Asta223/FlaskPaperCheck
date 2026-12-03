@@ -1,7 +1,11 @@
-"""生产进度路由：工单 CRUD、工序流转、进度看板、工单领料、工单操作日志。"""
+"""生产进度路由：工单 CRUD、工序流转、进度看板、产能排程、工单领料、操作日志。"""
+import time
+import uuid
 from collections import defaultdict
+from datetime import date, timedelta
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask import (Blueprint, abort, current_app, flash, jsonify, redirect, render_template,
+                   request, session, url_for)
 from flask_login import current_user, login_required
 from sqlalchemy import func, or_
 
@@ -26,14 +30,17 @@ from app.services.inventory_service import InsufficientStockError, InventoryServ
     apply_stock_document
 from app.services.bulk_delete_service import register_bulk_delete
 from app.services.log_service import log_operation
-from app.services.scheduling_service import apply_plan, plan_status, sum_standard_hours
+from app.services.scheduling_service import (apply_plan, apply_schedule_plan, build_suggestion,
+                                             plan_status, SCHEDULABLE_STATUSES,
+                                             snapshot_signature, step_hours, sum_standard_hours)
 from app.services.soft_delete_service import mark_deleted
 from app.services.unit_service import UnitConversionError, resolve_base_quantity
 from app.utils.data_scope import visible_department_ids
 from app.utils.delete_guard import find_references, format_references
+from app.utils.i18n_context import t
 from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
-from app.utils.time_utils import now
+from app.utils.time_utils import now, today, next_workday_incl, is_workday
 
 bp = Blueprint('production', __name__, url_prefix='/production')
 
@@ -1528,3 +1535,420 @@ def board():
                            chart_ticks=chart_ticks, total_orders=len(orders),
                            pie_slices=pie_slices, pie_gradient=pie_gradient,
                            due_chart=due_chart, due_ticks=due_ticks, due_max=due_max)
+
+
+# ===========================================================================
+# L2 有限产能排程：工作台 / 生成 / 调整 / 重置 / 确认回写。
+# session 只存小参数，每次请求无状态重算；工单一律走 base_order_query()。
+# ===========================================================================
+L2_SESSION_KEY = 'l2_schedule'
+L2_EXPIRE_SECONDS = 1800
+L2_SOFT_LIMIT = 100
+L2_HARD_LIMIT = 200
+MAX_ADJUSTMENTS = 40
+L2_SESSION_BUDGET = 3800
+L2_FILTERS = ('all', 'overload', 'late')
+L2_TIMELINE_DAYS = 90
+
+
+def _l2_flash(message, category='danger'):
+    """统一 flash 入口：静态文案走 t()，实际渲染由 _flashes.html 再过一层 tr()。"""
+    flash(t(message), category)
+
+
+def _l2_state():
+    """读取 session 中的批次参数（只存小参数，不存建议结果）。"""
+    state = session.get(L2_SESSION_KEY)
+    return state if isinstance(state, dict) else None
+
+
+def _l2_save(state) -> bool:
+    """写 session 前估算签名 cookie 字节数；超限拒绝并提示分批。"""
+    serializer = current_app.session_interface.get_signing_serializer(current_app)
+    if serializer is not None:
+        size = len(serializer.dumps(state))
+    else:
+        size = len(str(state)) * 2
+    if size > L2_SESSION_BUDGET:
+        _l2_flash('建议数据过多，浏览器无法保存，请减少工单或调整后分批排程')
+        return False
+    session[L2_SESSION_KEY] = state
+    session.modified = True
+    return True
+
+
+def _l2_expired(state) -> bool:
+    """超过 30 分钟视为过期（时间戳异常同样按过期处理）。"""
+    try:
+        return time.time() - float(state.get('generated_at', 0)) > L2_EXPIRE_SECONDS
+    except (TypeError, ValueError):
+        return True
+
+
+def _l2_parse_date(raw):
+    """解析 YYYY-MM-DD，非法格式返回 None（禁止 None 参与日期比较）。"""
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _l2_visible_orders(order_ids):
+    """按数据权限加载批次工单；去重后查询，IDOR 由调用方按数量比对拦截。"""
+    ids = []
+    for value in order_ids or []:
+        try:
+            order_id = int(value)
+        except (TypeError, ValueError):
+            continue
+        if order_id > 0 and order_id not in ids:
+            ids.append(order_id)
+    if not ids:
+        return []
+    return base_order_query().filter(WorkOrder.id.in_(ids)).all()
+
+
+def _l2_valid_step_ids(orders) -> set:
+    """批次内有效工序 ID 集合（工时 >0、工序行与档案均未软删）。"""
+    result = set()
+    for order in orders:
+        quantity = getattr(order, 'quantity', 1) or 1
+        for step in (getattr(order, 'steps', None) or []):
+            if step_hours(step, quantity) > 0:
+                result.add(str(step.id))
+    return result
+
+
+def _l2_windows_provider(shift_id=None):
+    """按班次生成工作日工作时段 callback（已扣休息，跨天拆段）。
+
+    返回 callable(day) -> [(datetime, datetime)]；无班次/异常时返回空列表，
+    由调用方回退到按天粗排。排产使用工厂常规班次（默认白班），
+    避免不同员工班次导致产能池口径不一致。
+    """
+    from app.services import shift_service
+
+    def provider(day):
+        try:
+            shift = shift_service.get_shift(shift_id=shift_id)
+            return shift_service.work_windows(shift, day)
+        except Exception:
+            return []
+
+    return provider
+
+
+def _l2_build(state, orders) -> dict:
+    """由 session 小参数无状态重算建议，并覆盖批次号/审计时间与人工覆盖标记。"""
+    from app.services import scheduling_windows_service as windows_svc
+    start = _l2_parse_date(state.get('start_date')) or today()
+    adjustments = state.get('adjustments') or {}
+    shift_id = state.get('shift_id')
+    provider = _l2_windows_provider(shift_id)
+    # 按时段排产；班次无可用时段时回退按天粗排，保证永不空排
+    suggestion = windows_svc.build_suggestion_by_windows(
+        orders, start, provider, days=L2_TIMELINE_DAYS, adjustments=adjustments)
+    if not suggestion.get('time_slots'):
+        suggestion = build_suggestion(
+            orders, start, capacity=current_app.config['DAILY_CAPACITY_HOURS'],
+            adjustments=adjustments)
+    suggestion['batch_id'] = state.get('batch_id', '')
+    suggestion['generated_at'] = state.get('generated_at', '')
+    override_ids = set(int(i) for i in (state.get('override_manual_ids') or [])
+                       if str(i).isdigit())
+    for row in suggestion['order_rows']:
+        if row['order_id'] in override_ids and row['plan_manual'] and not row['no_plan']:
+            row['writable'] = True
+    suggestion['stale'] = snapshot_signature(orders) != state.get('snapshot_sig')
+    return suggestion
+
+
+def _l2_timeline(suggestion) -> list:
+    """甘特横轴：起点日到最晚建议完工日/交期之间的工作日（最多 90 天）。
+
+    纳入有效交期是为了让「预计超期」工单的交期竖线仍落在横轴内；
+    交期只是展示锚点，不参与正排计算，落周末则不在工作日轴上（保留原值不改写）。
+    """
+    days = []
+    boundaries = []
+    for row in suggestion['order_rows']:
+        for key in ('suggest_end', 'due_date'):
+            value = row.get(key)
+            if value is not None:
+                boundaries.append(value)
+    last = max(boundaries) if boundaries else suggestion['start_date']
+    cursor = suggestion['start_date']
+    while cursor <= last and len(days) < L2_TIMELINE_DAYS:
+        if is_workday(cursor):
+            days.append(cursor)
+        cursor += timedelta(days=1)
+    return days
+
+
+@bp.route('/schedule')
+@login_required
+@permission_required('production.schedule')
+def schedule():
+    """产能排程工作台：候选工单 + 甘特图/同源列表（有批次则无状态重算）。"""
+    status = request.args.get('status', '', type=str)
+    keyword = (request.args.get('keyword') or '').strip()
+    filter_mode = request.args.get('filter', 'all')
+    if filter_mode not in L2_FILTERS:
+        filter_mode = 'all'
+
+    query = base_order_query().filter(WorkOrder.status.in_(SCHEDULABLE_STATUSES))
+    if status:
+        query = query.filter(WorkOrder.status == status)
+    if keyword:
+        like = '%%%s%%' % keyword
+        query = query.filter(or_(WorkOrder.order_no.like(like),
+                                 WorkOrder.product_name.like(like)))
+    candidates = [order for order in query.order_by(WorkOrder.id).all()
+                  if any(step_hours(step, order.quantity) > 0
+                         for step in order.steps if not step.is_deleted)]
+
+    state = _l2_state()
+    suggestion, gantt_days = None, []
+    plan_status_map = {order.id: plan_status(order) for order in candidates}
+    if state:
+        if _l2_expired(state):
+            session.pop(L2_SESSION_KEY, None)
+            _l2_flash('建议已过期，请重新生成', 'warning')
+            state = None
+        else:
+            order_ids = state.get('order_ids') or []
+            orders = _l2_visible_orders(order_ids)
+            if len(orders) != len(set(str(i) for i in order_ids)):
+                session.pop(L2_SESSION_KEY, None)
+                _l2_flash('所选工单数量与批次不一致，请重新生成建议', 'warning')
+                state = None
+            else:
+                suggestion = _l2_build(state, orders)
+                gantt_days = _l2_timeline(suggestion)
+                for order in orders:
+                    plan_status_map.setdefault(order.id, plan_status(order))
+                if suggestion['stale']:
+                    _l2_flash('数据已变化，请重新生成建议', 'warning')
+
+    from app.services import shift_service
+    schedule_shifts = shift_service.all_shifts()
+    active_shift_id = (state or {}).get('shift_id')
+    active_shift = next((s for s in schedule_shifts if s.id == active_shift_id), None)
+    if active_shift is None:
+        active_shift = shift_service.default_shift()
+    shift_windows = shift_service.work_windows(active_shift, today())
+    shift_hours = round(sum((e - s).total_seconds() / 3600 for s, e in shift_windows), 2)
+
+    return render_template(
+        'production/schedule.html', candidates=candidates, suggestion=suggestion,
+        gantt_days=gantt_days, plan_status_map=plan_status_map,
+        selected_ids=[str(i) for i in ((state or {}).get('order_ids') or [])],
+        start_date=(state or {}).get('start_date') or today().isoformat(),
+        status=status, keyword=keyword, filter_mode=filter_mode,
+        priority_labels=PRIORITY_LABELS, status_labels=WorkOrder.STATUS_LABELS,
+        capacity=current_app.config['DAILY_CAPACITY_HOURS'],
+        schedule_shifts=schedule_shifts, active_shift=active_shift,
+        shift_windows=shift_windows, shift_hours=shift_hours)
+
+
+@bp.route('/schedule/generate', methods=['POST'])
+@login_required
+@permission_required('production.schedule')
+def schedule_generate():
+    """生成建议：只读计算、校验数据权限与数量上限，写小参数进 session。"""
+    order_ids = []
+    for value in request.form.getlist('selected_ids', type=int):
+        if value and value not in order_ids:
+            order_ids.append(value)
+    if not order_ids:
+        _l2_flash('请至少选择一个工单')
+        return redirect(url_for('production.schedule'))
+    if len(order_ids) > L2_HARD_LIMIT:
+        _l2_flash('单次排程最多支持 200 个工单，请分批')
+        return redirect(url_for('production.schedule'))
+
+    start = _l2_parse_date(request.form.get('start_date'))
+    if start is None:
+        _l2_flash('起点日格式无效，请使用 YYYY-MM-DD')
+        return redirect(url_for('production.schedule'))
+
+    orders = _l2_visible_orders(order_ids)
+    if (len(orders) != len(order_ids)
+            or any(order.status not in SCHEDULABLE_STATUSES for order in orders)):
+        _l2_flash('所选工单不存在、已完结或超出数据权限，请重新选择')
+        return redirect(url_for('production.schedule'))
+
+    anchor = next_workday_incl(start)
+    # 排产班次：管理员可选，留空用默认白班；排程按该班次的工作时段填产能
+    shift_id_raw = request.form.get('shift_id', type=int)
+    from app.models.shift import Shift
+    selected_shift = (db.session.get(Shift, shift_id_raw) if shift_id_raw else None)
+    shift_id = selected_shift.id if selected_shift else None
+    state = {
+        'batch_id': uuid.uuid4().hex[:8],
+        'start_date': anchor.isoformat(),
+        'order_ids': order_ids,
+        'adjustments': {},
+        'generated_at': time.time(),
+        'snapshot_sig': snapshot_signature(orders),
+        'override_manual_ids': [],
+        'shift_id': shift_id,
+    }
+    if not _l2_save(state):
+        return redirect(url_for('production.schedule'))
+    flash(t('已生成排程建议，批次 %s') % state['batch_id'], 'success')
+    if len(order_ids) > L2_SOFT_LIMIT:
+        flash(t('已选 %d 个工单，超过 100 个时建议分批排程') % len(order_ids), 'warning')
+    return redirect(url_for('production.schedule'))
+
+
+@bp.route('/schedule/adjust', methods=['POST'])
+@login_required
+@permission_required('production.schedule')
+def schedule_adjust():
+    """单工序调整：仅改 session 中的 adjustments，建议下次请求重算。"""
+    state = _l2_state()
+    if not state:
+        _l2_flash('当前没有排程建议，请先生成建议')
+        return redirect(url_for('production.schedule'))
+    if _l2_expired(state):
+        session.pop(L2_SESSION_KEY, None)
+        _l2_flash('建议已过期，请重新生成')
+        return redirect(url_for('production.schedule'))
+
+    step_id = request.form.get('step_id', type=int)
+    target = _l2_parse_date(request.form.get('target_date'))
+    orders = _l2_visible_orders(state.get('order_ids') or [])
+    if str(step_id) not in _l2_valid_step_ids(orders):
+        _l2_flash('工序不存在、已失效或不属于当前排程批次')
+        return redirect(url_for('production.schedule'))
+    if target is None or not is_workday(target):
+        _l2_flash('工序日期必须是工作日')
+        return redirect(url_for('production.schedule'))
+    anchor = _l2_parse_date(state.get('start_date')) or today()
+    if target < next_workday_incl(anchor):
+        _l2_flash('目标日期不能早于排程起点')
+        return redirect(url_for('production.schedule'))
+
+    adjustments = dict(state.get('adjustments') or {})
+    step_key = str(step_id)
+    if step_key not in adjustments and len(adjustments) >= MAX_ADJUSTMENTS:
+        _l2_flash('单次最多调整 40 道工序，请分批排程')
+        return redirect(url_for('production.schedule'))
+    adjustments[step_key] = target.isoformat()
+    state['adjustments'] = adjustments
+    if not _l2_save(state):
+        return redirect(url_for('production.schedule'))
+    _l2_flash('已调整工序日期，建议已重算', 'success')
+    return redirect(url_for('production.schedule'))
+
+
+@bp.route('/schedule/reset', methods=['POST'])
+@login_required
+@permission_required('production.schedule')
+def schedule_reset():
+    """重置建议：丢弃全部手工调整与覆盖勾选（O-3，仅会话内有效）。"""
+    state = _l2_state()
+    if not state:
+        _l2_flash('当前没有排程建议，请先生成建议')
+        return redirect(url_for('production.schedule'))
+    state['adjustments'] = {}
+    state['override_manual_ids'] = []
+    if not _l2_save(state):
+        return redirect(url_for('production.schedule'))
+    _l2_flash('已重置为原始建议；手工调整仅在本次会话有效', 'success')
+    return redirect(url_for('production.schedule'))
+
+
+@bp.route('/schedule/confirm', methods=['POST'])
+@login_required
+@permission_required('production.schedule')
+def schedule_confirm():
+    """确认回写：校验批次/权限/快照 → 重算 → 只写可回写工单 → 审计 → 提交。"""
+    state = _l2_state()
+    if not state:
+        _l2_flash('建议已确认或已过期，请重新生成', 'warning')
+        return redirect(url_for('production.schedule'))
+    if _l2_expired(state):
+        session.pop(L2_SESSION_KEY, None)
+        _l2_flash('建议已过期，请重新生成', 'warning')
+        return redirect(url_for('production.schedule'))
+
+    batch_id = state.get('batch_id') or ''
+    if not batch_id:
+        session.pop(L2_SESSION_KEY, None)
+        _l2_flash('建议已确认或已过期，请重新生成', 'warning')
+        return redirect(url_for('production.schedule'))
+    duplicated = (OperationLog.query.filter_by(module='production', action='confirm_schedule')
+                  .filter(OperationLog.summary.contains('批次=%s' % batch_id)).first())
+    if duplicated is not None:
+        session.pop(L2_SESSION_KEY, None)
+        _l2_flash('该批次已确认，请勿重复提交', 'warning')
+        return redirect(url_for('production.schedule'))
+
+    order_ids = state.get('order_ids') or []
+    orders = _l2_visible_orders(order_ids)
+    if len(orders) != len(set(str(i) for i in order_ids)):
+        _l2_flash('所选工单数量与批次不一致，请重新生成建议')
+        return redirect(url_for('production.schedule'))
+
+    override_ids = []
+    for value in request.form.getlist('override_ids', type=int):
+        if value and value not in override_ids:
+            override_ids.append(value)
+    manual_ids = {order.id for order in orders if order.plan_manual}
+    if any(order_id not in manual_ids for order_id in override_ids):
+        _l2_flash('仅可覆盖本批次中人工锁定的工单')
+        return redirect(url_for('production.schedule'))
+    if override_ids and request.form.get('confirm_override') != '1':
+        _l2_flash('覆盖人工锁定需勾选二次确认')
+        return redirect(url_for('production.schedule'))
+
+    if snapshot_signature(orders) != state.get('snapshot_sig'):
+        session.pop(L2_SESSION_KEY, None)
+        _l2_flash('数据已变化，请重新生成建议', 'warning')
+        return redirect(url_for('production.schedule'))
+
+    state['override_manual_ids'] = override_ids
+    order_map = {order.id: order for order in orders}
+    try:
+        suggestion = _l2_build(state, orders)
+        details = []
+        success = skipped = overridden = 0
+        for row in suggestion['order_rows']:
+            if row['no_plan'] or row['suggest_start'] is None or row['suggest_end'] is None:
+                continue
+            order = order_map.get(row['order_id'])
+            if order is None or order.status not in SCHEDULABLE_STATUSES:
+                continue
+            if order.plan_manual and row['order_id'] not in override_ids:
+                skipped += 1
+                details.append('%s:(人工锁定未回写,original_manual=True)' % row['order_no'])
+                continue
+            before = '%s~%s' % (order.plan_start_date or '-', order.plan_end_date or '-')
+            original_manual = bool(order.plan_manual)
+            apply_schedule_plan(order, row['suggest_start'], row['suggest_end'])
+            after = '%s~%s' % (row['suggest_start'], row['suggest_end'])
+            suffix = '(覆盖人工,original_manual=True)' if original_manual else ''
+            if original_manual:
+                overridden += 1
+            success += 1
+            details.append('%s:%s→%s%s' % (row['order_no'], before, after, suffix))
+
+        summary = ('L2排程回写 批次=%s 工单数=%d 成功=%d 跳过人工锁定=%d 覆盖人工=%d 明细=[%s]'
+                   % (batch_id, len(order_ids), success, skipped, overridden, '; '.join(details)))
+        log_operation(module='production', action='confirm_schedule', target_type='work_order',
+                      target_id=None, summary=summary)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        _l2_flash('回写失败，已回滚，请重新生成建议后再试')
+        return redirect(url_for('production.schedule'))
+
+    session.pop(L2_SESSION_KEY, None)
+    message = t('排程回写完成：成功 {ok} 单，跳过 {skip} 单（人工锁定），覆盖 {override} 单')
+    flash(message.format(ok=success, skip=skipped, override=overridden),
+          'success' if success else 'warning')
+    return redirect(url_for('production.schedule'))

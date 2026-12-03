@@ -2,6 +2,10 @@
 {% from '_macros.html' import render_field_errors %}
 {% block title %}{% if order %}编辑质检单{% else %}新建质检单{% endif %} - 工厂管理系统{% endblock %}
 {% block content %}
+{% set material_picked = form.material_id.data is not none and form.material_id.data != 0 %}
+{% set product_picked = form.product_id.data is not none and form.product_id.data != 0 %}
+{% set material_attrs = {'disabled': true} if product_picked and not material_picked else {} %}
+{% set product_attrs = {'disabled': true} if material_picked and not product_picked else {} %}
 <h4 class="mb-3">{% if order %}编辑质检单 {{ order.inspection_no }}{% else %}新建质检单{% endif %}</h4>
 <form method="post" class="row g-3" id="inspectionForm">
     {{ form.hidden_tag() }}
@@ -19,12 +23,12 @@
     </div>
     <div class="col-md-4">
         <label class="form-label">被检物料</label>
-        {{ form.material_id(class="form-select") }}
-        <div class="form-text">与“被检产品”二选一</div>
+        {{ form.material_id(class="form-select", **material_attrs) }}
+        <div class="form-text" id="inspectionObjectExclusivity">与“被检产品”二选一</div>
     </div>
     <div class="col-md-4">
         <label class="form-label">被检产品</label>
-        {{ form.product_id(class="form-select") }}
+        {{ form.product_id(class="form-select", **product_attrs) }}
     </div>
     <div class="col-md-4">
         <label class="form-label">检验日期</label>
@@ -110,6 +114,29 @@
 {% block scripts %}
 <script>
 (function () {
+    var materialSel = document.getElementById('material_id');
+    var productSel = document.getElementById('product_id');
+    function hasPicked(sel) { return sel.value !== '' && sel.value !== '0'; }
+    function syncInspectionObject(prefer) {
+        if (!materialSel || !productSel) { return; }
+        var materialPicked = hasPicked(materialSel);
+        var productPicked = hasPicked(productSel);
+        if (prefer === 'material' && materialPicked && productPicked) {
+            productSel.value = '0';
+            productPicked = false;
+        } else if (prefer === 'product' && materialPicked && productPicked) {
+            materialSel.value = '0';
+            materialPicked = false;
+        }
+        materialSel.disabled = productPicked && !materialPicked;
+        productSel.disabled = materialPicked && !productPicked;
+    }
+    if (materialSel && productSel) {
+        materialSel.addEventListener('change', function () { syncInspectionObject('material'); });
+        productSel.addEventListener('change', function () { syncInspectionObject('product'); });
+        syncInspectionObject();
+    }
+
     var body = document.getElementById('itemBody');
     var add = document.getElementById('addItem');
     function template() {

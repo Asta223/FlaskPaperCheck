@@ -4,14 +4,18 @@ from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from app import db
+from app.forms.attendance import AttendanceConfigForm, ShiftForm
 from app.models.attendance import AttendanceRecord
 from app.models.chat import ChatMessage
 from app.models.cost import CostRecord
 from app.models.file import FactoryFile, FileCategory
 from app.models.help import FaqItem
+from app.models.i18n import TranslationEntry
 from app.models.leave import LeaveRequest
+from app.models.overtime import OvertimeRequest
 from app.models.material import Material, MaterialCategory
 from app.models.org import Department
+from app.models.shift import Shift
 from app.models.partner import Customer, Supplier
 from app.models.payroll import SalaryProfile, SalaryRecord
 from app.models.production import (BomItem, DefectReason, Process, Product, ProcessRoute,
@@ -25,7 +29,10 @@ from app.models.system import OperationLog
 from app.models.unit import Unit, UnitConversion
 from app.models.user import User
 from app.models.warehouse import StockDocument, Warehouse
+from app.services import attendance_config_service, shift_service
+from app.services.log_service import log_operation
 from app.services.bulk_delete_service import register_bulk_delete, run_bulk_delete
+from app.services.config_i18n import config_text as ct
 from app.services.inventory_service import InsufficientStockError, restore_stock_document
 from app.services.soft_delete_service import purge_record, restore_record
 from app.utils.delete_guard import USER_PURGE_TABLES, find_references, format_references
@@ -43,7 +50,7 @@ def _describe(obj, type_key: str) -> str:
     if type_key == 'work_order':
         return '%s %s' % (obj.order_no, obj.product_name)
     if type_key == 'work_order_step':
-        return '%s（工单#%s）' % (obj.name, obj.work_order_id)
+        return '%s（工单#%s）' % (ct(obj.name), obj.work_order_id)
     if type_key == 'material':
         return '%s %s' % (obj.code, obj.name)
     if type_key == 'cost_record':
@@ -54,19 +61,19 @@ def _describe(obj, type_key: str) -> str:
             obj.period, obj.net_pay)
     if type_key == 'stocktaking':
         return '%s（%s，%s）' % (obj.taking_no,
-                               obj.warehouse.name if obj.warehouse else '未知仓库',
-                               Stocktaking.STATUS_LABELS.get(obj.status, obj.status))
+                               ct(obj.warehouse.name) if obj.warehouse else '未知仓库',
+                               ct(Stocktaking.STATUS_LABELS.get(obj.status, obj.status)))
     if type_key == 'stock_transfer':
         return '%s %s ×%s' % (obj.transfer_no, obj.material_name, obj.quantity)
     if type_key == 'inspection_order':
         return '%s %s（%s）' % (
             obj.inspection_no, obj.object_name(),
-            InspectionOrder.RESULT_LABELS.get(obj.result, obj.result))
+            ct(InspectionOrder.RESULT_LABELS.get(obj.result, obj.result)))
     if type_key == 'salary_profile':
         return '%s 月薪 ¥%s' % (
             obj.user.display_name() if obj.user else '#%s' % obj.user_id, obj.monthly_base)
     if type_key == 'stock_document':
-        return '%s %s ×%s' % (obj.doc_no, StockDocument.DOC_TYPE_LABELS.get(obj.doc_type, ''),
+        return '%s %s ×%s' % (obj.doc_no, ct(StockDocument.DOC_TYPE_LABELS.get(obj.doc_type, '')),
                              obj.quantity)
     if type_key == 'file':
         return obj.name
@@ -74,19 +81,19 @@ def _describe(obj, type_key: str) -> str:
         return '%s %s' % (obj.user.display_name() if obj.user else '未知员工', obj.work_date)
     if type_key == 'leave_request':
         return '%s %s' % (obj.applicant.display_name() if obj.applicant else '未知员工',
-                          obj.leave_type)
+                          ct(obj.leave_type))
     if type_key == 'chat_message':
         return '%s→%s：%s' % (obj.sender_id, obj.receiver_id, (obj.content or '')[:24])
     if type_key == 'help_faq':
         return obj.question
     if type_key == 'process':
-        return '%s %s' % (obj.code, obj.name)
+        return '%s %s' % (obj.code, ct(obj.name))
     if type_key == 'product':
         return '%s %s%s' % (obj.code, obj.name, ('（%s）' % obj.spec) if obj.spec else '')
     if type_key in ('customer', 'supplier'):
         return '%s %s%s' % (obj.code, obj.name,
                             ('（%s）' % obj.contact) if obj.contact else '')
-    return getattr(obj, 'name', '') or getattr(obj, 'code', '') or '#%s' % obj.id
+    return ct(getattr(obj, 'name', '')) or getattr(obj, 'code', '') or '#%s' % obj.id
 
 
 # 键顺序即回收站下拉顺序
@@ -122,9 +129,124 @@ RECYCLE_REGISTRY = {
     'file': (FactoryFile, '文件', 'files', 'file', ()),
     'attendance_record': (AttendanceRecord, '打卡记录', 'attendance', 'attendance_record', ()),
     'leave_request': (LeaveRequest, '请假申请', 'attendance', 'leave_request', ()),
+    'overtime_request': (OvertimeRequest, '加班申请', 'attendance', 'overtime_request', ()),
     'chat_message': (ChatMessage, '聊天消息', 'chat', 'chat_message', ()),
     'help_faq': (FaqItem, 'FAQ条目', 'help', 'help_faq', ('question',)),
+    'translation_entry': (TranslationEntry, '字典词条', 'system', 'translation_entry', ('source',)),
+    'shift': (Shift, '班次档案', 'system', 'shift', ('code', 'name')),
 }
+
+
+@bp.route('/attendance-config', methods=['GET', 'POST'])
+@login_required
+@permission_required('system.attendance.manage')
+def attendance_config():
+    """考勤班次设置：修改上下班时间与宽限分钟，考勤判定与 FAQ 立即同步。"""
+    settings = attendance_config_service.current_settings()
+    form = AttendanceConfigForm(data=settings)
+    if form.validate_on_submit():
+        try:
+            attendance_config_service.save_settings(
+                form.shift_start.data, form.shift_end.data,
+                form.late_grace_min.data, form.early_grace_min.data)
+        except ValueError as exc:
+            form.shift_start.errors.append(str(exc))
+        else:
+            flash('考勤班次已保存，迟到早退判定与知识库说明已同步更新。', 'success')
+            return redirect(url_for('system.attendance_config'))
+    return render_template(
+        'system/attendance_config.html', form=form,
+        rule_preview=attendance_config_service.rule_sentence(),
+        values=attendance_config_service.rule_values(),
+    )
+
+
+@bp.route('/shifts')
+@login_required
+@permission_required('system.attendance.manage')
+def shift_list():
+    """班次档案列表。"""
+    shifts = shift_service.all_shifts()
+    counts = {s.id: shift_service.employee_count(s.id) for s in shifts}
+    return render_template('system/shift_list.html', shifts=shifts, counts=counts)
+
+
+@bp.route('/shifts/new', methods=['GET', 'POST'])
+@login_required
+@permission_required('system.attendance.manage')
+def shift_new():
+    """新增班次。"""
+    form = ShiftForm()
+    if form.validate_on_submit():
+        try:
+            fields = shift_service.validate_shift(
+                form.name.data, form.code.data, form.start_time.data, form.end_time.data,
+                form.late_grace_min.data, form.early_grace_min.data,
+                ShiftForm.parse_rest(form.rest_text.data), form.is_cross_day.data)
+        except ValueError as exc:
+            form.name.errors.append(str(exc))
+        else:
+            shift = Shift(**fields)
+            db.session.add(shift)
+            log_operation(module='system', action='create', target_type='shift',
+                          summary='新增班次：%s（%s–%s）' % (fields['name'], fields['start_time'], fields['end_time']))
+            db.session.commit()
+            flash('班次已新增，员工档案可选择该班次。', 'success')
+            return redirect(url_for('system.shift_list'))
+    return render_template('system/shift_form.html', form=form, title='新增班次')
+
+
+@bp.route('/shifts/<int:shift_id>/edit', methods=['GET', 'POST'])
+@login_required
+@permission_required('system.attendance.manage')
+def shift_edit(shift_id):
+    """编辑班次。"""
+    shift = db.session.get(Shift, shift_id)
+    if shift is None:
+        abort(404)
+    form = ShiftForm(obj=shift)
+    if request.method == 'GET':
+        form.rest_text.data = ShiftForm.format_rest(shift.rest_list())
+        form.is_cross_day.data = bool(shift.is_cross_day)
+    if form.validate_on_submit():
+        try:
+            fields = shift_service.validate_shift(
+                form.name.data, form.code.data, form.start_time.data, form.end_time.data,
+                form.late_grace_min.data, form.early_grace_min.data,
+                ShiftForm.parse_rest(form.rest_text.data), form.is_cross_day.data,
+                exclude_id=shift.id)
+        except ValueError as exc:
+            form.name.errors.append(str(exc))
+        else:
+            for key, value in fields.items():
+                setattr(shift, key, value)
+            log_operation(module='system', action='update', target_type='shift',
+                          target_id=shift.id,
+                          summary='修改班次：%s（%s–%s）' % (fields['name'], fields['start_time'], fields['end_time']))
+            db.session.commit()
+            flash('班次已保存，相关员工打卡与排程按新时段生效。', 'success')
+            return redirect(url_for('system.shift_list'))
+    return render_template('system/shift_form.html', form=form, title='编辑班次', shift=shift)
+
+
+@bp.route('/shifts/<int:shift_id>/delete', methods=['POST'])
+@login_required
+@permission_required('system.attendance.manage')
+def shift_delete(shift_id):
+    """软删除班次；被员工引用时拒绝。"""
+    shift = db.session.get(Shift, shift_id)
+    if shift is None:
+        abort(404)
+    count = shift_service.employee_count(shift.id)
+    if count > 0:
+        flash('该班次仍有 %d 名员工使用，请先到员工档案改派班次后再删除。' % count, 'warning')
+        return redirect(url_for('system.shift_list'))
+    shift.soft_delete()
+    log_operation(module='system', action='delete', target_type='shift', target_id=shift.id,
+                  summary='删除班次：%s' % shift.name)
+    db.session.commit()
+    flash('班次已删除，可在回收站恢复。', 'success')
+    return redirect(url_for('system.shift_list'))
 
 
 @bp.route('/logs')
@@ -304,6 +426,9 @@ def recycle_restore(type_key, obj_id):
     desc = _describe(obj, type_key)
     restore_record(obj, module=module, target_type=target_type,
                    summary='从回收站恢复%s：%s' % (label, desc))
+    if model is TranslationEntry:
+        from app.services.i18n_service import invalidate_cache
+        invalidate_cache()
     if model is ProcessRoute:
         # 明细随路线一起软删，恢复时同步恢复（明细编辑本身是物理替换）
         for item in (ProcessRouteItem.query

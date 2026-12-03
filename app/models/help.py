@@ -41,11 +41,15 @@ class FaqItem(SoftDeleteMixin, db.Model):
                 if part.strip()]
 
     def to_dict(self) -> dict:
-        """返回基础字段字典；score/matched 由检索服务另外注入。"""
+        """返回基础字段字典；score/matched 由检索服务另外注入。
+
+        答案中的班次占位符在输出时按当前配置渲染，确保知识库与后台设置一致。
+        """
+        from app.services.faq_answer_render import render_answer
         return {
             'id': self.id,
             'question': self.question,
-            'answer': self.answer,
+            'answer': render_answer(self.answer),
             'category': self.category,
             'keywords': self.keywords,
             'sort_weight': self.sort_weight,

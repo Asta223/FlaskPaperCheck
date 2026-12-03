@@ -10,14 +10,14 @@
             <div class="col-md-2">
                 <select class="form-select" name="module">
                     <option value="">全部模块</option>
-                    {% for m in modules %}<option value="{{ m }}" {% if module == m %}selected{% endif %}>{{ module_labels.get(m, m) }}</option>{% endfor %}
+                    {% for m in modules %}<option value="{{ m }}" {% if module == m %}selected{% endif %}>{{ module_labels.get(m, m)|ct }}</option>{% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
                 <select class="form-select" name="action">
                     <option value="">全部动作</option>
                     {% for code, label in action_labels.items() %}
-                    <option value="{{ code }}" {% if action == code %}selected{% endif %}>{{ label }}</option>
+                    <option value="{{ code }}" {% if action == code %}selected{% endif %}>{{ label|ct }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -42,9 +42,9 @@
                     <tr>
                         <td class="text-nowrap">{{ log.created_at | fmt_dt }}</td>
                         <td>{{ log.operator_name }}</td>
-                        <td>{{ log.module_label }}</td>
-                        <td><span class="badge bg-secondary">{{ log.action_label }}</span></td>
-                        <td>{% if log.target_type %}{{ log.target_type }}#{{ log.target_id }}{% else %}-{% endif %}</td>
+                        <td>{{ log.module_label|tr }}</td>
+                        <td><span class="badge bg-secondary">{{ log.action_label|tr }}</span></td>
+                        <td>{% if log.target_type %}{{ log.target_type|ct }}#{{ log.target_id }}{% else %}-{% endif %}</td>
                         <td>{{ log.summary or '-' }}</td>
                         <td class="text-muted small">{{ log.ip or '-' }}</td>
                     </tr>

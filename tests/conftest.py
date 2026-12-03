@@ -35,7 +35,7 @@ _user_mod.generate_password_hash = lambda p, **kw: _real_gph(p, method='pbkdf2:s
 import pytest  # noqa: E402
 
 from app import create_app, db as _db  # noqa: E402
-from scripts.seed import seed_admin, seed_permissions, seed_roles, seed_sample_data  # noqa: E402
+from scripts.seed import seed_admin, seed_permissions, seed_roles, seed_sample_data, seed_shifts  # noqa: E402
 
 
 @pytest.fixture(scope='session')
@@ -58,6 +58,7 @@ def app_ctx(app):
         _db.create_all()
         seed_permissions()
         seed_roles()
+        seed_shifts()
         seed_admin()
         seed_sample_data()
         _db.session.commit()

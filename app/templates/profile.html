@@ -27,7 +27,7 @@
                     <tr><th class="text-muted w-25">姓名</th><td>{{ user.display_name() }}</td></tr>
                     <tr><th class="text-muted">登录名</th><td>{{ user.username }}</td></tr>
                     <tr><th class="text-muted">工号</th><td>{{ user.employee_no }}</td></tr>
-                    <tr><th class="text-muted">部门</th><td>{{ user.department.name if user.department else '未分配' }}</td></tr>
+                    <tr><th class="text-muted">部门</th><td>{{ user.department.name|ct if user.department else '未分配' }}</td></tr>
                     <tr><th class="text-muted">岗位</th><td>{{ user.position or '-' }}</td></tr>
                     <tr><th class="text-muted">手机</th><td>{{ user.phone or '-' }}</td></tr>
                     <tr><th class="text-muted">邮箱</th><td>{{ user.email or '-' }}</td></tr>

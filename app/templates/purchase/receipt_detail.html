@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0">收货单 {{ receipt.receipt_no }}
-        <span class="badge bg-{{ 'success' if receipt.status == 'confirmed' else 'secondary' }}">{{ labels.get(receipt.status, receipt.status) }}</span>
+        <span class="badge bg-{{ 'success' if receipt.status == 'confirmed' else 'secondary' }}">{{ labels.get(receipt.status, receipt.status)|tr }}</span>
     </h4>
     <div class="no-print">
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('purchase.receipt_list') }}">返回</a>

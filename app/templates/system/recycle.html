@@ -23,7 +23,7 @@
             <option value="">全部（共 {{ pagination.total }} 条）</option>
             {% for key, cfg in registry.items() %}
             <option value="{{ key }}" {% if type_key == key %}selected{% endif %}>
-                {{ cfg[1] }}（{{ counts[key] }}）
+                {{ cfg[1]|ct }}（{{ counts[key] }}）
             </option>
             {% endfor %}
         </select>
@@ -45,7 +45,7 @@
         {% for row in pagination.items %}
         <tr>
             <td>{{ bulk_checkbox(row.type ~ ':' ~ row.id, row.desc) }}</td>
-            <td class="text-nowrap">{{ row.label }}</td>
+            <td class="text-nowrap">{{ row.label|ct }}</td>
             <td>{{ row.desc }} <span class="text-muted">#{{ row.id }}</span></td>
             <td class="text-end">
                 {# 恢复仍走原路由：用 form 属性关联外层批量表单，避免嵌套 form #}

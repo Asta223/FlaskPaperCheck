@@ -15,7 +15,7 @@
                 <select class="form-select" name="status">
                     <option value="">全部状态</option>
                     {% for code, label in status_labels.items() %}
-                        <option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label }}</option>
+                        <option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label|tr }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -41,7 +41,7 @@
                         <td><a href="{{ url_for('production.order_detail', order_id=order.id) }}">{{ order.order_no }}</a></td>
                         <td>
                             {{ order.product_name }}
-                            <span class="badge priority-badge priority-badge--{{ pcode }} ms-1" title="优先级">{{ priority_labels.get(pcode, pcode) }}</span>
+                            <span class="badge priority-badge priority-badge--{{ pcode }} ms-1" title="优先级">{{ priority_labels.get(pcode, pcode)|tr }}</span>
                         </td>
                         <td>{{ order.quantity }}</td>
                         <td>{{ order.leader.display_name() if order.leader else '-' }}</td>
@@ -58,10 +58,10 @@
                             {% if ps.days is none %}-{% elif ps.days > 0 %}还剩 {{ ps.days }} 个工作日{% elif ps.days == 0 %}今天最晚开工{% else %}已过 {{ 0 - ps.days }} 个工作日{% endif %}
                         </td>
                         <td>
-                            {% if order.status == 'pending' %}<span class="badge bg-secondary">{{ order.STATUS_LABELS[order.status] }}</span>
-                            {% elif order.status == 'in_progress' %}<span class="badge bg-primary">{{ order.STATUS_LABELS[order.status] }}</span>
-                            {% elif order.status == 'completed' %}<span class="badge bg-success">{{ order.STATUS_LABELS[order.status] }}</span>
-                            {% else %}<span class="badge bg-dark">{{ order.STATUS_LABELS[order.status] }}</span>{% endif %}
+                            {% if order.status == 'pending' %}<span class="badge bg-secondary">{{ order.STATUS_LABELS[order.status]|tr }}</span>
+                            {% elif order.status == 'in_progress' %}<span class="badge bg-primary">{{ order.STATUS_LABELS[order.status]|tr }}</span>
+                            {% elif order.status == 'completed' %}<span class="badge bg-success">{{ order.STATUS_LABELS[order.status]|tr }}</span>
+                            {% else %}<span class="badge bg-dark">{{ order.STATUS_LABELS[order.status]|tr }}</span>{% endif %}
                         </td>
                         <td>{{ order.steps | length }}</td>
                         {{ remark_cell(order.remark) }}

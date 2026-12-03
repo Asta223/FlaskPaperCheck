@@ -11,6 +11,7 @@ from app.services.soft_delete_service import mark_deleted
 
 BULK_PAGES = [
     '/hr/employees', '/hr/departments', '/attendance/records', '/attendance/leave/list',
+    '/attendance/overtime/list',
     '/rbac/roles', '/payroll/profiles', '/payroll/records',
     '/production/processes', '/production/products', '/production/customers',
     '/production/process-routes', '/production/defect-reasons', '/production/orders',
@@ -36,7 +37,7 @@ def _bulk(client, target_type, ids, return_to='/', token=None):
 def test_all_delete_handlers_registered(app):
     """所有删除对象都注册了批量 handler（app  fixture 触发蓝图导入）。"""
     expected = {
-        'employee', 'department', 'attendance_record', 'leave_request', 'role',
+        'employee', 'department', 'attendance_record', 'leave_request', 'overtime_request', 'role',
         'salary_profile', 'salary_record', 'process', 'product', 'customer',
         'process_route', 'defect_reason', 'order', 'step', 'sales_order', 'delivery_note',
         'purchase_order', 'purchase_receipt', 'taking', 'transfer', 'supplier', 'unit',

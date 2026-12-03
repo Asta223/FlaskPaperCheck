@@ -32,11 +32,14 @@ PERMISSION_REGISTRY = {
         'attendance.view_all': '考勤查看全部',
         'attendance.leave.apply': '请假申请',
         'attendance.leave.approve': '请假审批',
+        'attendance.overtime.apply': '加班申请',
+        'attendance.overtime.approve': '加班审批',
         'attendance.summary.view': '部门考勤汇总',
     },
     '生产管理': {
         'production.view': '工单查看',
         'production.manage': '工单管理',
+        'production.schedule': '生产排程',
         'production.issue': '工单领料',
         'production.product.manage': '产品档案与BOM维护',
         'production.process.manage': '工序档案维护',
@@ -84,6 +87,8 @@ PERMISSION_REGISTRY = {
         'system.export': '数据导出',
         'system.import': '数据导入',
         'system.recycle': '回收站管理',
+        'system.i18n.manage': '字典翻译管理',
+        'system.attendance.manage': '考勤班次设置',
     },
     '帮助中心': {
         'help.faq.view': '帮助中心访问',

@@ -3,7 +3,7 @@
 
 字段模板直接复用导出端的字段常量；权限要求“对应模块管理权限 + system.import”。
 """
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from app import db
@@ -15,9 +15,28 @@ from app.services.importers import import_attendance, import_employees, import_i
 from app.services.log_service import log_operation
 from app.utils.data_scope import visible_department_ids
 from app.utils.permissions import permission_required
-from app.utils.time_utils import today
 
 bp = Blueprint('data_import', __name__, url_prefix='/import')
+
+# 模板只输出列名，不查询任何业务数据；文件名带 _template 后缀与导出文件区分。
+TEMPLATE_SPECS = {
+    'employees': (EMPLOYEE_HEADERS, 'employees_template'),
+    'attendance': (ATTENDANCE_HEADERS, 'attendance_template'),
+    'inventory': (INVENTORY_HEADERS, 'inventory_template'),
+}
+
+
+@bp.route('/template/<kind>')
+@login_required
+@permission_required('system.import')
+def download_template(kind):
+    """下载空白导入模板：仅含列名，不含现有业务数据。"""
+    if kind not in TEMPLATE_SPECS:
+        abort(404)
+    from app.services.export_service import export_csv as _export_csv
+
+    headers, filename_prefix = TEMPLATE_SPECS[kind]
+    return _export_csv(headers, [], filename_prefix)
 
 
 def _render(title, form, headers, rules, action_url, back_url, template_url, errors=None):
@@ -67,7 +86,7 @@ def employees():
         title='导入员工', headers=EMPLOYEE_HEADERS, rules_key='employee',
         action_url=url_for('data_import.employees'),
         back_url=url_for('hr.employee_list'),
-        template_url=url_for('hr.employee_export_csv', dept_id=0, keyword=''),
+        template_url=url_for('data_import.download_template', kind='employees'),
         module='hr', target_type='employee',
         importer=lambda rows: import_employees(rows, allowed_department_ids=scope),
     )
@@ -84,8 +103,7 @@ def attendance():
         title='导入考勤', headers=ATTENDANCE_HEADERS, rules_key='attendance',
         action_url=url_for('data_import.attendance'),
         back_url=url_for('attendance.monthly'),
-        template_url=url_for('attendance.export_csv', year=today().year,
-                             month=today().month, dept_id=0),
+        template_url=url_for('data_import.download_template', kind='attendance'),
         module='attendance', target_type='attendance',
         importer=lambda rows: import_attendance(rows, allowed_department_ids=scope),
     )
@@ -101,8 +119,7 @@ def inventory():
         title='导入库存', headers=INVENTORY_HEADERS, rules_key='inventory',
         action_url=url_for('data_import.inventory'),
         back_url=url_for('warehouse.inventory'),
-        template_url=url_for('warehouse.export_inventory_csv', warehouse_id=0,
-                             keyword='', only_warning=0),
+        template_url=url_for('data_import.download_template', kind='inventory'),
         module='warehouse', target_type='inventory',
         importer=import_inventory,
     )

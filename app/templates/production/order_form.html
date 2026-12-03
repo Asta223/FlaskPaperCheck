@@ -52,7 +52,7 @@
             <div class="col-md-3">
                 <label class="form-label">单位</label>
                 <select class="form-select bg-light" id="orderUnit" disabled title="取自单位档案，按产品档案自动带出">
-                    {% for value, label in unit_name_choices()[0] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                    {% for value, label in unit_name_choices()[0] %}<option value="{{ value }}">{{ label|ct }}</option>{% endfor %}
                 </select>
                 <div class="form-text">选择产品后自动带出，取自单位档案</div>
             </div>

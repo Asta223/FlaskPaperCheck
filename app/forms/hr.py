@@ -10,13 +10,15 @@ ZERO_CHOICE = (0, '-- 无 --')
 
 
 def fill_employee_choices(form) -> None:
-    """运行时填充员工表单下拉项：部门/角色。"""
+    """运行时填充员工表单下拉项：部门/角色/班次。"""
     from app.models.org import Department
     from app.models.rbac import Role
+    from app.services import shift_service
     form.department_id.choices = [ZERO_CHOICE] + [
         (d.id, d.name) for d in Department.query.filter_by(is_active=True).order_by(Department.sort_order, Department.id).all()
     ]
     form.roles.choices = [(r.id, r.name) for r in Role.query.order_by(Role.id).all()]
+    form.shift_id.choices = [(0, '-- 默认白班 --')] + shift_service.shift_choices()
 
 
 def fill_department_choices(form, exclude_id=None) -> None:
@@ -45,6 +47,8 @@ class EmployeeForm(FlaskForm):
     phone = StringField('手机号', validators=[Optional(), Length(max=20)])
     position = StringField('岗位', validators=[Optional(), Length(max=64)])
     department_id = SelectField('部门', coerce=int, validators=[Optional()])
+    shift_id = SelectField('上班班次', coerce=int, validators=[Optional()],
+                           choices=[(0, '-- 默认白班 --')])
     hire_date = DateField('入职日期', validators=[Optional()], format='%Y-%m-%d',
                           default=today)
     roles = SelectMultipleField('角色', coerce=int, validators=[Optional()])

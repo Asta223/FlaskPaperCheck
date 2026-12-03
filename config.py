@@ -125,6 +125,10 @@ class Config:
     SQLALCHEMY_DATABASE_URI = _build_default_db_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    # 不启用「记住我」：改用本系统专用 cookie 名，历史版本写出的 remember_token
+    # 一律不再被 Flask-Login 读取，避免浏览器残留的一年期凭证绕过登录拦截。
+    REMEMBER_COOKIE_NAME = 'factory_no_remember'
+
     # 时间约定：全部字段统一存本地时间（Asia/Shanghai，naive datetime）。
     # 取当前时间一律走 app/utils/time_utils.now()，禁止散落 datetime.now()/utcnow()。
     TIMEZONE = 'Asia/Shanghai'

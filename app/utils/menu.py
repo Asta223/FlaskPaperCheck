@@ -14,9 +14,11 @@ def _endpoint_available(endpoint: str) -> bool:
 # 菜单结构：{'name','icon','endpoint','permission'} 或 {'name','icon','children':[...]}
 # 排序口径（业务流转顺序）：
 #   工作台 → 销售（接单/发货）→ 采购（订货/收货）→ 物料仓库（基础档案/出入库/库存/盘点调拨）
-#   → 生产（产品与工艺档案/工单/看板）→ 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）
-#   → 组织人事 → 考勤 → 薪资 → 文件资料 → 帮助中心（咨询问答/FAQ维护）→ 系统管理。
-# 站内聊天紧随工作台之后（常用入口前置），帮助中心紧随站内聊天之后。
+#   → 生产资料（产品/客户/工序/工艺路线/不良原因）→ 生产管理（工单/产能排程/进度看板）
+#   → 质量（IQC/IPQC/OQC）→ 成本（参数/重算/记录）
+#   → 组织人事 → 考勤 → 薪资 → 文件资料 → 系统管理 → 帮助中心（咨询问答/FAQ维护）。
+# 站内聊天不占菜单位：顶部铃铛图标已直达（带未读角标），避免侧栏冗余。
+# 帮助中心为全员可用的工具入口，固定置于最底部。
 # 每组内部同样按「基础档案 → 业务单据 → 查询统计」排列，新增菜单请按此口径插入。
 MENU_REGISTRY = [
     {
@@ -24,20 +26,6 @@ MENU_REGISTRY = [
         'icon': 'bi-speedometer2',
         'endpoint': 'main.index',
         'permission': None,
-    },
-    {
-        'name': '站内聊天',
-        'icon': 'bi-chat-dots',
-        'endpoint': 'chat.index',
-        'permission': None,
-    },
-    {
-        'name': '帮助中心',
-        'icon': 'bi-question-circle',
-        'children': [
-            {'name': '咨询问答', 'endpoint': 'help.index', 'permission': 'help.faq.view'},
-            {'name': 'FAQ维护', 'endpoint': 'help.admin_list', 'permission': 'help.faq.manage'},
-        ],
     },
     {
         'name': '销售管理',
@@ -72,15 +60,22 @@ MENU_REGISTRY = [
         ],
     },
     {
-        'name': '生产管理',
-        'icon': 'bi-diagram-3',
+        'name': '生产资料',
+        'icon': 'bi-collection',
         'children': [
             {'name': '产品档案', 'endpoint': 'production.product_list', 'permission': 'production.view'},
             {'name': '客户档案', 'endpoint': 'production.customer_list', 'permission': 'production.view'},
             {'name': '工序档案', 'endpoint': 'production.process_list', 'permission': 'production.view'},
             {'name': '工艺路线', 'endpoint': 'production.process_route_list', 'permission': 'production.view'},
             {'name': '不良原因', 'endpoint': 'production.defect_reason_list', 'permission': 'production.view'},
+        ],
+    },
+    {
+        'name': '生产管理',
+        'icon': 'bi-diagram-3',
+        'children': [
             {'name': '生产工单', 'endpoint': 'production.order_list', 'permission': 'production.view'},
+            {'name': '产能排程', 'endpoint': 'production.schedule', 'permission': 'production.schedule'},
             {'name': '进度看板', 'endpoint': 'production.board', 'permission': 'production.view'},
         ],
     },
@@ -116,7 +111,8 @@ MENU_REGISTRY = [
             {'name': '打卡记录', 'endpoint': 'attendance.records', 'permission': 'attendance.view'},
             {'name': '月度统计', 'endpoint': 'attendance.monthly', 'permission': 'attendance.view'},
             {'name': '请假申请', 'endpoint': 'attendance.leave_new', 'permission': 'attendance.leave.apply'},
-            {'name': '我的请假', 'endpoint': 'attendance.leave_list', 'permission': 'attendance.leave.apply'},
+            {'name': '我的单据', 'endpoint': 'attendance.leave_list', 'permission': 'attendance.leave.apply'},
+            {'name': '加班申请单', 'endpoint': 'attendance.overtime_list', 'permission': 'attendance.overtime.apply'},
             {'name': '待我审批', 'endpoint': 'attendance.leave_approvals', 'permission': 'attendance.leave.approve'},
         ],
     },
@@ -142,7 +138,18 @@ MENU_REGISTRY = [
             {'name': '角色权限', 'endpoint': 'rbac.role_list', 'permission': 'rbac.manage'},
             {'name': '权限点总览', 'endpoint': 'rbac.permission_list', 'permission': 'rbac.manage'},
             {'name': '操作日志', 'endpoint': 'system.operation_logs', 'permission': 'system.log.view'},
+            {'name': '字典翻译', 'endpoint': 'i18n.admin_list', 'permission': 'system.i18n.manage'},
+            {'name': '班次设置', 'endpoint': 'system.shift_list',
+             'permission': 'system.attendance.manage'},
             {'name': '回收站', 'endpoint': 'system.recycle', 'permission': 'system.recycle'},
+        ],
+    },
+    {
+        'name': '帮助中心',
+        'icon': 'bi-question-circle',
+        'children': [
+            {'name': '咨询问答', 'endpoint': 'help.index', 'permission': 'help.faq.view'},
+            {'name': 'FAQ维护', 'endpoint': 'help.admin_list', 'permission': 'help.faq.manage'},
         ],
     },
 ]

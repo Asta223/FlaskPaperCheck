@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0">发货单 {{ delivery.delivery_no }}
-        <span class="badge bg-{{ 'success' if delivery.status == 'confirmed' else 'secondary' }}">{{ labels.get(delivery.status, delivery.status) }}</span>
+        <span class="badge bg-{{ 'success' if delivery.status == 'confirmed' else 'secondary' }}">{{ labels.get(delivery.status, delivery.status)|tr }}</span>
     </h4>
     <div class="no-print">
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('sales.delivery_list') }}">返回</a>

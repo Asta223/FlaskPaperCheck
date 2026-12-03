@@ -85,6 +85,32 @@ body {
 .navbar.factory-topbar .topbar-breadcrumb .current { color: #fff; font-weight: 600; }
 .navbar.factory-topbar-anon { left: 0 !important; }
 
+/* 语言切换：固定在触发按钮下方展开，避免顶栏内被 Popper 翻转/遮挡 */
+.navbar.factory-topbar .factory-lang-switcher { position: relative; }
+.navbar.factory-topbar .factory-lang-switcher > .dropdown-toggle {
+    color: #c7d2e8 !important; font-size: 14px;
+    padding: 6px 10px; border-radius: 8px;
+}
+.navbar.factory-topbar .factory-lang-switcher > .dropdown-toggle:hover,
+.navbar.factory-topbar .factory-lang-switcher > .dropdown-toggle[aria-expanded="true"] {
+    color: #fff !important; background: rgba(255, 255, 255, .1);
+}
+.factory-lang-menu {
+    position: absolute !important;
+    top: calc(100% + 8px) !important; right: 0 !important; left: auto !important;
+    min-width: 150px; margin: 0 !important; padding: 6px !important;
+    background: #fff; color: var(--factory-text);
+    border: 1px solid var(--factory-border); border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 30, 60, .18);
+}
+.factory-lang-menu .dropdown-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 12px; border-radius: 6px; font-size: 14px; color: var(--factory-text);
+}
+.factory-lang-menu .dropdown-item:hover { background: var(--factory-bg); color: var(--factory-text); }
+.factory-lang-menu .dropdown-item.active { background: var(--factory-brand); color: #fff; }
+.factory-lang-menu .dropdown-item.active:hover { background: var(--factory-brand); color: #fff; }
+
 /* ---------- 侧边栏：深色渐变 + 品牌分组 + 醒目激活项 ---------- */
 .sidebar {
     position: fixed; top: 0; bottom: 0; left: 0; z-index: 100;
@@ -549,6 +575,46 @@ a:hover { color: var(--factory-brand-dark); }
 .msg-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
 .msg-row.me { flex-direction: row-reverse; }
 .msg-row .bubble { margin-bottom: 0; }
+
+/* ---------- 聊天：选中会话/联系人用置灰底色（避免与蓝色勾选框撞色） ---------- */
+.chat-selected.list-group-item,
+.chat-selected.list-group-item-action,
+.chat-selected.list-group-item.active {
+    background-color: var(--factory-bg, #f4f6fb);
+    color: var(--factory-text, #2b3445);
+}
+.chat-selected.list-group-item-action:hover,
+.chat-selected.list-group-item-action:focus {
+    background-color: var(--factory-bg, #f4f6fb);
+    color: var(--factory-text, #2b3445);
+}
+
+/* ---------- L2 产能排程：甘特图与候选工单 ---------- */
+.l2-candidate-list { max-height: 160px; overflow-y: auto; }
+.l2-candidate-item { margin-bottom: 4px; }
+.l2-gantt-scroll { max-height: 520px; overflow: auto; }
+.l2-gantt { table-layout: fixed; min-width: 900px; font-size: 12px; }
+.l2-gantt th, .l2-gantt td { padding: 3px 4px !important; white-space: nowrap; }
+.l2-gantt .l2-gantt-meta { width: 150px; min-width: 150px; position: sticky; left: 0; background: var(--factory-surface, #fff); z-index: 1; }
+.l2-gantt thead .l2-gantt-meta { z-index: 2; }
+.l2-gantt .l2-gantt-day { width: 44px; min-width: 44px; text-align: center; }
+.l2-gantt .l2-gantt-cell { text-align: center; padding: 2px !important; }
+.l2-gantt .l2-gantt-due { box-shadow: inset -3px 0 0 var(--factory-danger, #dc3545); }
+.l2-gantt .l2-gantt-overload-head,
+.l2-gantt .l2-gantt-overload-cell { background-color: #fff1f1; }
+.l2-gantt-block {
+    display: block; height: 16px; border-radius: 3px; color: #fff; font-size: 10px;
+    line-height: 16px; overflow: hidden; text-overflow: ellipsis;
+}
+.l2-gantt-block--overload { background-color: var(--factory-danger, #dc3545) !important; }
+.l2-gantt-color-0 { background-color: #4f6ef7; }
+.l2-gantt-color-1 { background-color: #2f9e7a; }
+.l2-gantt-color-2 { background-color: #b7791f; }
+.l2-gantt-color-3 { background-color: #805ad5; }
+.l2-gantt-color-4 { background-color: #2b8a9e; }
+.l2-gantt-color-5 { background-color: #c0567a; }
+.l2-date-input { width: 140px; }
+.l2-override-list { max-height: 180px; overflow-y: auto; }
 
 /* ---------- 打印友好 ---------- */
 @media print {

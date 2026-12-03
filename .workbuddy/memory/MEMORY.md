@@ -2,6 +2,16 @@
 
 ## 强制约定（用户明确要求）
 - **每更新一个功能点，必须同步更新 README.md**，确保描述文档时刻是最新版（功能清单/权限点/菜单/测试数/迁移 head/依赖/部署步骤等随改动同步）。这是硬性要求，任何交付都不得遗漏 README 同步。
+- **新增页面/功能必须检查两件事：权限 + README 同步**（用户 2026-12-03 明确要求）。已固化为自动守卫 `tests/test_feature_governance.py`（6 项）：① 每个路由必须带 `@login_required` 或 `@permission_required`，公开入口须在 `PUBLIC_ENDPOINTS` 白名单登记；② `@permission_required`/菜单引用的权限码必须在 `PERMISSION_REGISTRY`；③ 新增权限点必须同步 README「权限点总表」（46 项）。README 有「新增页面/新功能的交付检查清单」6 条（权限守卫/权限注册+README 同步/菜单登记/功能清单/国际化/测试）。今后每次新增功能跑该测试即为自动兜底。
+- **国际化边界**：系统配置类数据（角色/部门/分类/单位/仓库/工序/不良原因/文件分类/班次及系统标签）用 `|ct` / `config_text()` 整条精确匹配翻译，配置只维护一次、译文在字典里填一次；业务数据（人名、客户/供应商/产品/物料、备注、文件名、FAQ 问答）保持原文，禁止用 `|tr` 片段翻译业务数据。
+
+## 多班次与按时段排产（2026-12-03，迁移 head `e6f7a8b9c0d1`，测试 829）
+- 加班申请单：新表 `overtime_requests`，权限 `attendance.overtime.apply`/`attendance.overtime.approve`（seed 随请假权限自动授予）；待我审批 `/attendance/leave/approvals?kind=leave|overtime` 双栏；跨天 22:00–06:00 计 8h；批准后可自动带入薪资单当月加班小时。迁移 `e6f7a8b9c0d1` 已应用 MySQL。
+- 用户 4 项口径：可自定义多班次 / 夜班跨天按上班日归集 / 管理员在员工档案指定班次 / 排程排到具体上班时段跳过休息。
+- 核心：`app/models/shift.py`（软删）+ `app/services/shift_service.py`（work_windows 扣休息、capacity_hours、judge_clock 按完整 datetime、resolve_check_out_work_date 跨天归日、seed 白/夜班）+ `app/services/scheduling_windows_service.py`（build_time_slots 跳过周末 + build_suggestion_by_windows，纯函数与 L2 并列，原 build_suggestion 不动）。
+- User.shift_id（空=默认白班）；4 路由 `system.shift_list/new/edit/delete` 复用 `system.attendance.manage`，菜单【系统管理→班次设置】指 `/system/shifts`；旧单例 `/system/attendance-config` 保留为白班快捷设置且 save_settings 同步白班。
+- 排程路由：session 状态加 `shift_id`，`_l2_build` 优先按时段排、无时段回退按天；模板显示班次工作时段/HH:MM 起止/休息不排产。产能白班 8h、夜班 7.5h。
+- 坑：MySQL 5.5 TEXT 列无 server_default；时段排程必须跳周末；钉住工序无视容量压入目标日才制造超载；FAQ 加 NIGHT_* 占位符；shift 走回收站与 config_i18n。迁移已应用 MySQL（备份 backups/before_shifts_20261203.sql）。
 
 ## 项目现状（2026-10-23 改造完成）
 - 原"论文查重系统"业务已**全量拆除**（paper/history 蓝图、similarity/doc2vec/爬虫/语料库、旧模型 Paper/CheckRecord/AlgorithmConfig/ReferencePaper 全删）。
@@ -91,7 +101,7 @@
 - 行内单条按钮用 `form`/`formaction` 关联外层批量表单，禁止嵌套 form；chat 动态消息 checkbox 后要调用 `window.syncBulkForm()`。
 
 ## 验证命令
-- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 581 passed；迁移 head `9c0d1e2f3a4b`）
+- 全量：`DB_ENGINE=sqlite venv/Scripts/python.exe -m pytest tests -q`（当前 829 passed；迁移 head `e6f7a8b9c0d1`）
 - 冒烟：`venv/Scripts/python.exe scripts/smoke_test.py`（39 项，**须先删库重建再跑**，非幂等）
 
 ## 约定

@@ -6,12 +6,12 @@
     {% for module, perms in registry.items() %}
         <div class="col-md-4 mb-3">
             <div class="card shadow-sm h-100">
-                <div class="card-header bg-white fw-bold">{{ module }}</div>
+                <div class="card-header bg-white fw-bold">{{ module|ct }}</div>
                 <div class="card-body p-0">
                     <table class="table table-sm mb-0">
                         <tbody>
                         {% for code, name in perms.items() %}
-                            <tr><td><code>{{ code }}</code></td><td>{{ name }}</td></tr>
+                            <tr><td><code>{{ code }}</code></td><td>{{ name|ct }}</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>

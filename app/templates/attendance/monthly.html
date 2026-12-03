@@ -34,7 +34,7 @@
                     <select class="form-select" name="dept_id" onchange="this.form.submit()">
                         <option value="">按部门汇总…</option>
                         {% for d in depts %}
-                            <option value="{{ d.id }}" {% if dept_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                            <option value="{{ d.id }}" {% if dept_id == d.id %}selected{% endif %}>{{ d.name|ct }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -117,7 +117,7 @@
                     <td>{{ rec.check_in_at | fmt_dt }}</td>
                     <td>{{ rec.check_out_at | fmt_dt }}</td>
                     <td>
-                        <span class="badge bg-secondary">{{ rec.day_status_labels }}</span>
+                        <span class="badge bg-secondary">{{ rec.day_status_labels|tr }}</span>
                         {% if rec.is_late %}<span class="badge bg-danger">迟 {{ rec.late_minutes }}分</span>{% endif %}
                         {% if rec.is_early %}<span class="badge bg-warning text-dark">早 {{ rec.early_leave_minutes }}分</span>{% endif %}
                     </td>

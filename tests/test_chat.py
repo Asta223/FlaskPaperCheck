@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """站内聊天测试：发送/未读数/已读标记/增量拉取/IDOR/边界输入。"""
+from pathlib import Path
+
 from conftest import get_csrf, login
 
 from app import db
@@ -203,3 +205,24 @@ def test_enter_send_uses_request_submit(client):
     assert '!e.ctrlKey && !e.shiftKey && !e.isComposing' in html
     assert 'input.form.requestSubmit()' in html
     assert 'input.form.submit()' not in html
+
+
+def test_bulk_button_label_shortened(client):
+    """批量移除会话按钮精简为【批量移除】，避免文案过长。"""
+    login(client, 'admin', 'admin123')
+    html = client.get('/chat/').get_data(as_text=True)
+    assert '批量移除' in html
+    assert '批量移除会话' not in html
+
+
+def test_selected_conversation_uses_gray_not_blue(client):
+    """选中会话/联系人用 chat-selected 置灰样式，不用 Bootstrap 蓝底 active。"""
+    login(client, 'admin', 'admin123')
+    leader = _leader()
+    html = client.get('/chat/?peer_id=%d' % leader.id).get_data(as_text=True)
+    assert 'chat-selected' in html
+    # 模板中不再对列表项直接使用 active
+    assert 'py-2 {% if peer and conv.peer.id == peer.id %}active{% endif %}' not in html
+    css = (Path(__file__).resolve().parents[1] / 'app' / 'static' / 'app.css').read_text(encoding='utf-8')
+    assert '.chat-selected.list-group-item' in css
+    assert 'background-color: var(--factory-bg' in css

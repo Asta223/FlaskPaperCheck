@@ -73,4 +73,4 @@ class FileSearchForm(FlaskForm):
     """文件检索表单（名称关键词 + 分类树）。"""
     keyword = StringField('名称关键词', validators=[Optional(), Length(max=200)])
     cat_id = SelectField('分类', coerce=int, validators=[Optional()])
-    submit = SubmitField('搜索')
+    submit = SubmitField('查询')

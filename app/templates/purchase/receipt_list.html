@@ -24,7 +24,7 @@
             <td>{{ r.supplier_name or '-' }}</td>
             <td>{{ r.warehouse.name if r.warehouse else '-' }}</td>
             <td class="nowrap">{{ r.receipt_date | fmt_date }}</td>
-            <td><span class="badge bg-{{ 'success' if r.status == 'confirmed' else 'secondary' }}">{{ labels.get(r.status, r.status) }}</span></td>
+            <td><span class="badge bg-{{ 'success' if r.status == 'confirmed' else 'secondary' }}">{{ labels.get(r.status, r.status)|tr }}</span></td>
             {{ remark_cell(r.remark) }}
             <td class="nowrap no-print">
                 <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('purchase.receipt_detail', receipt_id=r.id) }}">详情</a>

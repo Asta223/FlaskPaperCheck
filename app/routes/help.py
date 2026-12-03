@@ -7,6 +7,7 @@ from app.forms.help import FaqItemForm
 from app.models.help import FaqItem
 from app.services import faq_search_service
 from app.services.bulk_delete_service import register_bulk_delete
+from app.services.faq_handbook import import_handbook
 from app.services.soft_delete_service import mark_deleted
 from app.utils.pagination import paginate_latest
 from app.utils.permissions import permission_required
@@ -123,6 +124,19 @@ def admin_list():
         categories=categories, form=form, edit_item=edit_item, edit_id=edit_id,
         show_new=request.args.get('new') == 'faq',
     )
+
+
+@bp.route('/admin/faqs/import', methods=['POST'])
+@login_required
+@permission_required('help.faq.manage')
+def admin_import():
+    """一键导入操作手册：按问题幂等，已存在的问题（含改过的答案）不覆盖。"""
+    created, skipped = import_handbook()
+    if created:
+        flash('操作手册导入完成：新增 %d 条，跳过 %d 条已存在条目。' % (created, skipped), 'success')
+    else:
+        flash('操作手册已是最新：%d 条问题均已存在，未覆盖现有内容。' % skipped, 'info')
+    return redirect(url_for('help.admin_list'))
 
 
 @bp.route('/admin/faqs/new', methods=['POST'])

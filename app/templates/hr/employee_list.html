@@ -30,7 +30,7 @@
                                     <i class="bi bi-{% if node.children %}diagram-3{% else %}person-badge{% endif %}"></i>
                                 </span>
                                 <a class="tree-label"
-                                   href="{{ url_for('hr.employee_list', dept_id=node.dept.id, keyword=keyword) }}">{{ node.dept.name }}</a>
+                                   href="{{ url_for('hr.employee_list', dept_id=node.dept.id, keyword=keyword) }}">{{ node.dept.name|ct }}</a>
                                 <span class="tree-meta">({{ node.dept.employees | length }})</span>
                             </div>
                             {% if node.children %}<ul class="tree-children">{{ render_tree(node.children) }}</ul>{% endif %}
@@ -67,7 +67,7 @@
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
-                        <tr><th>{{ bulk_check_all() }}</th><th>工号</th><th>姓名</th><th>登录名</th><th>部门</th><th>岗位</th><th>手机</th><th>入职</th><th>状态</th><th class="text-end">操作</th></tr>
+                        <tr><th>{{ bulk_check_all() }}</th><th>工号</th><th>姓名</th><th>登录名</th><th>部门</th><th>班次</th><th>岗位</th><th>手机</th><th>入职</th><th>状态</th><th class="text-end">操作</th></tr>
                         </thead>
                         <tbody>
                         {% for user in pagination.items %}
@@ -76,7 +76,8 @@
                                 <td>{{ user.employee_no }}</td>
                                 <td>{{ user.display_name() }}</td>
                                 <td><code>{{ user.username }}</code></td>
-                                <td>{{ user.department.name if user.department else '-' }}</td>
+                                <td>{{ user.department.name|ct if user.department else '-' }}</td>
+                                <td>{{ user.shift.name|ct if user.shift else '默认白班' }}</td>
                                 <td>{{ user.position or '-' }}</td>
                                 <td>{{ user.phone or '-' }}</td>
                                 <td>{{ user.hire_date | fmt_date }}</td>

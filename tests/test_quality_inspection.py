@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """独立质检：IQC/IPQC/OQC 单据 CRUD、明细判定汇总、不合格原因与权限。"""
+import re
 from datetime import date
 
 from conftest import get_csrf, login
@@ -34,12 +35,68 @@ def _payload(**overrides):
     return data
 
 
+def _select_tag(html, field_id):
+    match = re.search(r'<select[^>]*id="%s"[^>]*>' % re.escape(field_id), html)
+    assert match, '未找到下拉控件: %s' % field_id
+    return match.group(0)
+
+
 def test_quality_pages_and_menu(client):
     login(client, 'admin', 'admin123')
     assert client.get('/quality/inspections').status_code == 200
     assert client.get('/quality/inspections/new').status_code == 200
     assert '质量管理' in client.get('/').get_data(as_text=True)
     assert '质检单' in client.get('/').get_data(as_text=True)
+
+
+def test_new_inspection_form_has_object_exclusivity(client):
+    login(client, 'admin', 'admin123')
+    html = client.get('/quality/inspections/new').get_data(as_text=True)
+    assert 'id="inspectionObjectExclusivity"' in html
+    assert 'syncInspectionObject' in html
+    assert 'disabled' not in _select_tag(html, 'material_id')
+    assert 'disabled' not in _select_tag(html, 'product_id')
+
+
+def test_edit_inspection_form_disables_unselected_counterpart(app_ctx, client):
+    with app_ctx.app_context():
+        product = Product.query.first()
+        material = Material.query.first()
+        product_order = InspectionOrder(
+            inspection_no='QC202612030001', type='oqc', source_type='product',
+            source_name='成品抽检', product_id=product.id, product_name=product.name,
+            inspection_date=date(2026, 12, 3), result='pending', created_by=1,
+        )
+        material_order = InspectionOrder(
+            inspection_no='QC202612030002', type='iqc', source_type='purchase',
+            source_name='来料抽检', material_id=material.id, material_name=material.name,
+            inspection_date=date(2026, 12, 3), result='pending', created_by=1,
+        )
+        db.session.add_all([product_order, material_order])
+        db.session.commit()
+
+        login(client, 'admin', 'admin123')
+        product_html = client.get('/quality/inspections/%d/edit' % product_order.id).get_data(as_text=True)
+        assert 'disabled' in _select_tag(product_html, 'material_id')
+        assert 'disabled' not in _select_tag(product_html, 'product_id')
+
+        material_html = client.get('/quality/inspections/%d/edit' % material_order.id).get_data(as_text=True)
+        assert 'disabled' not in _select_tag(material_html, 'material_id')
+        assert 'disabled' in _select_tag(material_html, 'product_id')
+
+
+def test_quality_rejects_both_material_and_product(app_ctx, client):
+    with app_ctx.app_context():
+        login(client, 'admin', 'admin123')
+        token = get_csrf(client, '/quality/inspections/new')
+        data = _payload(csrf_token=token, product_id=str(Product.query.first().id))
+        resp = client.post('/quality/inspections/new', data=data, follow_redirects=True)
+        html = resp.get_data(as_text=True)
+        assert '被检物料与被检产品只能选择其一' in html
+        assert InspectionOrder.query.count() == 0
+        # 同时提交两个值时保留两个控件可编辑，方便用户改回其中一个
+        assert 'disabled' not in _select_tag(html, 'material_id')
+        assert 'disabled' not in _select_tag(html, 'product_id')
 
 
 def test_create_inspection_and_pass_result(app_ctx, client):

@@ -37,9 +37,9 @@
                         <td><code>{{ material.code }}</code></td>
                         <td>{{ material.name }}</td>
                         <td>{{ material.spec or '-' }}</td>
-                        <td>{{ material.unit }}</td>
+                        <td>{{ material.unit|ct }}</td>
                         <td>{% if material.storage_location %}<span class="badge bg-light text-dark border"><i class="bi bi-geo-alt"></i> {{ material.storage_location }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
-                        <td>{{ material.category.name if material.category else '-' }}</td>
+                        <td>{{ material.category.name|ct if material.category else '-' }}</td>
                         <td>
                             {% if material.is_active %}<span class="badge bg-success">启用</span>
                             {% else %}<span class="badge bg-secondary">停用</span>{% endif %}

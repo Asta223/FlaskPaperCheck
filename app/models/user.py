@@ -31,12 +31,15 @@ class User(UserMixin, SoftDeleteMixin, db.Model):
     position = db.Column(db.String(64), nullable=True, comment='岗位')
     department_id = db.Column(db.Integer, db.ForeignKey('departments.id'), nullable=True,
                               comment='单部门归属，可空')
+    shift_id = db.Column(db.Integer, db.ForeignKey('shifts.id'), nullable=True,
+                         comment='所属班次，空=按默认白班判定')
     hire_date = db.Column(db.Date, nullable=True, comment='入职日期')
     leave_date = db.Column(db.Date, nullable=True, comment='离职日期')
     is_active = db.Column(db.Boolean, nullable=False, default=True, comment='离职=停用')
     created_at = db.Column(db.DateTime, nullable=False, default=now, comment='创建时间')
 
     department = db.relationship('Department', backref='employees', foreign_keys=[department_id])
+    shift = db.relationship('Shift', backref='employees', foreign_keys=[shift_id])
     roles = db.relationship('Role', secondary=user_roles, backref='users', lazy='select')
 
     def set_password(self, raw_password: str) -> None:

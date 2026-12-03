@@ -26,7 +26,7 @@
                                     <span class="tree-node-icon {% if not node.children %}tree-node-icon--leaf{% endif %}">
                                         <i class="bi bi-{% if node.children %}diagram-3{% else %}person-badge{% endif %}"></i>
                                     </span>
-                                    <a class="tree-label" href="{{ url_for('hr.departments', dept_id=node.dept.id) }}">{{ node.dept.name }}</a>
+                                    <a class="tree-label" href="{{ url_for('hr.departments', dept_id=node.dept.id) }}">{{ node.dept.name|ct }}</a>
                                     {% if not node.dept.is_active %}<span class="badge bg-secondary">已停用</span>{% endif %}
                                     {% if node.dept.leader %}<span class="tree-meta">负责人：{{ node.dept.leader.display_name() }}</span>{% endif %}
                                     <span class="tree-actions">

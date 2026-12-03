@@ -30,7 +30,7 @@
                     <td><input type="number" name="qty_{{ loop.index0 }}" class="form-control form-control-sm" min="1" value="{{ it.quantity }}"></td>
                     <td><select name="unit_name_{{ loop.index0 }}" class="form-select form-select-sm" title="取自单位档案，保存后作为订单快照">
                         {% set current_unit = it.unit_name or it.material.unit or '' %}
-                        {% for value, label in unit_name_choices(current_unit)[0] %}<option value="{{ value }}" {% if value == current_unit %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        {% for value, label in unit_name_choices(current_unit)[0] %}<option value="{{ value }}" {% if value == current_unit %}selected{% endif %}>{{ label|ct }}</option>{% endfor %}
                     </select></td>
                     <td><input type="number" name="price_{{ loop.index0 }}" class="form-control form-control-sm" step="0.01" min="0" value="{{ '%.2f' % (it.unit_price or 0) }}"></td>
                     <td class="no-print"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">删</button></td>

@@ -28,8 +28,8 @@
                     {% for u in unit_pagination.items %}
                         <tr class="{% if not u.is_active %}text-muted{% endif %}">
                             <td>{{ bulk_checkbox(u.id, u.name) }}</td>
-                            <td>{{ u.code }}</td><td class="fw-bold">{{ u.name }}</td>
-                            <td>{{ dimension_labels.get(u.dimension, u.dimension) }}</td>
+                            <td>{{ u.code }}</td><td class="fw-bold">{{ u.name|ct }}</td>
+                            <td>{{ dimension_labels.get(u.dimension, u.dimension)|ct }}</td>
                             <td>{% if u.is_active %}<span class="badge bg-success">启用</span>{% else %}<span class="badge bg-secondary">停用</span>{% endif %}</td>
                             <td class="text-end">
                                 {% if can_manage %}
@@ -69,9 +69,9 @@
                         <tr>
                             <td>{{ bulk_checkbox(c.id, '换算关系 %s' % c.id) }}</td>
                             <td>{{ c.material.name if c.material else '-' }}</td>
-                            <td>{{ c.unit.name if c.unit else '-' }}</td>
+                            <td>{{ c.unit.name|ct if c.unit else '-' }}</td>
                             <td class="fw-bold">{{ c.factor }}</td>
-                            <td>1 {{ c.unit.name if c.unit else '?' }} = {{ c.factor }} {{ c.material.unit if c.material else '基本单位' }}</td>
+                            <td>1 {{ c.unit.name|ct if c.unit else '?' }} = {{ c.factor }} {{ c.material.unit|ct if c.material else '基本单位' }}</td>
                             <td class="text-end">
                                 {% if can_manage %}
                                     <a class="btn btn-sm btn-outline-primary" href="{{ url_for('warehouse.unit_list', conv_edit_id=c.id) }}">编辑</a>

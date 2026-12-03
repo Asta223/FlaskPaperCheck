@@ -12,7 +12,7 @@
 <div class="card mb-3">
     <div class="card-body">
         <div class="row g-3">
-            <div class="col-md-3"><div class="text-muted small">检验类型</div><div>{{ type_labels.get(order.type, order.type) }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">检验类型</div><div>{{ type_labels.get(order.type, order.type)|tr }}</div></div>
             <div class="col-md-3"><div class="text-muted small">判定结果</div><div>{{ status_badge(order.result, result_labels, {'pass': 'success', 'fail': 'danger', 'pending': 'secondary'}) }}</div></div>
             <div class="col-md-3"><div class="text-muted small">检验日期</div><div>{{ order.inspection_date }}</div></div>
             <div class="col-md-3"><div class="text-muted small">检验员</div><div>{{ order.inspector.display_name() if order.inspector else '-' }}</div></div>

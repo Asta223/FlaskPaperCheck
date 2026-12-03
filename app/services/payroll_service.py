@@ -13,9 +13,12 @@
 """
 from datetime import date
 
+from sqlalchemy import func
+
 from app import db
 from app.models.attendance import AttendanceRecord
 from app.models.leave import LeaveRequest
+from app.models.overtime import OvertimeRequest
 from app.models.payroll import SalaryProfile, SalaryRecord
 from app.utils.time_utils import workdays_in_month
 
@@ -36,6 +39,18 @@ def period_bounds(period: str):
     first = date(y, m, 1)
     next_first = date(y + 1, 1, 1) if m == 12 else date(y, m + 1, 1)
     return first, next_first
+
+
+def approved_overtime_hours(user_id: int, period: str) -> float:
+    """某员工某月已批准加班小时数（来自加班申请单；不写库、不改动手工录入值）。"""
+    first, next_first = period_bounds(period)
+    total = db.session.query(func.coalesce(func.sum(OvertimeRequest.hours), 0)).filter(
+        OvertimeRequest.applicant_id == user_id,
+        OvertimeRequest.status == 'approved',
+        OvertimeRequest.work_date >= first,
+        OvertimeRequest.work_date < next_first,
+    ).scalar()
+    return round(float(total or 0), 2)
 
 
 def calculate_salary(user_id: int, period: str, profile: SalaryProfile,
@@ -84,13 +99,22 @@ def calculate_salary(user_id: int, period: str, profile: SalaryProfile,
 
 
 def upsert_record(result: dict, operator_id: int = None, remark: str = '') -> SalaryRecord:
-    """按 (user_id, period) 新增或更新薪资单（不 commit）。"""
-    rec = (SalaryRecord.query
+    """按 (user_id, period) 新增或更新薪资单（不 commit）。
+
+    同月记录即使已被软删也必须复用：唯一约束仍覆盖软删行，直接 INSERT 会
+    触发 IntegrityError，页面表现为“保存没生效、查询页仍为空”。
+    """
+    rec = (SalaryRecord.query.execution_options(include_deleted=True)
            .filter_by(user_id=result['user_id'], period=result['period']).first())
     if rec is None:
         rec = SalaryRecord(user_id=result['user_id'], period=result['period'],
                            created_by=operator_id)
         db.session.add(rec)
+    else:
+        # 复用被软删的同月单据，重新生成即恢复到列表可见状态
+        rec.is_deleted = False
+        if operator_id is not None:
+            rec.created_by = operator_id
     rec.attendance_days = result['attendance_days']
     rec.leave_days = result['leave_days']
     rec.workdays = result['workdays']

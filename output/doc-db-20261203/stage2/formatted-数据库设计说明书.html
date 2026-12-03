@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>数据库设计说明书</title><style>
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", monospace;
+  --fs-body: 12pt;
+  --fs-h1: 20pt;
+  --fs-h2: 16pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #212121;
+  --color-primary: #1F4E79;
+  --color-muted: #555555;
+  --color-border: #C9D3DD;
+  --color-code-bg: #F2F4F7;
+  --color-cover-bg: #FFFFFF;
+  --fw-bold: 700;
+  --indent-body: 2em;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16cm;
+  --cell-pad: 5px;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+    text-indent: var(--indent-body); margin: var(--spacing-paragraph) 0; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--ff-heading); color: var(--color-primary); font-weight: var(--fw-bold);
+    margin: var(--spacing-section) 0 var(--spacing-paragraph) 0; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-h3); }
+table { border-collapse: collapse; width: 100%; margin: var(--spacing-paragraph) 0; }
+th, td { border: 1px solid var(--color-border); padding: var(--cell-pad);
+         font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+         text-align: left; vertical-align: top; }
+th { font-weight: var(--fw-bold); }
+ul, ol { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.5; }
+pre { background: var(--color-code-bg); border: 1px solid var(--color-border);
+      padding: var(--cell-pad); font-family: var(--ff-mono); font-size: var(--fs-body);
+      white-space: pre-wrap; }
+code { font-family: var(--ff-mono); font-size: var(--fs-body); background: var(--color-code-bg); }
+blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body);
+             color: var(--color-muted); }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+               font-weight: var(--fw-bold); color: var(--color-primary); text-align: center;
+               text-indent: 0; margin-top: var(--spacing-section); }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+             color: var(--color-muted); text-align: center; text-indent: 0; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h2); color: var(--color-primary);
+             text-align: center; text-indent: 0; }
+.note { color: var(--color-muted); }
+</style></head><body>
+<section role="cover">
+<p class="cover-title">数据库设计说明书</p>
+<p class="cover-sub">工厂管理系统 · 项目交付文档</p>
+<p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
+</section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 概述</a><ol><li><a href="#section-2">1.1 系统定位</a></li></ol><ol><li><a href="#section-3">1.2 数据库选型</a></li></ol><ol><li><a href="#section-4">1.3 配置驱动的连接方式（<code>config.py</code>）</a></li></ol></li><li><a href="#section-5">2. 迁移管理</a><ol><li><a href="#section-6">2.1 迁移目录约定</a></li></ol><ol><li><a href="#section-7">2.2 单线性迁移链与当前 head</a></li></ol><ol><li><a href="#section-8">2.3 建表顺序要点</a></li></ol><ol><li><a href="#section-9">2.4 常用命令</a></li></ol></li><li><a href="#section-10">3. 表结构总览</a><ol><li><a href="#section-11">3.1 用户与组织</a></li></ol><ol><li><a href="#section-12">3.2 权限（RBAC）</a></li></ol><ol><li><a href="#section-13">3.3 考勤与请假</a></li></ol><ol><li><a href="#section-14">3.4 生产</a></li></ol><ol><li><a href="#section-15">3.5 物料、单位与往来档案</a></li></ol><ol><li><a href="#section-16">3.6 仓库、库存与流水</a></li></ol><ol><li><a href="#section-17">3.7 销售、采购与经营闭环</a></li></ol><ol><li><a href="#section-18">3.8 文件、聊天与系统</a></li></ol></li><li><a href="#section-19">4. 核心表字段详表</a><ol><li><a href="#section-20">4.1 <code>users</code> 员工/账号</a></li></ol><ol><li><a href="#section-21">4.2 <code>departments</code> 部门</a></li></ol><ol><li><a href="#section-22">4.3 <code>roles</code> 角色</a></li></ol><ol><li><a href="#section-23">4.4 <code>attendance_records</code> 打卡记录</a></li></ol><ol><li><a href="#section-24">4.5 <code>leave_requests</code> 请假申请</a></li></ol><ol><li><a href="#section-25">4.6 <code>work_orders</code> 生产工单</a></li></ol><ol><li><a href="#section-26">4.7 <code>work_order_steps</code> 工单工序</a></li></ol><ol><li><a href="#section-27">4.8 <code>stock_documents</code> 出入库单据</a></li></ol><ol><li><a href="#section-28">4.9 <code>stock_ledgers</code> 库存流水</a></li></ol><ol><li><a href="#section-29">4.10 <code>sales_orders</code> 销售订单</a></li></ol><ol><li><a href="#section-30">4.11 <code>purchase_orders</code> 采购订单</a></li></ol><ol><li><a href="#section-31">4.12 <code>cost_records</code> 成本记录</a></li></ol><ol><li><a href="#section-32">4.13 <code>salary_records</code> 月度薪资单</a></li></ol><ol><li><a href="#section-33">4.14 <code>inspection_orders</code> 质检单</a></li></ol><ol><li><a href="#section-34">4.15 <code>factory_files</code> 工厂文件</a></li></ol></li><li><a href="#section-35">5. 公共约定</a><ol><li><a href="#section-36">5.1 软删除</a></li></ol><ol><li><a href="#section-37">5.2 不可变表</a></li></ol><ol><li><a href="#section-38">5.3 时间戳与本地时间</a></li></ol><ol><li><a href="#section-39">5.4 单号唯一性</a></li></ol><ol><li><a href="#section-40">5.5 唯一键与软删除的冲突处理</a></li></ol></li><li><a href="#section-41">6. 核心实体关系图</a></li><li><a href="#section-42">7. 备份与恢复</a><ol><li><a href="#section-43">7.1 生产库备份（MySQL 5.5）</a></li></ol><ol><li><a href="#section-44">7.2 恢复</a></li></ol><ol><li><a href="#section-45">7.3 SQLite 回退库</a></li></ol><ol><li><a href="#section-46">7.4 注意事项</a></li></ol></li><li><a href="#section-47">8. 发布包与初始化数据边界</a><ol><li><a href="#section-48">8.1 表结构来源</a></li></ol><ol><li><a href="#section-49">8.2 系统管理初始化数据</a></li></ol><ol><li><a href="#section-50">8.3 明确不初始化的数据</a></li></ol><ol><li><a href="#section-51">8.4 开发演示与生产交付的区别</a></li></ol></li></ol></nav></section>
+<section role="body" data-page-restart="1">
+<blockquote><p>适用对象：开发、DBA、实施运维 适用版本：当前仓库代码（Alembic 单线性迁移链 head = <code>e6f7a8b9c0d1</code>） 编写依据：本项目 <code>README.md</code>、<code>config.py</code>、<code>app/models/</code>、<code>migrations/versions/</code>、<code>app/utils/permissions.py</code>、<code>scripts/seed.py</code> 等真实源码。本文只描述代码中确实存在的表、字段、约束与命令。</p></blockquote>
+<p>---</p>
+<h1 id="section-1">1. 概述</h1>
+<h2 id="section-2">1.1 系统定位</h2>
+<p>本系统是基于 Flask 的单体内网小型工厂管理系统，覆盖销售、采购、物料仓库、生产、质量、成本、薪资、组织人事、考勤、文件、站内聊天与系统管理等模块。数据库层使用 SQLAlchemy ORM + Flask-Migrate（Alembic）管理，所有模型集中在 <code>app/models/</code>，由 <code>app/models/__init__.py</code> 统一 re-export 供迁移与业务代码导入。</p>
+<h2 id="section-3">1.2 数据库选型</h2>
+<table><thead><tr><th>场景</th><th>数据库</th><th>库名 / 文件</th><th>编码 / 排序规则</th><th>说明</th></tr></thead><tbody><tr><td>生产（当前项目正式库）</td><td>MySQL 5.5</td><td><code>FactoryManagementSystem</code></td><td><code>utf8mb4</code> / <code>utf8mb4_unicode_ci</code></td><td>根目录 <code>.env</code> 中 <code>DB_NAME=FactoryManagementSystem</code>；<code>scripts/ensure_database.py</code> 使用同样编码建库</td></tr><tr><td>测试 / 回退 / 开发</td><td>SQLite</td><td>项目根目录 <code>factory_mgmt.db</code></td><td>SQLite 默认</td><td><code>DB_ENGINE=sqlite</code> 或“完全不配置任何 DB_*”时自动回退</td></tr></tbody></table>
+<p>生产库建库语句（<code>README.md</code> 与 <code>scripts/ensure_database.py</code> 口径一致）：</p>
+<pre>CREATE DATABASE IF NOT EXISTS FactoryManagementSystem
+  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;</pre>
+<blockquote><p>MySQL 5.5 是目标版本，迁移脚本中已针对其做了兼容（详见第 2.3、5.5 节），例如 <code>batch_alter_table</code>、删除复合唯一索引前先补普通索引（避免错误 1553）。</p></blockquote>
+<h2 id="section-4">1.3 配置驱动的连接方式（<code>config.py</code>）</h2>
+<p><code>config.py</code> 在读取任何 <code>os.environ</code> 之前先以纯标准库加载项目根目录 <code>.env</code>：<strong>真实环境变量优先级高于 <code>.env</code></strong>，只有 <code>os.environ</code> 中不存在某 key 时，<code>.env</code> 的值才会写入。连接串生成函数 <code>_build_default_db_uri()</code> 的优先级如下：</p>
+<table><thead><tr><th>优先级</th><th>配置</th><th>生成结果 / 说明</th></tr></thead><tbody><tr><td>1（最高）</td><td><code>DATABASE_URL</code></td><td>直接作为 <code>SQLALCHEMY_DATABASE_URI</code> 使用，例：<code>mysql+pymysql://root:123@127.0.0.1:3306/FactoryManagementSystem?charset=utf8mb4</code></td></tr><tr><td>2</td><td><code>DB_ENGINE=sqlite</code></td><td><code>sqlite:///&lt;项目根&gt;/factory_mgmt.db</code></td></tr><tr><td>3</td><td><code>DB_ENGINE=mysql</code> 或任一 <code>DB_*</code> 分项存在</td><td><code>mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4</code></td></tr><tr><td>4（兜底）</td><td>无任何 <code>DB_*</code> 且无 <code>.env</code></td><td>自动 <code>DB_ENGINE=sqlite</code>，保证零配置也能连上本地库</td></tr></tbody></table>
+<p>分项默认值（<code>config.py</code> 第 114–120 行）：<code>DB_USER=root</code>、<code>DB_PASSWORD=123</code>、<code>DB_HOST=localhost</code>、<code>DB_PORT=3306</code>、<code>DB_NAME=FactoryManagementSystem</code>。</p>
+<p>其他与数据库相关的固定配置：<code>SQLALCHEMY_TRACK_MODIFICATIONS = False</code>；<code>TIMEZONE = 'Asia/Shanghai'</code>。</p>
+<p>---</p>
+<h1 id="section-5">2. 迁移管理</h1>
+<h2 id="section-6">2.1 迁移目录约定</h2>
+<pre>migrations/
+  alembic.ini          # Alembic 配置
+  env.py               # 从 Flask 应用上下文取引擎与 metadata；Flask-SQLAlchemy 3.x 兼容
+  script.py.mako       # 新迁移脚本模板
+  README
+  versions/            # 全部版本脚本，共 23 个 revision 文件</pre>
+<ul><li><code>env.py</code> 通过 <code>current_app.extensions['migrate'].db</code> 获取引擎 URL 与 metadata，<code>sqlalchemy.url</code> 在运行时由应用配置注入，因此<strong>迁移脚本不写死数据库连接串</strong>。</li><li>新功能涉及结构变更时才由开发生成迁移脚本；已入库的脚本<strong>不要重写/替换</strong>，<code>alembic_version</code> 也不要手工修改。</li><li>迁移脚本使用 <code>op.batch_alter_table()</code> 以兼容 SQLite（SQLite 不支持直接 <code>DROP COLUMN</code> / <code>ALTER COLUMN</code>）。</li></ul>
+<h2 id="section-7">2.2 单线性迁移链与当前 head</h2>
+<p>仓库中是<strong>一条线性迁移链</strong>（无分支），从旧到新如下（与 <code>README.md</code> 版本链一致；每个 revision 的 <code>down_revision</code> 已逐个核对源码）：</p>
+<pre>&lt;base&gt;
+  → d220c1496af3  初始建表（departments / roles / users / work_orders 等 16 张表）
+  → a1b2c3d4e5f6  P1 增量（7 张新表 + 4 个字段 + visibility_type 扩宽）
+  → b2c3d4e5f6a7  生产工序档案
+  → c3d4e5f6a7b8  物料库位
+  → d4e5f6a7b8c9  软删除（15 张表加 is_deleted，删 8 个唯一约束）
+  → e5f6a7b8c9d0  工单质量与不良原因
+  → f6a7b8c9d0e1  L1 轻量排产
+  → a7b8c9d0e1f2  聊天会话隐藏
+  → b7c8d9e0f1a3  工艺路线
+  → b8c9d0e1f2a4  工艺路线明细软删
+  → c9d0e1f2a4b5  产品档案与 BOM
+  → d0e1f2a4b5c6  客户/供应商档案
+  → e0f1a2b3c4d5  单位档案与换算
+  → 0a1b2c3d4e5f  销售订单与发货单
+  → 1b2c3d4e5f60  采购订单与收货单
+  → 2c3d4e5f6071  成本核算
+  → 3d4e5f607182  薪资核算
+  → 4e5f6a7b8c9d0  独立质检 IQC/IPQC/OQC
+  → 5f6a7b8c9d0e1  库存盘点与调拨
+  → 6a7b8c9d0e1f  采购订单明细单位快照
+  → 7a8b9c0d1e2f  销售订单明细单位快照
+  → 8b9c0d1e2f3  发货明细产品口径发货数
+  → 9c0d1e2f3a4b  用户头像字段
+  → a2b3c4d5e6f7  帮助中心 FAQ 条目表
+  → b3c4d5e6f7a8  国际化词条表
+  → c4d5e6f7a8b9  考勤规则单例配置
+  → d5e6f7a8b9c0  班次档案与员工班次
+  → e6f7a8b9c0d1  加班申请单（head）</pre>
+<p><strong>当前 head：<code>e6f7a8b9c0d1</code></strong>（<code>migrations/versions/e6f7a8b9c0d1_overtime_requests.py</code>，新增 <code>overtime_requests</code> 表）。完整链共 29 个 revision，单线无分支；<code>flask db heads</code> 只应输出一个 head。</p>
+<h2 id="section-8">2.3 建表顺序要点</h2>
+<p><code>d220c1496af3</code>（初始建表）按外键依赖顺序创建：<code>departments</code> → <code>file_categories</code> → <code>material_categories</code> → <code>permissions</code> → <code>roles</code> → <code>warehouses</code> → <code>materials</code> → <code>role_permissions</code> → <code>users</code> → <code>attendance_records</code> → <code>chat_messages</code> → <code>factory_files</code> → <code>inventories</code> → <code>user_roles</code> → <code>work_orders</code> → <code>file_role_visibility</code> → <code>stock_documents</code> → <code>work_order_steps</code>。其中 <code>departments.leader_id → users.id</code> 与 <code>users.department_id → departments.id</code> 构成循环外键，迁移中使用 <code>use_alter=True</code> + 具名约束 <code>fk_departments_leader</code> 解开。</p>
+<p>后续增量按依赖继续建表：P1（<code>operation_logs</code>、<code>notifications</code>、<code>stock_warning_states</code>、<code>leave_requests</code>、<code>stock_ledgers</code>、<code>conversation_reads</code>、<code>file_department_visibility</code>）、工序/路线、BOM、客户供应商、单位换算、销售、采购、成本、薪资、质检、盘点调拨。</p>
+<h2 id="section-9">2.4 常用命令</h2>
+<p>已激活虚拟环境时（在项目根目录执行）：</p>
+<pre>flask db upgrade       # 升级到 head（日常部署只需此命令）
+flask db current       # 查看当前库版本
+flask db heads         # 查看 head（应为 e6f7a8b9c0d1）
+flask db history       # 查看完整迁移链
+flask db downgrade &lt;目标 revision&gt;   # 回滚（仅排障，先备份数据库）</pre>
+<p>未激活虚拟环境时统一用 <code>venv\Scripts\python.exe -m flask db ...</code>（Windows）或 <code>venv/bin/python -m flask db ...</code>（Linux/macOS）。</p>
+<blockquote><p>注意：<code>flask db migrate</code> 只在开发新增结构变更时由开发执行；部署环境<strong>不要重复执行</strong>。<code>scripts/seed.py</code> 负责幂等写入权限点/角色/账号，不属于 Alembic 链。</p></blockquote>
+<p>---</p>
+<h1 id="section-10">3. 表结构总览</h1>
+<p>下表按模块列出<strong>全部业务表与关联表</strong>（表名来自各模型 <code>__tablename__</code> / <code>db.Table</code> 定义；<code>alembic_version</code> 由 Alembic 自动维护，未列入）。</p>
+<h2 id="section-11">3.1 用户与组织</h2>
+<table><thead><tr><th>表名</th><th>中文名</th><th>主要字段</th><th>关键约束</th></tr></thead><tbody><tr><td><code>users</code></td><td>员工/账号</td><td><code>id, username, employee_no, name, password_hash, department_id, avatar, is_active</code></td><td>主键 id；<code>username</code>/<code>employee_no</code> 原唯一索引已在软删迁移中删除，改由业务层只校验未删除行；<code>department_id → departments.id</code>；<code>avatar</code> 存 uuid+扩展名</td></tr><tr><td><code>departments</code></td><td>部门</td><td><code>id, name, parent_id, leader_id, sort_order, is_active</code></td><td><code>parent_id → departments.id</code>（自引用树）；<code>leader_id → users.id</code>（<code>fk_departments_leader</code>，<code>use_alter</code>）</td></tr><tr><td><code>user_roles</code></td><td>用户-角色关联</td><td><code>user_id, role_id</code></td><td>复合主键；双外键分别指向 <code>users</code>、<code>roles</code></td></tr></tbody></table>
+<h2 id="section-12">3.2 权限（RBAC）</h2>
+<table><thead><tr><th>表名</th><th>中文名</th><th>主要字段</th><th>关键约束</th></tr></thead><tbody><tr><td><code>roles</code></td><td>角色</td><td><code>id, code, name, is_builtin, remark</code></td><td><code>code</code> 原唯一索引已删除（软删兼容）；<code>is_builtin=True</code> 的内置角色不可删除</td></tr><tr><td><code>permissions</code></td><td>权限点</td><td><code>id, code, name, module</code></td><td><code>code</code> 数据库唯一约束保留；内容由 <code>scripts/seed.py</code> 从 <code>PERMISSION_REGISTRY</code> 幂等同步</td></tr><tr><td><code>role_permissions</code></td><td>角色-权限关联</td><td><code>role_id, permission_id</code></td><td>复合主键；双外键</td></tr></tbody></table>
+<h2 id="section-13">3.3 考勤与请假</h2>
+<table><thead><tr><th>表名</th><th>中文名</th><th>主要字段</th><th>关键约束</th></tr></thead><tbody><tr><td><code>attendance_records</code></td><td>每日打卡记录</td><td><code>id, user_id, work_date, check_in_at, check_out_at, late_minutes, early_leave_minutes, day_status</code></td><td>原 <code>uq_attendance_user_date(user_id, work_date)</code> 已删除，改由业务层只校验未删除行；<code>user_id → users.id</code></td></tr><tr><td><code>leave_requests</code></td><td>请假申请</td><td><code>id, applicant_id, department_id, leave_type, start_at, end_at, days, status, approver_id</code></td><td>索引 <code>ix_leave_dept_status</code>、<code>ix_leave_applicant_created</code>；单级审批 <code>pending→approved/rejected</code></td></tr></tbody></table>
+<h2 id="section-14">3.4 生产</h2>
+<table><thead><tr><th>表名</th><th>中文名</th><th>主要字段</th><th>关键约束</th></tr></thead><tbody><tr><td><code>products</code></td><td>产品档案</td><td><code>id, code, name, spec, unit, is_active, remark</code></td><td>编码/名称唯一性业务层校验（未删除行）</td></tr><tr><td><code>bom_items</code></td><td>产品 BOM 明细</td><td><code>id, product_id, material_id, quantity, unit</code></td><td><code>uq_bom_product_material(product_id, material_id)</code>；<code>ix_bom_item_material</code>；<code>product_id → products.id ON DELETE CASCADE</code></td></tr><tr><td><code>processes</code></td><td>工序档案</td><td><code>id, code, name, standard_hours, sort_order, is_active</code></td><td><code>code</code>/<code>name</code> 原唯一索引已删除；被引用时拒绝删除</td></tr><tr><td><code>defect_reasons</code></td><td>不良原因</td><td><code>id, code, name, category, is_active</code></td><td>唯一性业务层校验；被质量记录引用时拒绝删除</td></tr><tr><td><code>process_routes</code></td><td>工艺路线</td><td><code>id, code, name, product_id, product_name, is_active</code></td><td>唯一性业务层校验；<code>product_id → products.id</code></td></tr><tr><td><code>process_route_items</code></td><td>工艺路线明细</td><td><code>id, route_id, process_id, seq</code></td><td><code>uq_process_route_item_route_seq(route_id, seq)</code>；<code>ix_process_route_item_process</code>；<code>route_id → process_routes.id ON DELETE CASCADE</code></td></tr><tr><td><code>work_orders</code></td><td>生产工单</td><td><code>id, order_no, product_id, product_name, customer_id, customer_name, quantity, due_date, plan_start_date, plan_end_date, priority, status</code></td><td><code>order_no</code> 数据库唯一；状态机 <code>pending→in_progress→completed→accepted</code>；多外键指向 users/products/customers/departments/defect_reasons</td></tr><tr><td><code>work_order_steps</code></td><td>工单工序行项</td><td><code>id, work_order_id, process_id, name, seq, status, labor_hours</code></td><td><code>work_order_id → work_orders.id</code>；状态机 <code>pending→in_progress→completed</code></td></tr></tbody></table>
+<h2 id="section-15">3.5 物料、单位与往来档案</h2>
+<table><thead><tr><th>表名</th><th>中文名</th><th>主要字段</th><th>关键约束</th></tr></thead><tbody><tr><td><code>material_categories</code></td><td>物料分类</td><td><code>id, name, parent_id, is_active</code></td><td><code>parent_id</code> 自引用树</td></tr><tr><td><code>materials</code></td><td>物料档案</td><td><code>id, code, name, spec, unit, storage_location, category_id, is_active</code></td><td><code>code</code> 原唯一索引已删除；<code>category_id → material_categories.id</code></td></tr><tr><td><code>units</code></td><td>计量单位档案</td><td><code>id, code, name, dimension, is_active</code></td><td><code>dimension ∈ quantity/weight/length/volume</code>；编码名称唯一性业务层校验</td></tr><tr><td><code>unit_conversions</code></td><td>物料单位换算</td><td><code>id, material_id, unit_id, factor</code></td><td><code>uq_unit_conversion_mat_unit(material_id, unit_id)</code> + 索引；口径：1 换算单位 = factor × 物料基本单位</td></tr><tr><td><code>customers</code></td><td>客户档案</td><td><code>id, code, name, contact, phone, address, tax_no, is_active</code></td><td>与 <code>suppliers</code> 共用抽象基类 <code>_PartnerBase</code>；编码/名称唯一性业务层校验</td></tr><tr><td><code>suppliers</code></td><td>供应商档案</td><td>同 <code>customers</code></td><td>同上</td></tr></tbody></table>
+<h2 id="section-16">3.6 仓库、库存与流水</h2>
+<table><thead><tr><th>表名</th><th>中文名</th><th>主要字段</th><th>关键约束</th></tr></thead><tbody><tr><td><code>warehouses</code></td><td>仓库档案</td><td><code>id, name, location, is_active</code></td><td><code>name</code> 原唯一索引已删除；业务层只校验未删除行</td></tr><tr><td><code>inventories</code></td><td>库存</td><td><code>id, warehouse_id, material_id, quantity, warn_threshold</code></td><td><code>uq_inventory_wh_mat(warehouse_id, material_id)</code>；<code>quantity &gt;= 0</code> 由出库校验保证</td></tr><tr><td><code>stock_documents</code></td><td>出入库单据</td><td><code>id, doc_no, doc_type, warehouse_id, material_id, quantity, handler_id, unit_id, unit_name, factor, input_quantity</code></td><td><code>doc_no</code> 数据库唯一；<code>doc_type ∈ in/out</code>；<code>related_order_id → work_orders.id</code>（领料）；<code>supplier_id → suppliers.id</code></td></tr><tr><td><code>stock_ledgers</code></td><td>库存变动流水</td><td><code>id, doc_no, doc_type, warehouse_id, material_id, quantity, before_balance, after_balance</code></td><td>索引 <code>ix_ledger_mat_created</code>、<code>ix_ledger_wh_type_created</code>、<code>ix_ledger_order</code>；<strong>不可变审计表</strong>，无 update/delete 路由、无 <code>is_deleted</code></td></tr><tr><td><code>stock_warning_states</code></td><td>库存预警去重状态</td><td><code>id, warehouse_id, material_id, is_low, last_notified_at</code></td><td><code>uq_stock_warn_wh_mat(warehouse_id, material_id)</code>；低位只推一次</td></tr></tbody></table>
+<h2 id="section-17">3.7 销售、采购与经营闭环</h2>
+<table><thead><tr><th>表名</th><th>中文名</th><th>主要字段</th><th>关键约束</th></tr></thead><tbody><tr><td><code>sales_orders</code></td><td>销售订单</td><td><code>id, order_no, customer_id, customer_name, delivery_date, status, total_amount</code></td><td><code>order_no</code> 唯一；状态 <code>pending/partial/shipped/cancelled</code>；金额服务端计算</td></tr><tr><td><code>sales_order_items</code></td><td>销售订单明细</td><td><code>id, order_id, product_id, product_name, unit_name, quantity, unit_price, amount, shipped_qty</code></td><td><code>ix_so_item_order</code>、<code>ix_so_item_product</code>；<code>order_id → sales_orders.id ON DELETE CASCADE</code></td></tr><tr><td><code>delivery_notes</code></td><td>发货单</td><td><code>id, delivery_no, sales_order_id, warehouse_id, status</code></td><td><code>delivery_no</code> 唯一；<code>draft/confirmed</code></td></tr><tr><td><code>delivery_note_items</code></td><td>发货明细</td><td><code>id, delivery_id, sales_order_item_id, product_name, material_id, quantity, order_quantity, stock_doc_id</code></td><td><code>ix_dn_item_delivery</code>、<code>ix_dn_item_order_item</code>；<code>stock_doc_id → stock_documents.id</code> 精确关联出库单</td></tr><tr><td><code>purchase_orders</code></td><td>采购订单</td><td><code>id, order_no, supplier_id, supplier_name, delivery_date, status, total_amount</code></td><td><code>order_no</code> 唯一；状态 <code>pending/partial/received/cancelled</code></td></tr><tr><td><code>purchase_order_items</code></td><td>采购订单明细</td><td><code>id, order_id, material_id, material_name, unit_name, quantity, unit_price, received_qty</code></td><td><code>ix_po_item_order</code>、<code>ix_po_item_material</code>；<code>order_id → purchase_orders.id ON DELETE CASCADE</code></td></tr><tr><td><code>purchase_receipts</code></td><td>收货单</td><td><code>id, receipt_no, purchase_order_id, warehouse_id, status</code></td><td><code>receipt_no</code> 唯一；<code>draft/confirmed</code></td></tr><tr><td><code>purchase_receipt_items</code></td><td>收货明细</td><td><code>id, receipt_id, purchase_order_item_id, material_id, quantity, stock_doc_id</code></td><td><code>ix_pr_item_receipt</code>、<code>ix_pr_item_order_item</code>；<code>stock_doc_id → stock_documents.id</code></td></tr><tr><td><code>cost_configs</code></td><td>成本参数</td><td><code>id, labor_rate, remark, updated_by, updated_at</code></td><td>单行配置，<code>get_or_create()</code> 取/建</td></tr><tr><td><code>cost_records</code></td><td>成本记录</td><td><code>id, scope, target_id, target_name, quantity, material_cost, labor_cost, total_cost, unit_cost, missing_price</code></td><td><code>ix_cost_record_target(scope, target_id)</code>；成本快照，不随参数变化</td></tr><tr><td><code>salary_profiles</code></td><td>员工薪资档案</td><td><code>id, user_id, monthly_base, hourly_rate</code></td><td><code>ix_salary_profile_user</code>；一人一条</td></tr><tr><td><code>salary_records</code></td><td>月度薪资单</td><td><code>id, user_id, period, attendance_days, leave_days, overtime_pay, gross_pay, net_pay</code></td><td><code>uq_salary_user_period(user_id, period)</code>、<code>ix_salary_record_period(period)</code></td></tr><tr><td><code>inspection_orders</code></td><td>质检单</td><td><code>id, inspection_no, type, source_type, material_id, product_id, work_order_id, result, defect_reason_id</code></td><td><code>inspection_no</code> 唯一；<code>ix_inspection_order_no</code>、<code>ix_inspection_type_result</code>；<code>type ∈ iqc/ipqc/oqc</code></td></tr><tr><td><code>inspection_items</code></td><td>检验项目明细</td><td><code>id, inspection_id, item_name, standard, measured, result</code></td><td><code>inspection_id → inspection_orders.id ON DELETE CASCADE</code>；<strong>不软删</strong>，随主单物理替换</td></tr><tr><td><code>stocktakings</code></td><td>盘点单</td><td><code>id, taking_no, warehouse_id, taking_date, status</code></td><td><code>taking_no</code> 唯一；<code>ix_stocktaking_no</code>；<code>draft/confirmed</code></td></tr><tr><td><code>stocktaking_items</code></td><td>盘点明细</td><td><code>id, taking_id, material_id, book_qty, actual_qty, diff_qty</code></td><td><code>taking_id → stocktakings.id ON DELETE CASCADE</code>；账面数服务端读取</td></tr><tr><td><code>stock_transfers</code></td><td>调拨单</td><td><code>id, transfer_no, from_wh_id, to_wh_id, material_id, quantity, unit_id</code></td><td><code>transfer_no</code> 唯一；<code>ix_stock_transfer_no</code>；两仓外键同事务</td></tr></tbody></table>
+<h2 id="section-18">3.8 文件、聊天与系统</h2>
+<table><thead><tr><th>表名</th><th>中文名</th><th>主要字段</th><th>关键约束</th></tr></thead><tbody><tr><td><code>file_categories</code></td><td>文件分类</td><td><code>id, name, parent_id, is_active</code></td><td><code>parent_id</code> 自引用树</td></tr><tr><td><code>factory_files</code></td><td>工厂文件</td><td><code>id, name, stored_filename, file_ext, size_bytes, visibility_type, uploaded_by</code></td><td><code>visibility_type ∈ all/roles/departments</code>；磁盘名 uuid；<code>stored_filename</code> 不入唯一约束</td></tr><tr><td><code>file_role_visibility</code></td><td>文件-角色可见关联</td><td><code>file_id, role_id</code></td><td>复合主键；双外键</td></tr><tr><td><code>file_department_visibility</code></td><td>文件-部门可见关联</td><td><code>file_id, department_id</code></td><td>复合主键；双外键</td></tr><tr><td><code>chat_messages</code></td><td>站内私聊消息</td><td><code>id, sender_id, receiver_id, content, is_read</code></td><td><code>ix_chat_receiver_read</code>、<code>ix_chat_pair_time</code>；<code>sender/receiver → users.id</code></td></tr><tr><td><code>conversation_reads</code></td><td>会话已读位点</td><td><code>id, user_id, peer_id, last_read_message_id, is_hidden, updated_at</code></td><td><code>uq_conversation_read_user_peer(user_id, peer_id)</code>；未读按 <code>id &gt; 位点</code> 精确计算</td></tr><tr><td><code>operation_logs</code></td><td>全局操作日志</td><td><code>id, operator_id, module, action, target_type, target_id, summary, ip</code></td><td>3 个索引；<strong>只读</strong>，仅 <code>log_service.log_operation()</code> 追加，无编辑/删除路由</td></tr><tr><td><code>notifications</code></td><td>站内通知</td><td><code>id, receiver_id, notif_type, title, content, link_url, is_read</code></td><td><code>ix_notif_receiver_read(receiver_id, is_read, created_at)</code>；当前承载 <code>stock_warning</code></td></tr></tbody></table>
+<p>---</p>
+<h1 id="section-19">4. 核心表字段详表</h1>
+<p>以下 15 张表的字段以模型源码为准（类型、可空、默认值、含义均逐字对照 <code>app/models/</code>）。通用说明：所有模型均有自增主键 <code>id</code>（Integer, NOT NULL）；<code>is_deleted</code>（Boolean, NOT NULL, DEFAULT 0, 有索引）来自 <code>SoftDeleteMixin</code>；<code>created_at</code>（DateTime, NOT NULL, DEFAULT <code>now()</code>）见第 5 节。表中省略 <code>id</code> 与 <code>is_deleted</code>，除非该表特殊。</p>
+<h2 id="section-20">4.1 <code>users</code> 员工/账号</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>username</code></td><td>String(64)</td><td>否</td><td>无</td><td>登录名（业务层校验未删除行唯一）</td></tr><tr><td><code>employee_no</code></td><td>String(32)</td><td>否</td><td>无</td><td>工号（业务层校验未删除行唯一）</td></tr><tr><td><code>name</code></td><td>String(64)</td><td>否</td><td>无</td><td>真实姓名</td></tr><tr><td><code>email</code></td><td>String(120)</td><td>是</td><td>无</td><td>邮箱</td></tr><tr><td><code>phone</code></td><td>String(20)</td><td>是</td><td>无</td><td>手机号</td></tr><tr><td><code>avatar</code></td><td>String(128)</td><td>是</td><td>无</td><td>头像磁盘文件名（uuid+扩展名，存 <code>data/avatars</code>，空则用默认头像）</td></tr><tr><td><code>password_hash</code></td><td>String(256)</td><td>否</td><td>无</td><td>密码哈希（Werkzeug <code>generate_password_hash</code>）</td></tr><tr><td><code>position</code></td><td>String(64)</td><td>是</td><td>无</td><td>岗位</td></tr><tr><td><code>department_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>单部门归属 → <code>departments.id</code></td></tr><tr><td><code>hire_date</code></td><td>Date</td><td>是</td><td>无</td><td>入职日期</td></tr><tr><td><code>leave_date</code></td><td>Date</td><td>是</td><td>无</td><td>离职日期</td></tr><tr><td><code>is_active</code></td><td>Boolean</td><td>否</td><td>True</td><td>离职=停用（停用后拒绝登录）</td></tr><tr><td><code>created_at</code></td><td>DateTime</td><td>否</td><td><code>now()</code></td><td>创建时间</td></tr></tbody></table>
+<h2 id="section-21">4.2 <code>departments</code> 部门</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>name</code></td><td>String(64)</td><td>否</td><td>无</td><td>部门名称</td></tr><tr><td><code>parent_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>上级部门，空为根（自引用树）</td></tr><tr><td><code>leader_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>部门负责人 → <code>users.id</code></td></tr><tr><td><code>sort_order</code></td><td>Integer</td><td>否</td><td>0</td><td>排序号</td></tr><tr><td><code>is_active</code></td><td>Boolean</td><td>否</td><td>True</td><td>停用</td></tr></tbody></table>
+<h2 id="section-22">4.3 <code>roles</code> 角色</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>code</code></td><td>String(32)</td><td>否</td><td>无</td><td>编码（superadmin/leader/keeper/producer/staff/archivist 及 seller/buyer/accountant/quality）</td></tr><tr><td><code>name</code></td><td>String(64)</td><td>否</td><td>无</td><td>中文名称</td></tr><tr><td><code>is_builtin</code></td><td>Boolean</td><td>否</td><td>False</td><td>内置角色不可删除</td></tr><tr><td><code>remark</code></td><td>String(200)</td><td>否</td><td><code>''</code></td><td>备注</td></tr></tbody></table>
+<h2 id="section-23">4.4 <code>attendance_records</code> 打卡记录</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>user_id</code></td><td>Integer FK</td><td>否</td><td>无</td><td>员工 → <code>users.id</code></td></tr><tr><td><code>work_date</code></td><td>Date</td><td>否</td><td>无</td><td>打卡日期</td></tr><tr><td><code>check_in_at</code></td><td>DateTime</td><td>是</td><td>无</td><td>签到时间</td></tr><tr><td><code>check_out_at</code></td><td>DateTime</td><td>是</td><td>无</td><td>签退时间</td></tr><tr><td><code>late_minutes</code></td><td>Integer</td><td>否</td><td>0</td><td>迟到分钟数（服务端判定落库）</td></tr><tr><td><code>early_leave_minutes</code></td><td>Integer</td><td>否</td><td>0</td><td>早退分钟数</td></tr><tr><td><code>day_status</code></td><td>String(16)</td><td>否</td><td><code>'normal'</code></td><td>日状态短码，逗号分隔组合：<code>normal/late/early/late,early/absent/leave</code></td></tr></tbody></table>
+<h2 id="section-24">4.5 <code>leave_requests</code> 请假申请</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>applicant_id</code></td><td>Integer FK</td><td>否</td><td>无</td><td>申请人</td></tr><tr><td><code>department_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>申请时所属部门（冗余便于过滤）</td></tr><tr><td><code>leave_type</code></td><td>String(32)</td><td>否</td><td>无</td><td>事假/病假/年假/调休/其他</td></tr><tr><td><code>start_at</code> / <code>end_at</code></td><td>DateTime</td><td>否</td><td>无</td><td>起止时间</td></tr><tr><td><code>days</code></td><td>Float</td><td>否</td><td>0</td><td>天数/时长</td></tr><tr><td><code>reason</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>事由</td></tr><tr><td><code>status</code></td><td>String(16)</td><td>否</td><td><code>'pending'</code></td><td><code>pending/approved/rejected</code></td></tr><tr><td><code>approver_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>审批人</td></tr><tr><td><code>approved_at</code></td><td>DateTime</td><td>是</td><td>无</td><td>审批时间</td></tr><tr><td><code>approve_comment</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>审批意见</td></tr><tr><td><code>created_at</code></td><td>DateTime</td><td>否</td><td><code>now()</code></td><td>创建时间</td></tr></tbody></table>
+<h2 id="section-25">4.6 <code>work_orders</code> 生产工单</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>order_no</code></td><td>String(32)</td><td>否</td><td>无</td><td>单号 <code>WO+日期+序号</code>，数据库唯一</td></tr><tr><td><code>product_name</code></td><td>String(128)</td><td>否</td><td>无</td><td>产品名称快照</td></tr><tr><td><code>product_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>关联产品档案</td></tr><tr><td><code>customer_id</code> / <code>customer_name</code></td><td>Integer FK / String(128)</td><td>是 / 否</td><td>无 / <code>''</code></td><td>客户关联与名称快照</td></tr><tr><td><code>quantity</code></td><td>Integer</td><td>否</td><td>1</td><td>数量</td></tr><tr><td><code>due_date</code></td><td>Date</td><td>是</td><td>无</td><td>交期</td></tr><tr><td><code>plan_start_date</code> / <code>plan_end_date</code></td><td>Date</td><td>是</td><td>无</td><td>计划开工/完工日（L1 倒排，<code>plan_end_date=交期</code>）</td></tr><tr><td><code>priority</code></td><td>String(10)</td><td>否</td><td><code>'normal'</code></td><td><code>high/normal/low</code>（仅展示/排序）</td></tr><tr><td><code>plan_manual</code></td><td>Boolean</td><td>否</td><td>False</td><td>人工覆盖标记，True 时自动重算不改写计划日期</td></tr><tr><td><code>leader_id</code> / <code>related_department_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>负责人 / 归属部门（数据权限）</td></tr><tr><td><code>status</code></td><td>String(20)</td><td>否</td><td><code>'pending'</code></td><td>状态机四态</td></tr><tr><td><code>remark</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>备注</td></tr><tr><td><code>created_by</code> / <code>created_at</code></td><td>Integer FK / DateTime</td><td>否</td><td>无 / <code>now()</code></td><td>创建人 / 创建时间</td></tr><tr><td><code>output_qty</code> / <code>good_qty</code> / <code>defect_qty</code></td><td>Integer</td><td>否</td><td>0</td><td>成品/良品/不良数量（良品+不良=成品）</td></tr><tr><td><code>yield_rate</code> / <code>defect_rate</code></td><td>Float</td><td>否</td><td>0</td><td>良率/不良率（%），服务端计算</td></tr><tr><td><code>defect_reason_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>不良原因（不良&gt;0 时必填）</td></tr><tr><td><code>quality_remark</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>质量备注</td></tr><tr><td><code>quality_recorded_at</code> / <code>quality_recorded_by</code></td><td>DateTime / Integer FK</td><td>是</td><td>无</td><td>质量记录时间/人</td></tr></tbody></table>
+<h2 id="section-26">4.7 <code>work_order_steps</code> 工单工序</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>work_order_id</code></td><td>Integer FK</td><td>否</td><td>无</td><td>所属工单</td></tr><tr><td><code>process_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>引用工序档案（历史可空）</td></tr><tr><td><code>name</code></td><td>String(128)</td><td>否</td><td>无</td><td>工序名快照</td></tr><tr><td><code>seq</code></td><td>Integer</td><td>否</td><td>1</td><td>顺序号</td></tr><tr><td><code>status</code></td><td>String(20)</td><td>否</td><td><code>'pending'</code></td><td><code>pending/in_progress/completed</code></td></tr><tr><td><code>operator_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>操作人</td></tr><tr><td><code>started_at</code> / <code>finished_at</code></td><td>DateTime</td><td>是</td><td>无</td><td>开始/完成时间</td></tr><tr><td><code>labor_hours</code></td><td>Float</td><td>否</td><td>0</td><td>消耗工时（小时，可手工修正）</td></tr><tr><td><code>remark</code></td><td>String(255)</td><td>否</td><td><code>''</code></td><td>备注</td></tr></tbody></table>
+<h2 id="section-27">4.8 <code>stock_documents</code> 出入库单据</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>doc_no</code></td><td>String(32)</td><td>否</td><td>无</td><td>单据号 <code>IN/OUT</code> 前缀，数据库唯一</td></tr><tr><td><code>doc_type</code></td><td>String(8)</td><td>否</td><td>无</td><td><code>in=入库 / out=出库</code></td></tr><tr><td><code>warehouse_id</code> / <code>material_id</code></td><td>Integer FK</td><td>否</td><td>无</td><td>仓库 / 物料</td></tr><tr><td><code>quantity</code></td><td>Integer</td><td>否</td><td>无</td><td>折算后基本单位数量（&gt;0）</td></tr><tr><td><code>handler_id</code> / <code>created_by</code></td><td>Integer FK</td><td>否</td><td>无</td><td>经手人 / 创建人</td></tr><tr><td><code>related_order_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>关联工单（领料用）</td></tr><tr><td><code>supplier_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>关联供应商（入库常用）</td></tr><tr><td><code>unit_id</code> / <code>unit_name</code> / <code>factor</code> / <code>input_quantity</code></td><td>FK / String(32) / Float / Integer</td><td>是 / 否 / 是 / 是</td><td>无 / <code>''</code> / 无 / 无</td><td>录入单位与换算快照；<code>quantity</code> 始终为基本单位口径</td></tr><tr><td><code>remark</code></td><td>String(255)</td><td>否</td><td><code>''</code></td><td>备注</td></tr><tr><td><code>created_at</code></td><td>DateTime</td><td>否</td><td><code>now()</code></td><td>创建时间</td></tr></tbody></table>
+<h2 id="section-28">4.9 <code>stock_ledgers</code> 库存流水</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>doc_no</code></td><td>String(32)</td><td>否</td><td>无</td><td>单据号</td></tr><tr><td><code>doc_type</code></td><td>String(8)</td><td>否</td><td>无</td><td><code>in/out</code></td></tr><tr><td><code>warehouse_id</code> / <code>material_id</code></td><td>Integer FK</td><td>否</td><td>无</td><td>仓库 / 物料</td></tr><tr><td><code>quantity</code></td><td>Integer</td><td>否</td><td>无</td><td>变动数量（正数，方向看 <code>doc_type</code>）</td></tr><tr><td><code>before_balance</code> / <code>after_balance</code></td><td>Integer</td><td>否</td><td>0</td><td>变动前/后余额</td></tr><tr><td><code>related_order_id</code> / <code>handler_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>关联工单 / 经手人</td></tr><tr><td><code>remark</code></td><td>String(255)</td><td>否</td><td><code>''</code></td><td>摘要</td></tr><tr><td><code>created_at</code></td><td>DateTime</td><td>否</td><td><code>now()</code></td><td>变动时间</td></tr></tbody></table>
+<h2 id="section-29">4.10 <code>sales_orders</code> 销售订单</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>order_no</code></td><td>String(32)</td><td>否</td><td>无</td><td>单号 <code>SO+日期+序号</code>，唯一</td></tr><tr><td><code>customer_id</code> / <code>customer_name</code></td><td>Integer FK / String(128)</td><td>是 / 否</td><td>无 / <code>''</code></td><td>客户关联与名称快照</td></tr><tr><td><code>order_date</code> / <code>delivery_date</code></td><td>Date</td><td>是</td><td>无</td><td>下单/交货日期</td></tr><tr><td><code>status</code></td><td>String(16)</td><td>否</td><td><code>'pending'</code></td><td><code>pending/partial/shipped/cancelled</code></td></tr><tr><td><code>total_amount</code></td><td>Numeric(12,2)</td><td>否</td><td>0</td><td>订单金额（服务端按明细计算）</td></tr><tr><td><code>remark</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>备注</td></tr><tr><td><code>created_by</code> / <code>created_at</code></td><td>Integer FK / DateTime</td><td>否</td><td>无 / <code>now()</code></td><td>创建人/时间</td></tr></tbody></table>
+<h2 id="section-30">4.11 <code>purchase_orders</code> 采购订单</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>order_no</code></td><td>String(32)</td><td>否</td><td>无</td><td>单号 <code>PO+日期+序号</code>，唯一</td></tr><tr><td><code>supplier_id</code> / <code>supplier_name</code></td><td>Integer FK / String(128)</td><td>是 / 否</td><td>无 / <code>''</code></td><td>供应商关联与名称快照</td></tr><tr><td><code>order_date</code> / <code>delivery_date</code></td><td>Date</td><td>是</td><td>无</td><td>下单/预计到货日期</td></tr><tr><td><code>status</code></td><td>String(16)</td><td>否</td><td><code>'pending'</code></td><td><code>pending/partial/received/cancelled</code></td></tr><tr><td><code>total_amount</code></td><td>Numeric(12,2)</td><td>否</td><td>0</td><td>订单金额</td></tr><tr><td><code>remark</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>备注</td></tr><tr><td><code>created_by</code> / <code>created_at</code></td><td>Integer FK / DateTime</td><td>否</td><td>无 / <code>now()</code></td><td>创建人/时间</td></tr></tbody></table>
+<h2 id="section-31">4.12 <code>cost_records</code> 成本记录</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>scope</code> / <code>target_id</code> / <code>target_name</code></td><td>String(16) / Integer / String(128)</td><td>否</td><td>无</td><td><code>work_order/product</code>、目标 id、名称快照</td></tr><tr><td><code>quantity</code></td><td>Integer</td><td>否</td><td>1</td><td>核算数量</td></tr><tr><td><code>material_cost</code> / <code>labor_cost</code></td><td>Numeric(12,2)</td><td>否</td><td>0</td><td>物料成本 / 人工成本</td></tr><tr><td><code>total_cost</code> / <code>unit_cost</code></td><td>Numeric(12,2)</td><td>否</td><td>0</td><td>总成本 / 单位成本</td></tr><tr><td><code>missing_price</code></td><td>Boolean</td><td>否</td><td>False</td><td>是否存在缺采购价的物料</td></tr><tr><td><code>remark</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>备注</td></tr><tr><td><code>calculated_by</code> / <code>calculated_at</code></td><td>Integer FK / DateTime</td><td>是 / 否</td><td>无 / <code>now()</code></td><td>核算人/时间</td></tr></tbody></table>
+<h2 id="section-32">4.13 <code>salary_records</code> 月度薪资单</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>user_id</code> / <code>period</code></td><td>Integer FK / String(7)</td><td>否</td><td>无</td><td>员工 / 薪资月份 <code>YYYY-MM</code>（复合唯一）</td></tr><tr><td><code>attendance_days</code> / <code>leave_days</code> / <code>workdays</code></td><td>Float / Float / Integer</td><td>否</td><td>0</td><td>出勤天数 / 请假天数 / 当月应出勤工作日</td></tr><tr><td><code>base_salary</code></td><td>Numeric(12,2)</td><td>否</td><td>0</td><td>基本工资</td></tr><tr><td><code>overtime_hours</code> / <code>overtime_pay</code></td><td>Float / Numeric(12,2)</td><td>否</td><td>0</td><td>加班小时 / 加班费（<code>×1.5</code>）</td></tr><tr><td><code>allowance</code> / <code>deduction</code></td><td>Numeric(12,2)</td><td>否</td><td>0</td><td>补贴 / 其他扣款</td></tr><tr><td><code>gross_pay</code> / <code>net_pay</code></td><td>Numeric(12,2)</td><td>否</td><td>0</td><td>应发合计 / 实发（人工确认口径，未含个税社保）</td></tr><tr><td><code>remark</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>备注</td></tr><tr><td><code>created_by</code> / <code>created_at</code></td><td>Integer FK / DateTime</td><td>是 / 否</td><td>无 / <code>now()</code></td><td>创建人/时间</td></tr></tbody></table>
+<h2 id="section-33">4.14 <code>inspection_orders</code> 质检单</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>inspection_no</code></td><td>String(32)</td><td>否</td><td>无</td><td>单号 <code>QC+日期+序号</code>，唯一</td></tr><tr><td><code>type</code></td><td>String(8)</td><td>否</td><td><code>'iqc'</code></td><td><code>iqc/ipqc/oqc</code></td></tr><tr><td><code>source_type</code> / <code>source_name</code></td><td>String(16) / String(128)</td><td>否</td><td><code>'other'</code> / <code>''</code></td><td>来源类别与单号快照</td></tr><tr><td><code>material_id</code> / <code>material_name</code></td><td>Integer FK / String(128)</td><td>是 / 否</td><td>无 / <code>''</code></td><td>被检物料与名称快照</td></tr><tr><td><code>product_id</code> / <code>product_name</code></td><td>Integer FK / String(128)</td><td>是 / 否</td><td>无 / <code>''</code></td><td>被检产品与名称快照</td></tr><tr><td><code>work_order_id</code> / <code>supplier_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>关联工单 / 供应商</td></tr><tr><td><code>inspection_date</code></td><td>Date</td><td>否</td><td>无</td><td>检验日期</td></tr><tr><td><code>result</code></td><td>String(10)</td><td>否</td><td><code>'pending'</code></td><td><code>pending/pass/fail</code>，由明细自动汇总</td></tr><tr><td><code>inspector_id</code> / <code>defect_reason_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>检验员 / 不良原因（不合格必填）</td></tr><tr><td><code>remark</code></td><td>String(500)</td><td>否</td><td><code>''</code></td><td>备注</td></tr><tr><td><code>created_by</code> / <code>created_at</code></td><td>Integer FK / DateTime</td><td>否</td><td>无 / <code>now()</code></td><td>创建人/时间</td></tr></tbody></table>
+<h2 id="section-34">4.15 <code>factory_files</code> 工厂文件</h2>
+<table><thead><tr><th>字段</th><th>类型</th><th>可空</th><th>默认值</th><th>含义</th></tr></thead><tbody><tr><td><code>name</code> / <code>original_filename</code></td><td>String(200)</td><td>否</td><td>无</td><td>显示名 / 原始文件名</td></tr><tr><td><code>stored_filename</code></td><td>String(128)</td><td>否</td><td>无</td><td>磁盘存储名（uuid+扩展名）</td></tr><tr><td><code>file_ext</code></td><td>String(16)</td><td>否</td><td><code>''</code></td><td>扩展名</td></tr><tr><td><code>size_bytes</code></td><td>Integer</td><td>否</td><td>0</td><td>文件大小（字节）</td></tr><tr><td><code>category_id</code></td><td>Integer FK</td><td>是</td><td>无</td><td>文件分类</td></tr><tr><td><code>visibility_type</code></td><td>String(16)</td><td>否</td><td><code>'all'</code></td><td><code>all/roles/departments</code>（P1 迁移由 String(10) 扩宽）</td></tr><tr><td><code>uploaded_by</code></td><td>Integer FK</td><td>否</td><td>无</td><td>上传人</td></tr><tr><td><code>created_at</code></td><td>DateTime</td><td>否</td><td><code>now()</code></td><td>上传时间</td></tr><tr><td><code>is_active</code></td><td>Boolean</td><td>否</td><td>True</td><td>停用=软删</td></tr></tbody></table>
+<p>---</p>
+<h1 id="section-35">5. 公共约定</h1>
+<h2 id="section-36">5.1 软删除</h2>
+<ul><li>所有“用户可新增”的数据删除时只置 <code>is_deleted=True</code>，数据库记录保留；页面、列表、下拉、详情、关联展示一律看不到已删除记录。</li><li>实现位于 <code>app/models/mixins.py</code>：通过 SQLAlchemy 2.0 <code>do_orm_execute</code> 事件 + <code>with_loader_criteria</code> 在 Session 级统一过滤 <strong>SELECT</strong>（Query / select / <code>Session.get</code> / 关联懒加载均覆盖），不干扰 Core SQL 与写入。</li><li>回收站（<code>system.recycle</code>）等需要看到已删除数据的查询，显式加 <code>.execution_options(include_deleted=True)</code> 绕过全局过滤。</li><li>管理员在「系统管理 → 回收站」恢复（<code>system.recycle_restore</code>）或彻底删除（<code>system.recycle_purge</code>，物理删除）。</li><li><code>d4e5f6a7b8c9</code> 迁移一次性给 15 张表加了 <code>is_deleted</code>：<code>users, departments, roles, processes, work_orders, work_order_steps, material_categories, materials, warehouses, stock_documents, file_categories, factory_files, attendance_records, leave_requests, chat_messages</code>；之后新增的软删表（如 <code>units</code>、<code>unit_conversions</code>、销售/采购/质检/盘点调拨等）在建表时直接带该列。</li><li>单据类软删有库存副作用：出入库单删除时反向冲销库存、回收站恢复时重新入账；盘点/调拨已确认单据同理；库存不足会拒绝删除并提示可用余量。</li></ul>
+<h2 id="section-37">5.2 不可变表</h2>
+<p><code>stock_ledgers</code>（库存流水）与 <code>operation_logs</code>（操作日志）是<strong>只追加审计表</strong>：无 <code>is_deleted</code>、无编辑/删除路由。绕过单据直接改 <code>Inventory</code> 不产生流水（约定边界）。</p>
+<h2 id="section-38">5.3 时间戳与本地时间</h2>
+<ul><li>带时间语义的表统一有 <code>created_at</code>（DateTime, NOT NULL, DEFAULT <code>now()</code>）；部分表另有 <code>updated_at</code>（如 <code>conversation_reads</code>、<code>cost_configs</code>、<code>salary_profiles</code>）。</li><li>所有时间字段存<strong>本地时间（Asia/Shanghai，naive datetime）</strong>，取当前时间一律走 <code>app/utils/time_utils.py</code> 的 <code>now()</code>，禁止散落 <code>datetime.now()</code> / <code>utcnow()</code>；<code>config.py</code> 中 <code>TIMEZONE='Asia/Shanghai'</code> 仅作声明。</li><li>迁移脚本不运行于 Flask app context，历史数据初始化用 SQL <code>CURRENT_TIMESTAMP</code>（见 P1 迁移的已读位点初始化）。</li></ul>
+<h2 id="section-39">5.4 单号唯一性</h2>
+<p>以下单据号/单号保留<strong>数据库唯一约束</strong>（系统生成、不接受手工重复）：<code>work_orders.order_no</code>（WO）、<code>stock_documents.doc_no</code>（IN/OUT）、<code>sales_orders.order_no</code>（SO）、<code>delivery_notes.delivery_no</code>（DN）、<code>purchase_orders.order_no</code>（PO）、<code>purchase_receipts.receipt_no</code>（RN）、<code>inspection_orders.inspection_no</code>（QC）、<code>stocktakings.taking_no</code>（TK）、<code>stock_transfers.transfer_no</code>（TR）、<code>permissions.code</code>。另有业务唯一约束：<code>uq_inventory_wh_mat</code>、<code>uq_unit_conversion_mat_unit</code>、<code>uq_salary_user_period</code>、<code>uq_bom_product_material</code>、<code>uq_process_route_item_route_seq</code>、<code>uq_stock_warn_wh_mat</code>、<code>uq_conversation_read_user_peer</code>。</p>
+<h2 id="section-40">5.5 唯一键与软删除的冲突处理</h2>
+<ul><li>迁移 <code>d4e5f6a7b8c9</code> 删除了 7 个“业务唯一”索引/约束：<code>users.username</code>、<code>users.employee_no</code>、<code>roles.code</code>、<code>processes.code</code>、<code>processes.name</code>、<code>materials.code</code>、<code>warehouses.name</code>，以及 <code>attendance_records.uq_attendance_user_date</code>。唯一性改由<strong>业务层只校验未删除记录</strong>，从而软删后允许重建同编码/名称的数据。</li><li>删除 MySQL 5.5 上的复合唯一索引前，必须先补一个普通索引（如 <code>ix_attendance_records_user_id</code>），否则 DROP INDEX 报错误 1553（复合唯一索引同时充当外键引用索引）。</li><li>仍保留数据库唯一键的表，恢复时必须先校验是否已被未删除记录占用：<code>system.recycle_restore</code> 的 <code>_restore_conflict()</code> 对工单/出入库单会连已删除记录一起检查（系统生成单号不允许任何重复），其余按业务字段校验；<code>attendance_records</code> 单独校验“该员工当天是否已有未删除打卡”。</li><li><code>units</code> / <code>unit_conversions</code> / <code>customers</code> / <code>suppliers</code> / <code>products</code> / <code>processes</code> 等的编码/名称唯一性均为<strong>应用层口径（只查未删除行）</strong>。</li><li>特例：物料换算关系 <code>uq_unit_conversion_mat_unit(material_id, unit_id)</code> 仍存在——删除换算为软删，之后对同物料/同单位重新新增时<strong>自动恢复并更新原软删行</strong>，避免占用唯一键导致 500；极端并发冲突兜底为友好提示。</li></ul>
+<p>---</p>
+<h1 id="section-41">6. 核心实体关系图</h1>
+<pre>erDiagram
+    departments ||--o{ users : &quot;department_id&quot;
+    departments ||--o{ departments : &quot;parent_id&quot;
+    departments ||--o| users : &quot;leader_id&quot;
+    users ||--o{ user_roles : &quot;&quot;
+    roles ||--o{ user_roles : &quot;&quot;
+    roles ||--o{ role_permissions : &quot;&quot;
+    permissions ||--o{ role_permissions : &quot;&quot;
+    users ||--o{ attendance_records : &quot;user_id&quot;
+    users ||--o{ leave_requests : &quot;申请人/审批人&quot;
+    departments ||--o{ leave_requests : &quot;department_id&quot;
+    users ||--o{ work_orders : &quot;负责人/创建人&quot;
+    departments ||--o{ work_orders : &quot;related_department_id&quot;
+    customers ||--o{ work_orders : &quot;customer_id&quot;
+    products ||--o{ work_orders : &quot;product_id&quot;
+    work_orders ||--o{ work_order_steps : &quot;work_order_id&quot;
+    processes ||--o{ work_order_steps : &quot;process_id&quot;
+    processes ||--o{ process_route_items : &quot;process_id&quot;
+    process_routes ||--o{ process_route_items : &quot;route_id&quot;
+    products ||--o{ process_routes : &quot;product_id&quot;
+    products ||--o{ bom_items : &quot;product_id&quot;
+    materials ||--o{ bom_items : &quot;material_id&quot;
+    material_categories ||--o{ materials : &quot;category_id&quot;
+    materials ||--o{ unit_conversions : &quot;material_id&quot;
+    units ||--o{ unit_conversions : &quot;unit_id&quot;
+    warehouses ||--o{ inventories : &quot;warehouse_id&quot;
+    materials ||--o{ inventories : &quot;material_id&quot;
+    warehouses ||--o{ stock_documents : &quot;warehouse_id&quot;
+    materials ||--o{ stock_documents : &quot;material_id&quot;
+    work_orders ||--o{ stock_documents : &quot;related_order_id&quot;
+    stock_documents ||--o{ stock_ledgers : &quot;doc_no&quot;
+    customers ||--o{ sales_orders : &quot;customer_id&quot;
+    sales_orders ||--o{ sales_order_items : &quot;order_id&quot;
+    products ||--o{ sales_order_items : &quot;product_id&quot;
+    sales_orders ||--o{ delivery_notes : &quot;sales_order_id&quot;
+    delivery_notes ||--o{ delivery_note_items : &quot;delivery_id&quot;
+    sales_order_items ||--o{ delivery_note_items : &quot;sales_order_item_id&quot;
+    delivery_note_items ||--o| stock_documents : &quot;stock_doc_id&quot;
+    suppliers ||--o{ purchase_orders : &quot;supplier_id&quot;
+    purchase_orders ||--o{ purchase_order_items : &quot;order_id&quot;
+    materials ||--o{ purchase_order_items : &quot;material_id&quot;
+    purchase_orders ||--o{ purchase_receipts : &quot;purchase_order_id&quot;
+    purchase_receipts ||--o{ purchase_receipt_items : &quot;receipt_id&quot;
+    purchase_receipt_items ||--o| stock_documents : &quot;stock_doc_id&quot;
+    users ||--o{ salary_profiles : &quot;user_id&quot;
+    users ||--o{ salary_records : &quot;user_id&quot;
+    warehouses ||--o{ stocktakings : &quot;warehouse_id&quot;
+    stocktakings ||--o{ stocktaking_items : &quot;taking_id&quot;
+    materials ||--o{ stocktaking_items : &quot;material_id&quot;
+    warehouses ||--o{ stock_transfers : &quot;from_wh_id / to_wh_id&quot;
+    materials ||--o{ inspection_orders : &quot;material_id&quot;
+    products ||--o{ inspection_orders : &quot;product_id&quot;
+    work_orders ||--o{ inspection_orders : &quot;work_order_id&quot;
+    inspection_orders ||--o{ inspection_items : &quot;inspection_id&quot;
+    file_categories ||--o{ factory_files : &quot;category_id&quot;
+    users ||--o{ factory_files : &quot;uploaded_by&quot;
+    roles ||--o{ file_role_visibility : &quot;&quot;
+    factory_files ||--o{ file_role_visibility : &quot;&quot;
+    departments ||--o{ file_department_visibility : &quot;&quot;
+    factory_files ||--o{ file_department_visibility : &quot;&quot;
+    users ||--o{ chat_messages : &quot;sender_id / receiver_id&quot;
+    users ||--o{ conversation_reads : &quot;user_id / peer_id&quot;
+    users ||--o{ operation_logs : &quot;operator_id&quot;
+    users ||--o{ notifications : &quot;receiver_id&quot;</pre>
+<blockquote><p>图中“/”表示同一实体上的多个外键，例如 <code>stock_transfers</code> 同时引用两个仓库；关联表（如 <code>user_roles</code>）以中间实体形式给出。</p></blockquote>
+<p>---</p>
+<h1 id="section-42">7. 备份与恢复</h1>
+<blockquote><p>本项目仓库内没有备份脚本；以下命令为按本项目库名/编码给出的<strong>运维建议</strong>，执行前请按现场 MySQL 账号与路径调整。</p></blockquote>
+<h2 id="section-43">7.1 生产库备份（MySQL 5.5）</h2>
+<pre># 全库逻辑备份（InnoDB 推荐 --single-transaction 在线一致性快照）
+mysqldump -uroot -p \
+  --single-transaction --routines --events --triggers \
+  --default-character-set=utf8mb4 \
+  FactoryManagementSystem &gt; backup_$(date +%F).sql
+
+# 只备份表结构（无数据）
+mysqldump -uroot -p --no-data --default-character-set=utf8mb4 \
+  FactoryManagementSystem &gt; schema_$(date +%F).sql</pre>
+<p><code>--single-transaction</code> 适用于 InnoDB；若表含 MyISAM 则需改用 <code>--lock-tables</code>。建议在业务低峰执行并异地保存备份文件。</p>
+<h2 id="section-44">7.2 恢复</h2>
+<pre># 先确认目标库编码一致
+mysql -uroot -p -e &quot;CREATE DATABASE IF NOT EXISTS FactoryManagementSystem \
+  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;&quot;
+
+# 恢复（覆盖导入）
+mysql -uroot -p --default-character-set=utf8mb4 \
+  FactoryManagementSystem &lt; backup_2026-12-01.sql</pre>
+<p>恢复后执行校验：</p>
+<pre>flask db current     # 应显示 e6f7a8b9c0d1，与 alembic_version 一致
+python scripts/seed.py   # 幂等补全权限点/角色/账号（不会覆盖已有业务数据）
+python scripts/smoke_test.py  # 注意该脚本强制 DB_ENGINE=sqlite，见第 7.4 节</pre>
+<h2 id="section-45">7.3 SQLite 回退库</h2>
+<p>SQLite 库文件为项目根目录 <code>factory_mgmt.db</code>。备份可直接复制文件（建议先停止服务或确认无写入）：</p>
+<pre>cp factory_mgmt.db factory_mgmt.db.bak</pre>
+<p>恢复时停服后覆盖文件，再 <code>flask db current</code> 校验版本。注意 SQLite 与 MySQL 之间不能直接互换数据文件，跨库迁移见 <code>scripts/migrate_sqlite_to_mysql.py</code>（该脚本为一次性历史脚本，硬编码目标 <code>factory_mgmt</code> 库与空密码，且表清单未覆盖 P3 新增表，使用前必须按现场情况修改）。</p>
+<h2 id="section-46">7.4 注意事项</h2>
+<ol><li><strong>库名大小写</strong>：MySQL 在 Linux 上库名/表名大小写敏感，在 Windows 上通常不敏感；<code>.env</code> 中 <code>DB_NAME=FactoryManagementSystem</code> 必须与现场建库名<strong>完全一致</strong>，否则报 <code>Unknown database</code> 或 <code>Table doesn't exist</code>。</li><li><strong>编码</strong>：建库、备份、恢复统一 <code>utf8mb4</code> / <code>utf8mb4_unicode_ci</code>，连接串带 <code>?charset=utf8mb4</code>，避免中文乱码。</li><li><strong>版本一致</strong>：<code>alembic_version</code> 必须与 head <code>e6f7a8b9c0d1</code> 一致；不要手工改该表，也不要对已应用 revision 重新生成脚本。</li><li><strong>软删数据也在备份内</strong>：备份包含 <code>is_deleted=1</code> 的历史行与回收站可恢复数据；彻底删除（<code>purge</code>）后不可恢复，需靠备份找回。</li><li><strong>文件与头像不在数据库</strong>：数据库只存文件名（文件 <code>stored_filename</code>、头像 <code>avatar</code>），实际文件位于 <code>data/uploads/</code> 与 <code>data/avatars/</code>（可由 <code>.env</code> 的 <code>UPLOAD_FOLDER</code> / <code>AVATAR_FOLDER</code> 覆盖）。<strong>备份必须同时打包这两个目录</strong>，否则恢复后文件/头像打不开。</li><li><strong>冒烟脚本强制 SQLite</strong>：<code>scripts/smoke_test.py</code> 第 8 行直接 <code>os.environ['DB_ENGINE']='sqlite'</code>，按“单次/新库”设计；它验证的是 SQLite 路径，不能替代对生产 MySQL 的验证。生产验证请按部署手册的验证清单逐项检查。</li></ol>
+<p>---</p>
+<h1 id="section-47">8. 发布包与初始化数据边界</h1>
+<h2 id="section-48">8.1 表结构来源</h2>
+<p>发布包不带数据库文件，表结构由 <code>migrations/</code> 全量迁移脚本建立：现场执行 <code>flask db upgrade</code> 后得到当前 head <code>e6f7a8b9c0d1</code> 的完整 schema。当前模型元数据共 57 张表（含多对多关联表），正式库建议 MySQL 5.5+ / utf8mb4；SQLite 仅供开发验证，跨版本约束变更处不支持 ALTER。</p>
+<h2 id="section-49">8.2 系统管理初始化数据</h2>
+<p><code>scripts/seed_system.py</code> 只写入以下表，且全部幂等：</p>
+<table><thead><tr><th>表</th><th>初始化内容</th><th>实测新增</th></tr></thead><tbody><tr><td><code>permissions</code></td><td>来自 <code>PERMISSION_REGISTRY</code> 的权限点</td><td>48</td></tr><tr><td><code>roles</code> / <code>role_permissions</code></td><td>10 个内置角色及权限矩阵</td><td>10</td></tr><tr><td><code>users</code></td><td>仅 <code>admin</code> 超管（初始密码 admin123，首登改密）</td><td>1</td></tr><tr><td><code>shifts</code></td><td>白班、夜班档案</td><td>1 次播种调用</td></tr><tr><td><code>attendance_configs</code></td><td>单例考勤规则，按 <code>config.py</code> 默认值建行</td><td>1</td></tr><tr><td><code>translation_entries</code></td><td>内置词条 + 页面采集词条</td><td>2005</td></tr><tr><td><code>faq_items</code></td><td>操作手册 SOP 问答（18 分类）</td><td>73</td></tr></tbody></table>
+<p>重复执行时新增数均为 0；FAQ 按问题判重，不覆盖管理员编辑过的答案。</p>
+<h2 id="section-50">8.3 明确不初始化的数据</h2>
+<p>部门、员工（admin 除外）、产品/BOM、物料/分类/单位、客户/供应商、仓库/库存/流水、工单/工序、考勤记录、请假/加班申请、销售/采购/成本/薪资/质检单据、文件与聊天消息等<strong>业务表在发布包初始化后必须为空</strong>。<code>scripts/seed_system.py --verify</code> 会逐表断言，发现业务数据直接报错退出。</p>
+<p>操作日志 <code>operation_logs</code> 是系统审计数据，初始化过程本身会写入 FAQ 导入日志，因此不计入“业务表为空”的校验范围。</p>
+<h2 id="section-51">8.4 开发演示与生产交付的区别</h2>
+<table><thead><tr><th>脚本</th><th>用途</th><th>是否写入业务数据</th></tr></thead><tbody><tr><td><code>scripts/seed.py</code></td><td>开发/演示：权限、角色、超管 + 示例部门/员工/物料/仓库/工单</td><td>是</td></tr><tr><td><code>scripts/seed_system.py</code></td><td>生产交付：仅系统管理初始化数据</td><td>否</td></tr><tr><td><code>scripts/seed_faq.py</code> / <code>scripts/seed_i18n.py</code></td><td>单独补 FAQ / 字典（已包含在 seed_system 中）</td><td>否</td></tr></tbody></table>
+<p>发布包构建：<code>python scripts/build_release.py</code>，产物在 <code>dist/</code>，源码、迁移与系统初始化脚本齐全，不含 <code>.env</code>、数据库文件、备份与任何业务数据。</p>
+<p class="note">— 文档结束 —</p>
+</section>
+</body></html>

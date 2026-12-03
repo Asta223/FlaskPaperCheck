@@ -18,7 +18,7 @@
                 <select class="form-select" name="warehouse_id">
                     <option value="">全部仓库</option>
                     {% for wh in warehouses %}
-                        <option value="{{ wh.id }}" {% if warehouse_id == wh.id %}selected{% endif %}>{{ wh.name }}</option>
+                        <option value="{{ wh.id }}" {% if warehouse_id == wh.id %}selected{% endif %}>{{ wh.name|ct }}</option>
                     {% endfor %}
                 </select>
             </div>

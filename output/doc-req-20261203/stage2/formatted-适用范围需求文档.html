@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>适用范围需求文档</title><style>
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", monospace;
+  --fs-body: 12pt;
+  --fs-h1: 20pt;
+  --fs-h2: 16pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #212121;
+  --color-primary: #1F4E79;
+  --color-muted: #555555;
+  --color-border: #C9D3DD;
+  --color-code-bg: #F2F4F7;
+  --color-cover-bg: #FFFFFF;
+  --fw-bold: 700;
+  --indent-body: 2em;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16cm;
+  --cell-pad: 5px;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+    text-indent: var(--indent-body); margin: var(--spacing-paragraph) 0; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--ff-heading); color: var(--color-primary); font-weight: var(--fw-bold);
+    margin: var(--spacing-section) 0 var(--spacing-paragraph) 0; }
+h1 { font-size: var(--fs-h1); } h2 { font-size: var(--fs-h2); } h3 { font-size: var(--fs-h3); }
+table { border-collapse: collapse; width: 100%; margin: var(--spacing-paragraph) 0; }
+th, td { border: 1px solid var(--color-border); padding: var(--cell-pad);
+         font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text);
+         text-align: left; vertical-align: top; }
+th { font-weight: var(--fw-bold); }
+ul, ol { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.5; }
+pre { background: var(--color-code-bg); border: 1px solid var(--color-border);
+      padding: var(--cell-pad); font-family: var(--ff-mono); font-size: var(--fs-body);
+      white-space: pre-wrap; }
+code { font-family: var(--ff-mono); font-size: var(--fs-body); background: var(--color-code-bg); }
+blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body);
+             color: var(--color-muted); }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+               font-weight: var(--fw-bold); color: var(--color-primary); text-align: center;
+               text-indent: 0; margin-top: var(--spacing-section); }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+             color: var(--color-muted); text-align: center; text-indent: 0; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h2); color: var(--color-primary);
+             text-align: center; text-indent: 0; }
+.note { color: var(--color-muted); }
+</style></head><body>
+<section role="cover">
+<p class="cover-title">适用范围需求文档</p>
+<p class="cover-sub">工厂管理系统 · 项目交付文档</p>
+<p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
+</section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 文档目的与范围</a><ol><li><a href="#section-2">1.1 编写目的</a></li></ol><ol><li><a href="#section-3">1.2 文档范围</a></li></ol><ol><li><a href="#section-4">1.3 术语约定</a></li></ol></li><li><a href="#section-5">2. 系统定位</a><ol><li><a href="#section-6">2.1 一句话定位</a></li></ol><ol><li><a href="#section-7">2.2 四类能力的集成关系</a></li></ol><ol><li><a href="#section-8">2.3 能力粒度说明</a></li></ol><ol><li><a href="#section-9">2.4 "非完整 ERP"的明确边界</a></li></ol></li><li><a href="#section-10">3. 适用场景</a><ol><li><a href="#section-11">3.1 企业画像</a></li></ol><ol><li><a href="#section-12">3.2 典型业务类型</a></li></ol><ol><li><a href="#section-13">3.3 典型用户角色</a></li></ol><ol><li><a href="#section-14">3.4 用户用例全景</a></li></ol></li><li><a href="#section-15">4. 功能模块总览</a><ol><li><a href="#section-16">4.1 蓝图与模块对应关系</a></li></ol><ol><li><a href="#section-17">4.2 模块—核心能力—主要使用者</a></li></ol><ol><li><a href="#section-18">4.3 菜单组织顺序</a></li></ol><ol><li><a href="#section-19">4.4 权限点分组速览</a></li></ol></li><li><a href="#section-20">5. 用户故事与典型业务流程</a><ol><li><a href="#section-21">5.1 主线闭环：接单 → 采购 → 生产 → 质检 → 进出存 → 算成本/薪资</a></li></ol><ol><li><a href="#section-22">5.2 逐环节支持程度</a></li></ol><ol><li><a href="#section-23">5.3 辅助流程一：请假审批</a></li></ol><ol><li><a href="#section-24">5.4 辅助流程二：库存预警</a></li></ol><ol><li><a href="#section-25">5.5 辅助流程三：软删除与恢复</a></li></ol></li><li><a href="#section-26">6. 明确不适用场景与边界</a></li><li><a href="#section-27">7. 约束与假设</a></li><li><a href="#section-28">8. 实施建议速查</a></li><li><a href="#section-29">9. 需求覆盖矩阵</a></li></ol></nav></section>
+<section role="body" data-page-restart="1">
+<blockquote><p>文档版本：v1.0 ｜ 编写日期：2026-12-01 ｜ 状态：交付说明 适用项目：工厂管理系统（<code>factory-mgmt</code>），Flask 单体 + Jinja2 + Bootstrap5，中文内网部署 编写依据：<code>README.md</code>、<code>docs/PRD.md</code> 及 P1/P2/P3/L1 增量 PRD、<code>app/</code> 源码（models / routes / utils / services）、<code>scripts/seed.py</code>、<code>config.py</code> 读者：售前、实施顾问、客户方项目负责人与业务骨干</p></blockquote>
+<p>---</p>
+<h1 id="section-1">1. 文档目的与范围</h1>
+<h2 id="section-2">1.1 编写目的</h2>
+<p>本文档回答三个问题，帮助售前与实施在<strong>不夸大、不误导</strong>的前提下判断本系统是否适配客户：</p>
+<ol><li><strong>系统是什么</strong>——定位、能力边界与产品形态（第 2 章）。</li><li><strong>适合谁用</strong>——企业画像、业务类型、部署条件与典型角色（第 3 章）。</li><li><strong>能做到什么程度</strong>——逐模块能力清单、端到端业务闭环与明确的"不做清单"（第 4～6 章）。</li></ol>
+<h2 id="section-3">1.2 文档范围</h2>
+<table><thead><tr><th>维度</th><th>本文档覆盖</th><th>本文档不覆盖</th></tr></thead><tbody><tr><td>业务</td><td>系统定位、适用场景、模块能力、用户故事、业务闭环、不适用场景</td><td>每个页面的字段级设计（见《功能设计说明书》）</td></tr><tr><td>技术</td><td>与适用边界有关的约束（部署形态、时区、分页、软删除、浏览器）</td><td>数据库表结构、接口清单（见《功能设计说明书》）</td></tr><tr><td>交付</td><td>截至当前交付基线（P0/P1/P2/L1/P3 全部完成）的真实能力</td><td>未来版本的路线承诺</td></tr></tbody></table>
+<h2 id="section-4">1.3 术语约定</h2>
+<table><thead><tr><th>术语</th><th>含义</th></tr></thead><tbody><tr><td>P0</td><td>初始交付：9 大业务模块 + RBAC + 工作台</td></tr><tr><td>P1</td><td>增量：请假审批、迟到早退、部门数据权限、领料关联、库存流水与预警、文件部门可见/检索/预览、聊天分页与精确未读、操作日志、CSV 导出</td></tr><tr><td>P2</td><td>增量：工序档案独立维护、工时记录、领料库存强校验、仓库档案/物料库位完善、全量软删除与回收站、多格式在线预览、工单状态守卫与质量记录</td></tr><tr><td>L1</td><td>增量：轻量排产（交期倒排 + 超期/开工预警）</td></tr><tr><td>P3</td><td>增量：经营闭环六模块（销售/采购/成本/薪资/质检/盘点调拨）+ UI 设计系统</td></tr><tr><td>蓝图（Blueprint）</td><td>Flask 的路由分组单位；系统中共注册 18 个蓝图路由文件，详见 4.1</td></tr><tr><td>软删除</td><td>删除仅隐藏记录、数据库保留，管理员可在回收站恢复</td></tr></tbody></table>
+<blockquote><p>本文所有功能描述均来自现有源码与既有文档，未实现的能力一律在"不适用场景"中明示。</p></blockquote>
+<p>---</p>
+<h1 id="section-5">2. 系统定位</h1>
+<h2 id="section-6">2.1 一句话定位</h2>
+<p><strong>本系统是一套面向中小型工厂、内网单机部署的"轻量 ERP + MES + WMS + OA 集成体"：以人员权限为底座，把接单、采购、生产执行、质量、仓储、成本薪资与日常办公资料/沟通收敛到一个 Flask 单体应用里，追求"线上留痕、够用易维护"，不追求复杂计划与专业财务。</strong></p>
+<h2 id="section-7">2.2 四类能力的集成关系</h2>
+<pre>graph LR
+    subgraph ERP[&quot;轻量经营层（ERP 子集）&quot;]
+        S[&quot;销售订单/发货&quot;]
+        P[&quot;采购订单/收货&quot;]
+        C[&quot;成本核算&quot;]
+        PR[&quot;薪资核算&quot;]
+    end
+    subgraph MES[&quot;轻量制造执行（MES 子集）&quot;]
+        WO[&quot;生产工单/工序&quot;]
+        RT[&quot;工艺路线/BOM&quot;]
+        Q[&quot;质检 IQC/IPQC/OQC&quot;]
+        SCH[&quot;L1 倒排与预警&quot;]
+    end
+    subgraph WMS[&quot;仓储管理（WMS 子集）&quot;]
+        INV[&quot;库存/流水&quot;]
+        IO[&quot;出入库/领料&quot;]
+        ST[&quot;盘点/调拨&quot;]
+    end
+    subgraph OA[&quot;办公协同（OA 子集）&quot;]
+        HR[&quot;人事/考勤/请假&quot;]
+        RB[&quot;RBAC 权限&quot;]
+        F[&quot;文件资料&quot;]
+        CH[&quot;站内聊天&quot;]
+    end
+
+    S --&gt;|&quot;BOM 耗料/发货出库&quot;| INV
+    P --&gt;|&quot;收货入库&quot;| INV
+    S --&gt; WO
+    WO --&gt;|&quot;领料出库&quot;| IO
+    RT --&gt; WO
+    Q --&gt; WO
+    SCH --&gt; WO
+    WO --&gt; C
+    P --&gt;|&quot;最近采购价&quot;| C
+    HR --&gt; PR
+    RB --&gt; OA
+    RB --&gt; ERP
+    RB --&gt; MES
+    RB --&gt; WMS</pre>
+<h2 id="section-8">2.3 能力粒度说明</h2>
+<table><thead><tr><th>维度</th><th>系统提供的粒度</th><th>定位含义</th></tr></thead><tbody><tr><td>经营</td><td>销售订单→发货、采购订单→收货，金额服务端计算；成本按 BOM + 工时粗算</td><td>轻量进销存 + 报价参考，不做财务往来核销</td></tr><tr><td>生产</td><td>工单 + 工序流转 + 工时记录 + 质量记录 + 工艺路线/BOM + 交期倒排</td><td>车间执行留痕与进度透明，不做有限产能排程</td></tr><tr><td>仓储</td><td>仓库档案、出入库单、库存台账、不可变流水、预警、盘点、调拨、单位换算</td><td>账实一致可追溯，不支持多组织/多货主</td></tr><tr><td>办公</td><td>员工档案、部门树、打卡、请假审批、文件分类与可见范围、站内聊天</td><td>行政 OA 够用，不做审批流引擎与工作流自定义</td></tr></tbody></table>
+<h2 id="section-9">2.4 "非完整 ERP"的明确边界</h2>
+<p>依据 <code>PRD-P3.md</code> §2.2 与 <code>README.md</code>，以下能力<strong>明确不在系统范围内</strong>：</p>
+<table><thead><tr><th>边界项</th><th>系统现状</th><th>替代方案</th></tr></thead><tbody><tr><td>总账 / 凭证 / 会计科目</td><td>不提供</td><td>由专业财务软件承接</td></tr><tr><td>应收应付往来核销 / 信用额度</td><td>不提供</td><td>由财务软件或线下台账处理</td></tr><tr><td>发票管理 / 开票</td><td>不提供</td><td>由财务系统处理</td></tr><tr><td>MRP 自动运算 / 物料需求展开</td><td>不提供（BOM 仅用于成本核算与发货出库预填）</td><td>人工按订单/工单备料</td></tr><tr><td>APS / 有限产能排程</td><td>不提供（L1 仅按交期与参考工时倒排日期）</td><td>人工调度</td></tr><tr><td>PLM / 图档版本管理</td><td>不提供（文件管理仅做资料存放与可见范围控制）</td><td>专业图档系统</td></tr><tr><td>个税 / 社保自动计算</td><td>不提供（薪资为人工确认口径，页面明确提示）</td><td>由财务/人事线下核算</td></tr><tr><td>多组织 / 集团管控</td><td>不提供（单工厂单组织）</td><td>多套独立部署</td></tr></tbody></table>
+<blockquote><p><strong>售前口径建议</strong>：对客户表述为"覆盖工厂从接单到出货的主线业务与日常办公，财务核算与复杂计划由专业系统承接"。</p></blockquote>
+<p>---</p>
+<h1 id="section-10">3. 适用场景</h1>
+<h2 id="section-11">3.1 企业画像</h2>
+<table><thead><tr><th>维度</th><th>适配范围</th><th>依据</th></tr></thead><tbody><tr><td>人员规模</td><td>几十至几百人（<code>PRD.md</code> §1 明确"小型工厂（几十至几百人）"）</td><td>服务端渲染 + Python 聚合，无需大数据量优化</td></tr><tr><td>组织形态</td><td>单工厂、单组织；部门为树形（可多级）</td><td>单部门归属、部门数据权限按子树收窄</td></tr><tr><td>业务类型</td><td>离散制造为主：按订单/工单生产，物料领用、成品入库、质检出货</td><td>工单/工序/BOM 模型</td></tr><tr><td>生产模式</td><td>多品种小批量、以销定产；工序相对固定</td><td>工序档案 + 工艺路线 + 交期倒排</td></tr><tr><td>信息化阶段</td><td>从纸质/Excel 转向线上留痕，不追求精细化管控</td><td>P2 设计原则："线上留痕与信息化"</td></tr><tr><td>部署条件</td><td>厂内内网单机/单服务器，Windows/Linux/macOS 均可</td><td>Waitress + MySQL（正式）或 SQLite（验证）</td></tr><tr><td>网络条件</td><td>不需要公网；前端资源本地托管，无 CDN 外链</td><td>Bootstrap5 与图标放 <code>app/static/vendor/</code></td></tr></tbody></table>
+<h2 id="section-12">3.2 典型业务类型</h2>
+<ul><li><strong>订单驱动型加工</strong>：销售订单 → 工单 → 领料 → 质检 → 发货。</li><li><strong>备货型简单生产</strong>：工单 + 工序 + 质量记录，成品按发货单出库。</li><li><strong>多仓库与货位管理</strong>：仓库档案 + 物料库位字段 + 出入库 + 盘点调拨。</li><li><strong>来料加工/质检严格</strong>：IQC 来料、IPQC 制程、OQC 出货三类独立质检单。</li><li><strong>行政办公协同</strong>：员工档案、考勤请假、文件资料共享、站内沟通。</li></ul>
+<h2 id="section-13">3.3 典型用户角色</h2>
+<p>系统内置 10 个角色（<code>scripts/seed.py</code> 的 <code>BUILTIN_ROLES</code>：superadmin / leader / keeper / producer / seller / buyer / accountant / quality / staff / archivist），与需求角色对应关系如下：</p>
+<table><thead><tr><th>需求角色</th><th>对应内置角色</th><th>核心诉求</th><th>主要权限点（节选）</th></tr></thead><tbody><tr><td>系统管理员</td><td><code>superadmin</code></td><td>全权限：人员/部门/角色权限、参数配置、回收站、数据导入导出</td><td>代码中硬编码放行全部权限点</td></tr><tr><td>部门主管</td><td><code>leader</code></td><td>本部门人员/考勤、审批请假、下达/跟踪工单、经营闭环查看与维护</td><td><code>hr.view</code>、<code>attendance.leave.approve</code>、<code>attendance.summary.view</code>、<code>production.*</code>、<code>system.export</code></td></tr><tr><td>仓管员</td><td><code>keeper</code></td><td>出入库、库存、流水、领料、盘点调拨、库存预警补货</td><td><code>warehouse.view/manage/ledger.view/stocktake</code>、<code>material.manage</code>、<code>production.issue</code></td></tr><tr><td>生产管理员</td><td><code>producer</code></td><td>建工单、排工序、流转状态、工时修正、质量记录、看板</td><td><code>production.view/manage/issue</code>、<code>quality.view/manage</code>、<code>cost.view</code></td></tr><tr><td>销售员</td><td><code>seller</code></td><td>录入客户订单、发货、跟踪进度</td><td><code>sales.view/manage</code>、<code>production.view</code></td></tr><tr><td>采购员</td><td><code>buyer</code></td><td>采购订单、分批收货、供应商维护</td><td><code>purchase.view/manage</code>、<code>warehouse.view</code>、<code>warehouse.supplier.manage</code></td></tr><tr><td>财务/成本</td><td><code>accountant</code></td><td>成本参数与重算、薪资核算、查看销售采购与考勤</td><td><code>cost.view/manage</code>、<code>payroll.view/manage</code>、<code>system.export</code></td></tr><tr><td>质检员</td><td><code>quality</code></td><td>IQC/IPQC/OQC 检验单、项目判定与不良原因</td><td><code>quality.view/manage</code></td></tr><tr><td>普通员工</td><td><code>staff</code></td><td>打卡、请假、查个人考勤、看授权文件、收发消息</td><td><code>attendance.clock</code>、<code>attendance.view</code>、<code>files.view</code>、<code>attendance.leave.apply</code></td></tr><tr><td>档案管理员</td><td><code>archivist</code></td><td>文件分类、上传、可见范围控制</td><td><code>files.view/manage</code></td></tr></tbody></table>
+<blockquote><p>用户属于<strong>一个部门</strong>、可挂<strong>多个角色</strong>；权限为"功能权限 ∩ 部门数据权限"。持 <code>leader</code> 且为部门负责人者只能看本部门及子部门数据；<code>superadmin</code> 完全豁免。</p></blockquote>
+<h2 id="section-14">3.4 用户用例全景</h2>
+<pre>graph LR
+    U((用户))
+    U --&gt; UC1[&quot;登录/个人资料/头像&quot;]
+    U --&gt; UC2[&quot;打卡/请假/查考勤&quot;]
+    U --&gt; UC3[&quot;工单与工序流转&quot;]
+    U --&gt; UC4[&quot;出入库/盘点/调拨&quot;]
+    U --&gt; UC5[&quot;销售/采购单据&quot;]
+    U --&gt; UC6[&quot;质检单登记&quot;]
+    U --&gt; UC7[&quot;成本/薪资核算&quot;]
+    U --&gt; UC8[&quot;文件共享与聊天&quot;]
+    U --&gt; UC9[&quot;系统管理（仅管理员）&quot;]</pre>
+<p>---</p>
+<h1 id="section-15">4. 功能模块总览</h1>
+<h2 id="section-16">4.1 蓝图与模块对应关系</h2>
+<p>系统注册 <strong>18 个蓝图路由文件</strong>（<code>app/__init__.py</code>），归为 11 个基础模块 + 6 个经营闭环模块 + 1 个数据导入模块。任务书中"11 个蓝图"指基础模块口径，完整清单如下：</p>
+<table><thead><tr><th>#</th><th>蓝图</th><th>URL 前缀</th><th>归属模块</th></tr></thead><tbody><tr><td>1</td><td><code>auth</code></td><td><code>/auth</code></td><td>认证与个人信息</td></tr><tr><td>2</td><td><code>main</code></td><td><code>/</code></td><td>工作台</td></tr><tr><td>3</td><td><code>hr</code></td><td><code>/hr</code></td><td>人事与部门</td></tr><tr><td>4</td><td><code>rbac</code></td><td><code>/rbac</code></td><td>角色权限</td></tr><tr><td>5</td><td><code>attendance</code></td><td><code>/attendance</code></td><td>考勤</td></tr><tr><td>6</td><td><code>production</code></td><td><code>/production</code></td><td>生产</td></tr><tr><td>7</td><td><code>material</code></td><td><code>/material</code></td><td>物料</td></tr><tr><td>8</td><td><code>warehouse</code></td><td><code>/warehouse</code></td><td>仓库 / 单位 / 供应商</td></tr><tr><td>9</td><td><code>files</code></td><td><code>/files</code></td><td>文件</td></tr><tr><td>10</td><td><code>chat</code></td><td><code>/chat</code></td><td>站内聊天</td></tr><tr><td>11</td><td><code>system</code></td><td><code>/system</code></td><td>系统管理</td></tr><tr><td>12</td><td><code>sales</code></td><td><code>/sales</code></td><td>销售</td></tr><tr><td>13</td><td><code>purchase</code></td><td><code>/purchase</code></td><td>采购</td></tr><tr><td>14</td><td><code>cost</code></td><td><code>/cost</code></td><td>成本核算</td></tr><tr><td>15</td><td><code>payroll</code></td><td><code>/payroll</code></td><td>薪资管理</td></tr><tr><td>16</td><td><code>quality</code></td><td><code>/quality</code></td><td>质量检验</td></tr><tr><td>17</td><td><code>stockops</code></td><td><code>/stockops</code></td><td>盘点与调拨</td></tr><tr><td>18</td><td><code>data_import</code></td><td><code>/import</code></td><td>数据导入</td></tr></tbody></table>
+<h2 id="section-17">4.2 模块—核心能力—主要使用者</h2>
+<table><thead><tr><th>模块</th><th>核心能力</th><th>主要使用者</th></tr></thead><tbody><tr><td>认证与个人信息</td><td>登录/登出、个人资料、修改密码、头像上传（PNG/JPG/JPEG/GIF/WebP，≤2MB）</td><td>全体</td></tr><tr><td>工作台</td><td>统计卡片（我的工单/待审批请假/库存预警/未读消息）、进行中工单简表、快捷入口</td><td>全体</td></tr><tr><td>人事与部门</td><td>员工档案 CRUD、离职停用、部门树（多级）与负责人</td><td>管理员、主管</td></tr><tr><td>角色权限</td><td>角色 CRUD + 权限勾选矩阵、权限点总览、用户挂多角色</td><td>管理员</td></tr><tr><td>考勤</td><td>打卡、迟到/早退判定、请假申请与主管单级审批、月度统计、部门汇总、CSV 导出</td><td>全体、主管</td></tr><tr><td>生产</td><td>工单/工序、工艺路线、产品与 BOM、工序档案、不良原因、质量记录、L1 倒排预警、进度看板</td><td>生产管理员、主管</td></tr><tr><td>物料</td><td>物料分类树、物料档案、库位、库存查询联动</td><td>仓管、采购、生产</td></tr><tr><td>仓库</td><td>仓库档案、供应商档案、单位与换算、出入库单据、库存台账与流水、预警、盘点、调拨</td><td>仓管员</td></tr><tr><td>文件</td><td>分类树、上传、可见范围（全员/角色/部门）、名称与分类检索、图片/PDF/文本/Office 在线预览</td><td>档案管理员、全体</td></tr><tr><td>站内聊天</td><td>一对一消息、会话列表、精确未读、历史分页、头像展示</td><td>全体</td></tr><tr><td>系统管理</td><td>操作日志、回收站恢复、批量删除（33 类 handler）、CSV 导出、数据导入</td><td>管理员</td></tr><tr><td>销售</td><td>销售订单、发货单（关联订单、分批出库、BOM 预填）</td><td>销售员、主管</td></tr><tr><td>采购</td><td>采购订单、收货单（关联订单、分批入库、单位快照）</td><td>采购员、仓管</td></tr><tr><td>成本核算</td><td>人工费率参数、按工单/产品核算物料+人工成本、成本快照</td><td>财务/成本、主管</td></tr><tr><td>薪资管理</td><td>薪资档案、月度薪资单（复用考勤/请假）、缺勤扣款与加班费</td><td>财务/成本、主管</td></tr><tr><td>质量检验</td><td>IQC/IPQC/OQC 质检单、项目判定汇总、不良原因</td><td>质检员、生产</td></tr><tr><td>盘点调拨</td><td>实盘差异调账、仓库间调拨、同事务双向流水</td><td>仓管员</td></tr><tr><td>数据导入</td><td>人员/月度考勤/库存三类 CSV/Excel 导入</td><td>管理员、主管</td></tr></tbody></table>
+<h2 id="section-18">4.3 菜单组织顺序</h2>
+<p>菜单注册表 <code>app/utils/menu.py</code> 的 <code>MENU_REGISTRY</code> 按业务流转顺序排列，且按权限过滤：</p>
+<pre>工作台 → 站内聊天 → 销售管理 → 采购管理 → 物料仓库 → 生产管理 → 质量管理
+→ 成本核算 → 组织人事 → 考勤管理 → 薪资管理 → 文件管理 → 系统管理</pre>
+<p>每组内部按"基础档案 → 业务单据 → 查询统计"排列。无权限的子项被剔除，分组为空则整组隐藏。</p>
+<h2 id="section-19">4.4 权限点分组速览</h2>
+<p>权限点统一在 <code>app/utils/permissions.py</code> 的 <code>PERMISSION_REGISTRY</code> 中声明，共 14 个中文分组、约 40 个权限点：</p>
+<table><thead><tr><th>分组</th><th>代表权限点</th><th>分组</th><th>代表权限点</th></tr></thead><tbody><tr><td>人员管理</td><td><code>hr.view</code>、<code>hr.manage</code></td><td>销售管理</td><td><code>sales.view</code>、<code>sales.manage</code></td></tr><tr><td>部门管理</td><td><code>dept.manage</code></td><td>采购管理</td><td><code>purchase.view</code>、<code>purchase.manage</code></td></tr><tr><td>角色权限</td><td><code>rbac.manage</code></td><td>成本核算</td><td><code>cost.view</code>、<code>cost.manage</code></td></tr><tr><td>考勤管理</td><td><code>attendance.clock/view/view_all</code>、<code>attendance.leave.apply/approve</code>、<code>attendance.summary.view</code></td><td>薪资管理</td><td><code>payroll.view</code>、<code>payroll.manage</code></td></tr><tr><td>生产管理</td><td><code>production.view/manage/issue</code>、<code>production.product/process/route/defect_reason/customer.manage</code></td><td>质量管理</td><td><code>quality.view</code>、<code>quality.manage</code></td></tr><tr><td>物料管理</td><td><code>material.manage</code>、<code>material.unit.manage</code></td><td>系统管理</td><td><code>system.log.view/export/import/recycle</code></td></tr><tr><td>仓库管理</td><td><code>warehouse.view/manage/ledger.view/supplier.manage/stocktake</code></td><td>文件管理</td><td><code>files.view</code>、<code>files.manage</code></td></tr></tbody></table>
+<p>---</p>
+<h1 id="section-20">5. 用户故事与典型业务流程</h1>
+<h2 id="section-21">5.1 主线闭环：接单 → 采购 → 生产 → 质检 → 进出存 → 算成本/薪资</h2>
+<pre>flowchart TD
+    A[&quot;销售订单 SO&lt;br/&gt;客户+产品明细+交期&quot;] --&gt; B{&quot;BOM 是否齐备?&quot;}
+    B --&gt;|&quot;是&quot;| C[&quot;采购订单 PO&lt;br/&gt;按 BOM 物料下单&quot;]
+    B --&gt;|&quot;否/直接外购&quot;| D[&quot;采购订单 PO&quot;]
+    C --&gt; E[&quot;采购收货 RN&lt;br/&gt;确认入库+流水&quot;]
+    D --&gt; E
+    A --&gt; F[&quot;生产工单&lt;br/&gt;交期倒排计划开工日&quot;]
+    F --&gt; G[&quot;领料出库&lt;br/&gt;关联工单+库存强校验&quot;]
+    E --&gt; G
+    F --&gt; H[&quot;工序流转&lt;br/&gt;工时记录+质量记录&quot;]
+    G --&gt; H
+    H --&gt; I[&quot;质检单 QC&lt;br/&gt;IQC/IPQC/OQC&quot;]
+    I --&gt;|&quot;合格&quot;| J[&quot;发货单 DN&lt;br/&gt;分批出库扣库存&quot;]
+    I --&gt;|&quot;不合格&quot;| K[&quot;记录不良原因&lt;br/&gt;返工/报废线下处理&quot;]
+    J --&gt; L[&quot;成本核算&lt;br/&gt;BOM×最近采购价 + 工时×费率&quot;]
+    M[&quot;考勤打卡/请假审批&quot;] --&gt; N[&quot;薪资核算&lt;br/&gt;出勤+请假+加班+补贴-扣款&quot;]
+    E --&gt; L
+    L --&gt; O[&quot;成本快照/薪资单&lt;br/&gt;人工确认&quot;]
+    N --&gt; O</pre>
+<h2 id="section-22">5.2 逐环节支持程度</h2>
+<table><thead><tr><th>环节</th><th>系统支持</th><th>支持程度</th><th>边界说明</th></tr></thead><tbody><tr><td>接单</td><td>销售订单：客户档案选择（名称快照置灰）、产品明细可多行不同单位/单价、数量×单价服务端计算金额、交期与状态</td><td><strong>完整</strong></td><td>不做报价审批、信用额度、合同管理</td></tr><tr><td>采购</td><td>采购订单：供应商档案、物料明细带单位快照、金额服务端计算、交期状态；可按订单分批收货</td><td><strong>完整</strong></td><td>不做供应商评估、比价、自动补货（MRP）</td></tr><tr><td>收货入库</td><td>收货单关联采购订单，确认时逐行增加库存并写流水，入库单自动带供应商</td><td><strong>完整</strong></td><td>历史订单不随物料单位变更漂移</td></tr><tr><td>生产排产</td><td>L1 按交期 + 工序参考工时 × 数量倒推最晚开工日；超期/开工预警标红；人工覆盖后不被冲掉</td><td><strong>轻量</strong></td><td>只算日期、不排机台/班组，不做有限产能排程</td></tr><tr><td>生产执行</td><td>工单四态流转（待开始/进行中/已完成/已验收），工序三态流转，工时自动计算并可修正；待开始工单锁定工序执行</td><td><strong>完整</strong></td><td>生产侧不引入审批流</td></tr><tr><td>领料</td><td>从工单发起领料，弹窗显示余量并强校验，事务内扣减库存 + 写流水 + 记工单日志</td><td><strong>完整</strong></td><td>库存不足整体回滚；已完成/已验收工单禁止领料</td></tr><tr><td>质量记录</td><td>工单记录成品/良品/不良数量、良率/不良率，有不良必须选不良原因</td><td><strong>完整</strong></td><td>不良处理（返工/报废）线下执行，系统只留痕</td></tr><tr><td>独立质检</td><td>IQC/IPQC/OQC 质检单，关联来料/工单/产品，检验项目明细判定自动汇总，存在不合格必须选不良原因</td><td><strong>完整</strong></td><td>不做抽样方案与检验计划</td></tr><tr><td>发货出库</td><td>发货单自动带出订单未发完明细（订单数/已发/未发），可勾选多行、一单多产品；出库数量按 BOM 单件用量×发货数预填，可修正；确认扣库存 + 流水</td><td><strong>完整</strong></td><td>产品口径发货数与物料口径出库数分离，避免进度虚增</td></tr><tr><td>成本核算</td><td>物料成本 = BOM 用量 × 最近采购价 × 数量；人工成本 = 工序工时 × 费率；输出总成本/单位成本并留存快照</td><td><strong>粗算</strong></td><td>缺采购价按 0 并提示；不含制造费用分摊</td></tr><tr><td>薪资核算</td><td>复用当月打卡（出勤天数）与已批准请假（请假天数），按应出勤工作日折算缺勤扣款，加班费 = 小时 × 费率 × 1.5，加补贴减扣款</td><td><strong>粗算</strong></td><td>实发为人工确认口径，未含个税/社保</td></tr><tr><td>盘点调拨</td><td>盘点按仓库录实盘，账面服务端读取，差异调账 + 流水；调拨一出一入同事务 + 双向流水</td><td><strong>完整</strong></td><td>仅单仓库维度，不支持多货主</td></tr></tbody></table>
+<h2 id="section-23">5.3 辅助流程一：请假审批</h2>
+<pre>sequenceDiagram
+    actor E as 员工
+    actor L as 部门主管
+    participant S as 系统
+    E-&gt;&gt;S: 提交请假（类型/起止/事由）
+    S-&gt;&gt;S: 校验跨度&gt;0，状态=pending
+    L-&gt;&gt;S: 打开&quot;待我审批&quot;（本部门及子部门）
+    L-&gt;&gt;S: 批准 / 驳回（可填意见）
+    S-&gt;&gt;S: 记录审批人/时间/意见；状态=approved/rejected
+    Note over S: 批准时段不计缺卡、不判迟到早退；计入薪资请假天数</pre>
+<h2 id="section-24">5.4 辅助流程二：库存预警</h2>
+<p>物料出库/领料后 <code>quantity &lt;= warn_threshold</code> 时，事务提交成功后向仓管员推送站内消息；同一"仓库+物料"低位期间只推一次，回升后再跌破可再推；推送失败仅记日志、不回滚单据。</p>
+<h2 id="section-25">5.5 辅助流程三：软删除与恢复</h2>
+<ul><li>业务主数据删除为<strong>软删除</strong>（列表/下拉隐藏，数据库保留）；回收站可恢复。</li><li>出入库单删除反向冲销库存并追加 <code>-R</code> 流水；恢复时重新入账并追加 <code>-RS</code> 流水，保证账实一致与审计不断链。</li><li>操作日志、库存流水、通知、预警状态、权限点不提供删除。</li></ul>
+<p>---</p>
+<h1 id="section-26">6. 明确不适用场景与边界</h1>
+<table><thead><tr><th>场景</th><th>是否适用</th><th>原因 / 建议</th></tr></thead><tbody><tr><td>多组织集团、多法人、多工厂统一管控</td><td><strong>不适用</strong></td><td>系统为单工厂单组织，无组织隔离与合并报表；建议多套独立部署</td></tr><tr><td>专业财务核算（总账、应收应付核销、发票、信用额度）</td><td><strong>不适用</strong></td><td>明确不做，由财务软件承接</td></tr><tr><td>MRP / 物料需求自动展开 / 齐套检查</td><td><strong>不适用</strong></td><td>BOM 仅用于成本核算与发货出库预填，需人工备料</td></tr><tr><td>APS / 有限产能排程 / 甘特图 / 机台排布</td><td><strong>不适用</strong></td><td>L1 只算日期、只做提醒；L2/L3 明确不做</td></tr><tr><td>PLM / 图档版本与审批流</td><td><strong>不适用</strong></td><td>文件管理仅做资料存放与可见范围控制</td></tr><tr><td>复杂审批流 / 工作流引擎自定义</td><td><strong>不适用</strong></td><td>仅请假单级主管审批；生产侧无审批流</td></tr><tr><td>多币种 / 多语言 / 跨时区</td><td><strong>不适用</strong></td><td>单一本地时区（Asia/Shanghai）、全中文界面</td></tr><tr><td>大规模并发（ thousands 级用户同时在线）</td><td><strong>谨慎</strong></td><td>服务端渲染 + 轮询，面向几十至几百人；超大规模需评估</td></tr><tr><td>需要个税/社保自动计算的薪资</td><td><strong>不适用</strong></td><td>薪资为人工确认口径，页面明确提示未含个税社保</td></tr><tr><td>需要审计合规的强不可抵赖日志</td><td><strong>谨慎</strong></td><td>有只读操作日志但不提供签名/防篡改机制</td></tr></tbody></table>
+<p>---</p>
+<h1 id="section-27">7. 约束与假设</h1>
+<table><thead><tr><th>编号</th><th>约束/假设</th><th>说明</th></tr></thead><tbody><tr><td>C1</td><td><strong>内网部署</strong></td><td>不依赖公网 CDN；Bootstrap5 与图标本地托管，数据不出内网</td></tr><tr><td>C2</td><td><strong>单工厂单组织</strong></td><td>用户属一个部门、可挂多角色；无多组织维度</td></tr><tr><td>C3</td><td><strong>本地时间 Asia/Shanghai</strong></td><td>所有时间字段存 naive datetime，统一走 <code>app/utils/time_utils.now()</code></td></tr><tr><td>C4</td><td><strong>软删除口径</strong></td><td>业务数据删除仅隐藏、数据库保留；管理员在回收站恢复；少数系统数据不可删</td></tr><tr><td>C5</td><td><strong>分页口径</strong></td><td>全站服务端分页，<code>page</code> / <code>per_page</code>，每页条数 1～200（快捷档 10/20/50/100），cookie 记忆；一页多列表使用独立参数互不干扰</td></tr><tr><td>C6</td><td><strong>浏览器要求</strong></td><td>支持现代浏览器（Chrome/Edge/Firefox 等）；移动端用 offcanvas 抽屉导航；<code>Ctrl+K</code> 或 <code>/</code> 快捷聚焦查询</td></tr><tr><td>C7</td><td><strong>数据库</strong></td><td>正式 MySQL（<code>FactoryManagementSystem</code>），开发验证 SQLite；线性迁移链，当前 head <code>e6f7a8b9c0d1</code></td></tr><tr><td>C8</td><td><strong>服务形态</strong></td><td>Waitress 提供生产服务（非 Flask 调试服务器）；Windows/Linux/macOS 均有部署脚本</td></tr><tr><td>C9</td><td><strong>工作日历简化</strong></td><td>周一～周五为工作日，不含法定节假日表；考勤缺卡、薪资应出勤、L1 倒排均按此口径</td></tr><tr><td>C10</td><td><strong>考勤阈值</strong></td><td>标准班次默认 09:00–18:00，宽限 15 分钟（默认晚于 09:15 迟到、早于 17:45 早退）；管理员可在【系统管理 → 班次设置】调整上下班时间与宽限，帮助中心 FAQ 自动同步当前口径</td></tr><tr><td>C11</td><td><strong>单号规则</strong></td><td><code>SO/DN/PO/RN/QC/TK/TR</code> + <code>YYYYMMDD</code> + 当日 4 位序号（从 0001 起），生成时含已删除记录避免撞号</td></tr><tr><td>C12</td><td><strong>测试基线</strong></td><td>全量 pytest 843 项、端到端冒烟 39 项（冒烟需从零建库运行）</td></tr></tbody></table>
+<p>---</p>
+<h1 id="section-28">8. 实施建议速查</h1>
+<ol><li><strong>适配确认</strong>：先按第 3 章核对人数规模、组织形态、网络与部署条件；不满足第 6 章边界的客户不要承诺。</li><li><strong>角色规划</strong>：按第 3.4 节选内置角色，原则上不新增角色；确需细粒度时通过权限勾选矩阵调整。</li><li><strong>主数据先行</strong>：部门/员工 → 单位 → 物料/产品/BOM → 仓库/供应商/客户 → 工序/工艺路线。</li><li><strong>口径对齐</strong>：上线前与客户确认 C9（工作日历）、C10（考勤阈值）、L1 日产能（默认 8 小时/天，可环境变量覆盖）。</li><li><strong>数据导入</strong>：人员、月度考勤、库存可用 CSV/Excel 导入（下载<strong>仅含列名的空白模板</strong>，正常导出 CSV 仍带当前筛选数据），需同时具备模块管理权限与 <code>system.import</code> 权限。</li><li><strong>上线前改密</strong>：种子账号 <code>admin/admin123</code> 首次登录后必须修改密码；示例账号上线前一并调整。</li></ol>
+<p>---</p>
+<h1 id="section-29">9. 需求覆盖矩阵</h1>
+<p>下表把交付需求逐项映射到实现模块、权限点与验证方式；未覆盖或明确不做的内容见第 6 章边界说明。</p>
+<table><thead><tr><th>需求批次</th><th>覆盖能力</th><th>实现模块 / 入口</th><th>关键权限点</th><th>验证</th></tr></thead><tbody><tr><td>P0</td><td>登录、人员部门、RBAC、考勤、工单、物料仓库、文件、聊天、工作台</td><td>auth / hr / rbac / attendance / production / material / warehouse / files / chat / main</td><td>各模块 <code>*.view</code> / <code>*.manage</code></td><td><code>tests/test_*.py</code> 基础套件</td></tr><tr><td>P1</td><td>请假审批、迟到早退、部门数据权限、领料关联、库存流水预警、文件可见范围、聊天分页、操作日志、CSV 导入导出</td><td>attendance / production / warehouse / files / chat / system / data_import</td><td><code>attendance.leave.*</code>、<code>system.export/import</code></td><td><code>tests/test_csv_import.py</code> 等</td></tr><tr><td>P2</td><td>工序主数据、工时记录、仓库档案、软删除回收站、多格式预览、工单质量与不良原因</td><td>production / warehouse / system / files</td><td><code>production.process.manage</code>、<code>warehouse.manage</code>、<code>system.recycle</code></td><td><code>tests/test_p2*.py</code>、<code>test_quality*.py</code></td></tr><tr><td>P3</td><td>销售、采购、成本、薪资、质检、盘点调拨经营闭环</td><td>sales / purchase / cost / payroll / quality / stockops</td><td><code>sales.*</code>、<code>purchase.*</code>、<code>cost.*</code>、<code>payroll.*</code>、<code>quality.*</code>、<code>warehouse.stocktake</code></td><td><code>tests/test_cost.py</code>、<code>test_payroll.py</code> 等</td></tr><tr><td>L1/L2</td><td>交期倒排、超期预警、有限产能正排、甘特图、确认回写、人工锁定</td><td>production（<code>/production/schedule</code>）</td><td><code>production.schedule</code></td><td><code>tests/test_l1_scheduling.py</code>、<code>test_l2_scheduling*.py</code></td></tr><tr><td>多班次</td><td>白/夜班可自定义、员工班次、跨天打卡归集、时段排程与休息跳过</td><td>system / hr / attendance / production</td><td><code>system.attendance.manage</code></td><td><code>tests/test_shift_scheduling.py</code></td></tr><tr><td>加班与统一审批</td><td>加班申请单、待我审批双栏、薪资加班小时联动</td><td>attendance / payroll</td><td><code>attendance.overtime.apply/approve</code></td><td><code>tests/test_overtime_request.py</code></td></tr><tr><td>国际化</td><td>中/英/日/韩、配置数据整句翻译、业务数据保持原文</td><td>i18n / 全站模板</td><td><code>system.i18n.manage</code></td><td><code>tests/test_i18n.py</code>、<code>test_config_i18n.py</code></td></tr><tr><td>FAQ 知识库</td><td>本地检索、手册导入、后台维护、帮助中心</td><td>help / system</td><td><code>help.faq.view/manage</code></td><td><code>tests/test_faq_web.py</code>（73 条 SOP）</td></tr><tr><td>UI/交互</td><td>设计 token、弹窗录入、全站分页、批量删除、回车流转、头像、打印样式</td><td>全站模板与 <code>app/static/app.css</code></td><td>无新增权限</td><td><code>tests/test_global_enter.py</code> 等</td></tr><tr><td>交付治理</td><td>新功能权限守卫与 README 同步自动检查</td><td><code>tests/test_feature_governance.py</code></td><td>覆盖全部 48 项</td><td>6 项守卫测试</td></tr><tr><td>发布与授权</td><td>干净发布包、系统管理初始化、定期授权方案</td><td><code>scripts/build_release.py</code>、<code>scripts/seed_system.py</code></td><td>复用既有权限</td><td>干净库初始化实测：<code>--verify</code> 业务表为空、重复执行全为 0</td></tr><tr><td>明确不做</td><td>总账、应收应付核销、发票、MRP、APS、多组织/多租户、软件层 License 强制校验</td><td>—</td><td>—</td><td>见第 6 章边界与 <code>docs/项目交付与授权方案.md</code> 第 1.4 节</td></tr></tbody></table>
+<p>---</p>
+<p>*本说明书所有功能、URL、权限点与表名均与实际源码一致；如后续版本能力变更，以源码与 <code>README.md</code> 为准同步修订本文档。*</p>
+<p class="note">— 文档结束 —</p>
+</section>
+</body></html>

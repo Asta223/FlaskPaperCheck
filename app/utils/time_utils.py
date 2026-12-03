@@ -90,6 +90,11 @@ def next_workday(d: date) -> date:
     return cursor
 
 
+def next_workday_incl(d: date) -> date:
+    """向后最近的工作日（含 d）：d 本身是工作日则原样返回。"""
+    return d if is_workday(d) else next_workday(d)
+
+
 def workdays_between(a: date, b: date) -> int:
     """闭区间 [a, b] 内的工作日数；a > b 时返回负值（负的 [b, a] 闭区间工作日数）。
 

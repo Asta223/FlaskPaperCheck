@@ -39,12 +39,12 @@
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white"><i class="bi bi-table"></i> 字段模板（与导出一致）</div>
             <div class="card-body">
-                <p class="small text-muted mb-2">下载导出的 CSV 作为模板，修改数据后直接上传即可。</p>
+                <p class="small text-muted mb-2">下载仅含列名的空白模板（不含任何业务数据），按表头填写后直接上传即可。</p>
                 <ol class="mb-3">
                     {% for header in headers %}<li>{{ header }}</li>{% endfor %}
                 </ol>
                 <a class="btn btn-sm btn-outline-secondary" href="{{ template_url }}">
-                    <i class="bi bi-download"></i> 下载模板（导出 CSV）
+                    <i class="bi bi-download"></i> 下载空白模板（CSV）
                 </a>
                 <hr>
                 <p class="small mb-0">{{ rules }}</p>

@@ -179,3 +179,40 @@ def test_import_forbidden_without_permission(client):
     login(client, 'staff1', '123456')
     resp = client.get('/import/hr/employees')
     assert resp.status_code == 403
+
+
+def test_template_downloads_are_header_only(client):
+    """所有导入模板都只含列名，不带任何现有业务数据。"""
+    login(client, 'admin', 'admin123')
+    specs = {
+        'employees': EMPLOYEE_HEADERS,
+        'attendance': ATTENDANCE_HEADERS,
+        'inventory': INVENTORY_HEADERS,
+    }
+    for kind, headers in specs.items():
+        resp = client.get('/import/template/%s' % kind)
+        assert resp.status_code == 200
+        assert 'filename="%s_template_' % kind in resp.headers['Content-Disposition']
+        text = resp.get_data(as_text=True).lstrip('\ufeff')
+        assert list(csv.reader(io.StringIO(text))) == [headers], kind
+
+
+def test_import_pages_link_to_blank_template(client):
+    """三个导入页的模板入口都指向空白模板，而不是带数据的导出接口。"""
+    login(client, 'admin', 'admin123')
+    pages = {
+        '/import/hr/employees': 'employees',
+        '/import/attendance/monthly': 'attendance',
+        '/import/warehouse/inventory': 'inventory',
+    }
+    for url, kind in pages.items():
+        html = client.get(url).get_data(as_text=True)
+        assert '/import/template/%s' % kind in html
+        assert '下载空白模板（CSV）' in html
+        assert '不含任何业务数据' in html
+
+
+def test_template_download_forbidden_without_import_permission(client):
+    login(client, 'staff1', '123456')
+    for kind in ('employees', 'attendance', 'inventory'):
+        assert client.get('/import/template/%s' % kind).status_code == 403

@@ -35,13 +35,16 @@
         <div class="alert alert-warning small mt-3 mb-0">实发为人工确认口径，未含个税/社保；请以财务复核结果为准。</div>
         <form method="post" class="mt-3">
             {{ form.hidden_tag() }}
+            {# 保存信号必须放隐藏字段：全局防重复提交会在 submit 事件禁用按钮，
+               被禁用按钮的 name/value 可能不被浏览器随表单一并发送。 #}
+            <input type="hidden" name="save" value="1">
             <input type="hidden" name="user_id" value="{{ preview.user_id }}">
             <input type="hidden" name="period" value="{{ preview.period }}">
             <input type="hidden" name="overtime_hours" value="{{ preview.overtime_hours }}">
             <input type="hidden" name="allowance" value="{{ preview.allowance }}">
             <input type="hidden" name="deduction" value="{{ preview.deduction }}">
             <input type="hidden" name="remark" value="{{ form.remark.data or '' }}">
-            <button type="submit" class="btn btn-success" name="save" value="1">确认保存薪资单</button>
+            <button type="submit" class="btn btn-success">确认保存薪资单</button>
         </form>
     </div>
 </div>

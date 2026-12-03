@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_header, empty_state %}
+{% block title %}产能排程 - 工厂管理系统{% endblock %}
+{% block content %}
+{% call page_header('产能排程', '有限日产能正排 · 工序级甘特 · 人工确认回写') %}
+{% endcall %}
+
+{% if active_shift %}
+<div class="alert alert-light border mb-3 py-2 small">
+    <i class="bi bi-clock-history text-primary"></i>
+    {{ '排产班次'|tr }}：<strong>{{ active_shift.name|ct }}</strong>
+    {{ active_shift.start_time }}–{{ active_shift.end_time }}{% if active_shift.is_cross_day %}（{{ '次日'|tr }}）{% endif %}
+    · {{ '可用工时'|tr }} <strong>{{ shift_hours }}h</strong>
+    · {{ '工作时段'|tr }}：
+    {% for s, e in shift_windows %}{{ s.strftime('%H:%M') }}–{{ e.strftime('%H:%M') }}{% if not loop.last %}, {% endif %}{% endfor %}
+    {% if active_shift.rest_list() %}
+    · <span class="text-muted">{{ '休息时段'|tr }}：{% for r in active_shift.rest_list() %}{{ r.start }}–{{ r.end }}{% if not loop.last %}, {% endif %}{% endfor %}（{{ '不排产'|tr }}）</span>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form class="row g-2 mb-3" method="GET">
+            <div class="col-md-2">
+                <select class="form-select" name="status">
+                    <option value="">{{ '全部状态'|tr }}</option>
+                    {% for code, label in status_labels.items() %}
+                        <option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label|tr }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input class="form-control" type="text" name="keyword" value="{{ keyword }}"
+                       placeholder="工单号 / 产品">
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="filter">
+                    <option value="all" {% if filter_mode == 'all' %}selected{% endif %}>{{ '全部工单'|tr }}</option>
+                    <option value="overload" {% if filter_mode == 'overload' %}selected{% endif %}>{{ '仅超载'|tr }}</option>
+                    <option value="late" {% if filter_mode == 'late' %}selected{% endif %}>{{ '仅预计超期'|tr }}</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-primary" type="submit">{{ '查询'|tr }}</button>
+            </div>
+        </form>
+
+        <form method="POST" action="{{ url_for('production.schedule_generate') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-2 align-items-end mb-2">
+                <div class="col-md-3">
+                    <label class="form-label" for="l2-start">{{ '排程起点日'|tr }}</label>
+                    <input class="form-control" type="date" id="l2-start" name="start_date"
+                           value="{{ start_date }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="l2-shift">{{ '排产班次'|tr }}</label>
+                    <select class="form-select" id="l2-shift" name="shift_id">
+                        {% for s in schedule_shifts %}
+                            <option value="{{ s.id }}" {% if active_shift and s.id == active_shift.id %}selected{% endif %}>{{ s.name|ct }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="bi bi-calendar2-week"></i> {{ '生成建议'|tr }}
+                    </button>
+                </div>
+                <div class="col-auto form-text mb-1">
+                    {{ '本次手工调整仅会话内有效，重新生成或重置将丢弃'|tr }}
+                </div>
+            </div>
+            <div class="border rounded p-2 l2-candidate-list">
+                {% if candidates %}
+                    {% for order in candidates %}
+                        <label class="form-check form-check-inline l2-candidate-item">
+                            <input class="form-check-input" type="checkbox" name="selected_ids"
+                                   value="{{ order.id }}"
+                                   {% if (not suggestion and not selected_ids) or (order.id|string in selected_ids) %}checked{% endif %}>
+                            <span class="form-check-label">{{ order.order_no }} · {{ order.product_name }}</span>
+                        </label>
+                    {% endfor %}
+                {% else %}
+                    {{ empty_state('无匹配工单', '仅未完结且有有效工序工时的工单可选') }}
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if suggestion %}
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <span class="badge bg-primary">{{ '批次'|tr }} {{ suggestion.batch_id }}</span>
+            <span class="badge bg-secondary">{{ '排程起点日'|tr }} {{ suggestion.start_date|fmt_date }}</span>
+            {% if suggestion.by_windows %}
+            <span class="badge bg-secondary">{{ '班次可用工时'|tr }} {{ shift_hours }}h（{{ active_shift.name|ct if active_shift else '' }}）</span>
+            {% else %}
+            <span class="badge bg-secondary">{{ '日产能（小时）'|tr }} {{ suggestion.capacity }}</span>
+            {% endif %}
+            <span class="badge bg-info text-dark">{{ '产能超载日'|tr }} {{ suggestion.overload_days|length }}</span>
+            <span class="badge bg-warning text-dark">{{ '预计超期'|tr }} {{ suggestion.expected_late_orders|length }}</span>
+        </div>
+        {% if suggestion.stale %}
+            <div class="alert alert-warning">{{ '数据已变化，请重新生成建议'|tr }}</div>
+        {% endif %}
+        {% if suggestion.overload_days %}
+            <div class="alert alert-danger py-2">
+                {{ '产能超载'|tr }}：
+                {% for day in suggestion.overload_days %}{{ day|fmt_date }}{% if not loop.last %}、{% endif %}{% endfor %}
+            </div>
+        {% endif %}
+
+        <h6 class="mt-3">{{ '甘特图'|tr }}</h6>
+        <div class="table-responsive l2-gantt-scroll">
+            <table class="table table-bordered table-sm l2-gantt">
+                <thead class="table-light">
+                    <tr>
+                        <th class="l2-gantt-meta">{{ '工单号'|tr }}</th>
+                        <th class="l2-gantt-meta">{{ '工序'|tr }}</th>
+                        {% for day in gantt_days %}
+                            <th class="l2-gantt-day {% if day in suggestion.overload_days %}l2-gantt-overload-head{% endif %}">
+                                {{ day.strftime('%m-%d') }}<br><small>{{ day.strftime('%a') }}</small>
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in suggestion.order_rows %}
+                        {% set show_row = (filter_mode == 'all') or (filter_mode == 'overload' and row.steps|selectattr('overloaded')|list|length > 0) or (filter_mode == 'late' and row.is_expected_late) %}
+                        {% if show_row %}
+                            {% set order_color = loop.index0 % 6 %}
+                            {% if row.no_plan %}
+                                <tr class="table-secondary">
+                                    <td>{{ row.order_no }}</td>
+                                    <td colspan="{{ gantt_days|length + 1 }}">{{ '无有效工序工时，未排程'|tr }}</td>
+                                </tr>
+                            {% else %}
+                                {% for step in row.steps %}
+                                    <tr>
+                                        <td class="l2-gantt-meta">
+                                            {{ row.order_no }}
+                                            {% if row.is_expected_late %}
+                                                <span class="badge bg-warning text-dark">{{ '预计超期'|tr }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="l2-gantt-meta">
+                                            {{ step.name }}
+                                            {% if step.adjusted %}<span class="badge bg-info text-dark">{{ '已调整'|tr }}</span>{% endif %}
+                                        </td>
+                                        {% for day in gantt_days %}
+                                            <td class="l2-gantt-cell {% if row.due_date == day %}l2-gantt-due{% endif %} {% if day in suggestion.overload_days %}l2-gantt-overload-cell{% endif %}">
+                                                {% if step.suggest_start <= day <= step.suggest_end %}
+                                                    <span class="l2-gantt-block l2-gantt-color-{{ order_color }} {% if step.overloaded %}l2-gantt-block--overload{% endif %}"
+                                                          title="{{ step.name }} {{ step.suggest_start|fmt_date }} ~ {{ step.suggest_end|fmt_date }} · {{ step.hours }}h">
+                                                        {% if row.due_date == day %}{{ '交期'|tr }}{% endif %}
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="mt-4">{{ '建议概览'|tr }}</h6>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>{{ '工单号'|tr }}</th><th>{{ '产品'|tr }}</th><th>{{ '数量'|tr }}</th>
+                        <th>{{ '优先级'|tr }}</th><th>{{ '交期'|tr }}</th>
+                        <th>{{ '建议开工日'|tr }}</th><th>{{ '建议完工日'|tr }}</th>
+                        <th>{{ '占用工时'|tr }}</th><th>{{ '预警标签'|tr }}</th><th>{{ '操作'|tr }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in suggestion.order_rows %}
+                        {% set show_row = (filter_mode == 'all') or (filter_mode == 'overload' and row.steps|selectattr('overloaded')|list|length > 0) or (filter_mode == 'late' and row.is_expected_late) %}
+                        {% if show_row %}
+                            {% set ps = plan_status_map.get(row.order_id, {}) %}
+                            {% set has_overload = row.steps|selectattr('overloaded')|list|length > 0 %}
+                            <tr {% if row.is_expected_late or has_overload %}class="table-danger"{% endif %}>
+                                <td>{{ row.order_no }}</td>
+                                <td>{{ row.product_name }}</td>
+                                <td>{{ row.quantity }}</td>
+                                <td><span class="badge priority-badge priority-badge--{{ row.priority }}">{{ row.priority|tr }}</span></td>
+                                <td>{{ row.due_date|fmt_date }}</td>
+                                <td>{{ row.suggest_start|fmt_date }}</td>
+                                <td>{{ row.suggest_end|fmt_date }}</td>
+                                <td>{{ row.planned_hours }}</td>
+                                <td>
+                                    {% if ps.label %}<span class="badge bg-danger ms-1" title="L1">{{ ps.label|tr }}</span>{% endif %}
+                                    {% if row.is_expected_late %}<span class="badge bg-warning text-dark ms-1">{{ '预计超期'|tr }}</span>{% endif %}
+                                    {% if has_overload %}<span class="badge bg-danger ms-1">{{ '产能超载'|tr }}</span>{% endif %}
+                                    {% if row.plan_manual %}<span class="badge bg-secondary ms-1">{{ '人工锁定'|tr }}</span>{% endif %}
+                                    {% if row.no_plan %}<span class="badge bg-secondary ms-1">{{ '无有效工序工时'|tr }}</span>{% endif %}
+                                </td>
+                                <td>
+                                    {% if row.writable %}<span class="badge bg-success">{{ '确认回写'|tr }}</span>
+                                    {% else %}<span class="badge bg-secondary">{{ '人工锁定，未回写'|tr }}</span>{% endif %}
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="mt-4">{{ '工序'|tr }} · {{ '调整日期'|tr }}</h6>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>{{ '工单号'|tr }}</th><th>{{ '工序'|tr }}</th><th>{{ '顺序'|tr }}</th>
+                        <th>{{ '建议开始'|tr }}</th><th>{{ '建议结束'|tr }}</th><th>{{ '占用工时'|tr }}</th>
+                        <th>{{ '目标日期'|tr }}</th><th>{{ '操作'|tr }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in suggestion.order_rows %}
+                        {% for step in row.steps %}
+                            <tr>
+                                <td>{{ row.order_no }}</td>
+                                <td>{{ step.name }}{% if step.overloaded %}<span class="badge bg-danger ms-1">{{ '产能超载'|tr }}</span>{% endif %}</td>
+                                <td>{{ step.seq }}</td>
+                                <td>{{ step.suggest_start|fmt_date }}{% if step.suggest_start_at %} {{ step.suggest_start_at.strftime('%H:%M') }}{% endif %}</td>
+                                <td>{{ step.suggest_end|fmt_date }}{% if step.suggest_end_at %} {{ step.suggest_end_at.strftime('%H:%M') }}{% endif %}</td>
+                                <td>{{ step.hours }}</td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('production.schedule_adjust') }}" class="d-flex gap-1 align-items-center">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="step_id" value="{{ step.step_id }}">
+                                        <input class="form-control form-control-sm l2-date-input" type="date"
+                                               name="target_date" value="{{ step.suggest_start|fmt_date }}" required>
+                                        <button class="btn btn-sm btn-outline-primary" type="submit">{{ '调整日期'|tr }}</button>
+                                    </form>
+                                </td>
+                                <td>{% if step.adjusted %}<span class="badge bg-info text-dark">{{ '已调整'|tr }}</span>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <form method="POST" action="{{ url_for('production.schedule_reset') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline-secondary" type="submit">
+                    <i class="bi bi-arrow-counterclockwise"></i> {{ '重置建议'|tr }}
+                </button>
+            </form>
+            <form method="POST" action="{{ url_for('production.schedule_confirm') }}"
+                  onsubmit="return confirm('{{ '确认回写工单计划日期？' }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% set manual_rows = suggestion.order_rows|selectattr('plan_manual')|rejectattr('no_plan')|list %}
+                {% if manual_rows %}
+                    <div class="border rounded p-2 mb-2 l2-override-list">
+                        {% for row in manual_rows %}
+                            <label class="form-check">
+                                <input class="form-check-input" type="checkbox" name="override_ids" value="{{ row.order_id }}">
+                                <span class="form-check-label">{{ '覆盖人工锁定'|tr }}：{{ row.order_no }}</span>
+                            </label>
+                        {% endfor %}
+                        <label class="form-check mt-1">
+                            <input class="form-check-input" type="checkbox" name="confirm_override" value="1">
+                            <span class="form-check-label">{{ '二次确认：我确认覆盖人工日期并回写'|tr }}</span>
+                        </label>
+                    </div>
+                {% endif %}
+                <button class="btn btn-success" type="submit">
+                    <i class="bi bi-check2-circle"></i> {{ '确认回写'|tr }}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card shadow-sm"><div class="card-body">
+    {{ empty_state('当前未生成建议，选择工单后点击「生成建议」', '重置与重新生成都会丢弃本次手工调整') }}
+</div></div>
+{% endif %}
+{% endblock %}
