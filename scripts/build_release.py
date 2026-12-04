@@ -29,7 +29,7 @@ ROOT_FILES = (
     'README.md', 'requirements.txt', '.env.example', 'config.py',
     'start_server.py', 'run.py', 'run_system.bat', 'run_system.sh',
     'deploy.sh', 'deploy_env.bat', 'start.sh', '启动系统.bat', '部署命令.txt',
-    'Dockerfile', 'docker-compose.yml',
+    'Dockerfile', 'docker-compose.yml', '.dockerignore',
 )
 
 SCRIPT_FILES = (

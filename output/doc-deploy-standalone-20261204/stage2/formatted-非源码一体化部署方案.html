@@ -63,17 +63,29 @@ blockquote { margin: var(--spacing-paragraph) 0; padding-left: var(--indent-body
 <p class="cover-sub">工厂管理系统 · 项目交付文档</p>
 <p class="cover-sub">版本 v1.0.0 · 2026-12-03</p>
 </section>
-<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 交付物</a></li><li><a href="#section-2">2. 构建镜像</a></li><li><a href="#section-3">3. 客户启动</a></li><li><a href="#section-4">4. 升级与回滚</a></li><li><a href="#section-5">5. 与 License 的关系</a></li><li><a href="#section-6">6. 备份与恢复</a></li><li><a href="#section-7">7. 容量与并发</a></li></ol></nav></section>
+<section role="cover"><nav class="doc-toc" aria-label="文档目录"><p class="toc-title">目录</p><ol class="toc-list"><li><a href="#section-1">1. 交付物</a></li><li><a href="#section-2">2. 构建镜像</a></li><li><a href="#section-3">3. 客户启动</a></li><li><a href="#section-4">4. 升级与回滚</a></li><li><a href="#section-5">5. 与 License 的关系</a></li><li><a href="#section-6">6. 备份与恢复</a></li><li><a href="#section-7">7. 容量与并发</a></li><li><a href="#section-8">8. 本机实测记录</a></li></ol></nav></section>
 <section role="body" data-page-restart="1">
 <p>目标：向客户交付<strong>不含源码目录、不需要客户安装 Python 依赖</strong>的一体化运行环境，客户只需一条命令即可启动应用与数据库。</p>
 <p>本方案采用 Docker 镜像交付：构建阶段把源码、模板、静态资源、迁移与依赖打进镜像；客户拿到的是镜像与 <code>docker-compose.yml</code>，不再单独分发 Python 源码。业务数据保存在 Docker 卷中，升级镜像不会丢失数据。</p>
 <h1 id="section-1">1. 交付物</h1>
-<table><thead><tr><th>文件</th><th>用途</th></tr></thead><tbody><tr><td><code>Dockerfile</code></td><td>构建应用镜像（Python 3.11 + 依赖 + Waitress）</td></tr><tr><td><code>docker-compose.yml</code></td><td>同时启动应用与 MySQL 5.7，带健康检查和数据卷</td></tr><tr><td><code>docker/entrypoint.sh</code></td><td>容器启动时自动迁移、初始化系统数据、启动服务</td></tr><tr><td><code>dist/factory-mgmt-v1.1.0.zip</code></td><td>源码/文档/迁移发布包（内部备份与审计用，不交付客户）</td></tr></tbody></table>
+<table><thead><tr><th>文件</th><th>用途</th></tr></thead><tbody><tr><td><code>Dockerfile</code></td><td>构建应用镜像（Python 3.11 + 依赖 + Waitress）</td></tr><tr><td><code>docker-compose.yml</code></td><td>同时启动应用与 MySQL 5.7，带健康检查和数据卷</td></tr><tr><td><code>docker/entrypoint.sh</code></td><td>容器启动时自动迁移、初始化系统数据、启动服务</td></tr><tr><td><code>.dockerignore</code></td><td>排除 venv、本地数据库、备份、密钥与测试代码，避免打进镜像</td></tr><tr><td><code>requirements.txt</code></td><td>依赖已锁定到已验证版本（Flask 2.2.5 / Werkzeug 2.3.3 等），禁止用浮动版本</td></tr><tr><td><code>dist/factory-mgmt-v1.1.0.zip</code></td><td>源码/文档/迁移发布包（内部备份与审计用，不交付客户）</td></tr></tbody></table>
 <h1 id="section-2">2. 构建镜像</h1>
-<p>在实施了本项目的构建机上执行：</p>
-<pre>docker compose build
-docker save factorypapercheck-app:latest -o factory-mgmt-app.tar</pre>
-<p>把 <code>factory-mgmt-app.tar</code>、<code>docker-compose.yml</code>、<code>docker/entrypoint.sh</code> 和一份 <code>.env.example</code> 复制给客户。客户不需要 Python 源码。</p>
+<p>镜像名已在 <code>docker-compose.yml</code> 中固定为 <code>factory-mgmt-app:latest</code>，不随项目目录名变化。</p>
+<p><strong>方式 A（推荐，构建机已配置 Registry Mirrors）</strong>：Docker Desktop 的 <code>~/.docker/daemon.json</code> 配好 <code>registry-mirrors</code> 后，<code>docker pull</code>/<code>docker compose build</code> 会自动走国内镜像源，拉到的仍是标准镜像名，无需手动打标签：</p>
+<pre>cd 项目目录
+docker compose build
+docker save factory-mgmt-app:latest -o factory-mgmt-app.tar</pre>
+<p><strong>方式 B（镜像源未配置时的兜底）</strong>：直接拉取可能报 <code>failed to fetch oauth token: Bad Gateway</code>。从可用镜像源拉取基础镜像并打回标准标签，再构建（Dockerfile 与 compose 保持标准镜像名不变，客户侧不受影响）：</p>
+<pre>docker pull docker.1ms.run/library/python:3.11-slim
+docker tag docker.1ms.run/library/python:3.11-slim python:3.11-slim
+docker pull docker.1ms.run/library/mysql:5.7
+docker tag docker.1ms.run/library/mysql:5.7 mysql:5.7
+
+cd 项目目录
+docker compose build
+docker save factory-mgmt-app:latest -o factory-mgmt-app.tar</pre>
+<p><strong>注意</strong>：Docker Desktop 的 <code>~/.docker/daemon.json</code> 中不要加 <code>proxies</code> 段（WSL2 引擎不接受，会导致启动失败报 "Cannot start server / access is denied"）。代理应在 Docker Desktop 设置界面的 Proxy 页配置；国内网络直接用 Registry Mirrors 即可，无需代理。</p>
+<p>把 <code>factory-mgmt-app.tar</code>、<code>docker-compose.yml</code>、<code>docker/entrypoint.sh</code> 和一份 <code>.env.example</code> 复制给客户。客户不需要 Python 源码。也可直接使用交付包 <code>dist/factory-mgmt-docker-v1.1.0.zip</code>（含上述全部文件及客户启动步骤）。</p>
 <h1 id="section-3">3. 客户启动</h1>
 <p>在客户机上准备 <code>.env</code>（只需填写密钥与数据库口令）：</p>
 <pre>SECRET_KEY=更换为随机长字符串
@@ -113,6 +125,11 @@ docker compose exec -T db mysql -uroot -p&quot;$DB_PASSWORD&quot; FactoryManagem
 <p>默认 <code>SERVER_THREADS=32</code>，连接池 <code>pool_size=20</code>、<code>max_overflow=40</code>，配合 13 个高频查询索引、IP 限流和并发闸门，目标支持 200 并发用户。压测脚本：</p>
 <pre>python scripts/load_test.py --url http://127.0.0.1:5000 --users 200 --rounds 3</pre>
 <p>生产环境必须使用 MySQL 数据卷，SQLite 仅用于开发测试。</p>
+<h1 id="section-8">8. 本机实测记录</h1>
+<p>在一台已安装 Docker Desktop 的 Windows 机器上完成端到端验证，结果如下：</p>
+<ul><li>基础镜像从国内源拉取并打回标准标签后，<code>docker compose build</code> 成功，应用镜像约 589 MB。</li><li><code>docker compose up -d</code> 后 db 健康检查通过，app 自动执行 20 余个增量迁移到 head <code>e2f3a4b5c6d7</code>，并初始化系统数据：权限 54、角色 10、词条 2410、FAQ 80、管理员 1。</li><li>Waitress 以 32 线程监听 5000 端口；匿名访问登录页 200、未登录访问工作台 302、登录后工作台 200，登录页中英文均 200。</li><li>应用镜像约 589 MB，业务数据位于 <code>mysql_data</code>、<code>app_data</code>、<code>app_backups</code> 三个卷，重建镜像不丢数据。</li></ul>
+<p><strong>依赖版本必须锁定</strong>：早期 <code>requirements.txt</code> 使用 <code>Flask&gt;=2.2.5</code>，容器内装到 Flask 3.1.3，导致 Flask-WTF 1.1.1 从 <code>flask</code> 导入已被移除的 <code>Markup</code> 而启动失败。现已固定为 Flask 2.2.5 + Werkzeug 2.3.3（与本机 887 项测试通过的环境一致），重建镜像后正常。修改依赖时不得把这两个约束改回浮动版本。</p>
+<p><strong>离线交付包重建</strong>：在 Registry Mirrors 生效的环境下重新 <code>docker compose build</code>，<code>docker save factory-mgmt-app:latest -o factory-mgmt-app.tar</code> 导出 141 MB 镜像 tar；连同 compose、entrypoint、<code>.env.example</code>、客户启动步骤与部署/授权文档打包为 <code>dist/factory-mgmt-docker-v1.1.0.zip</code>（约 146 MB，7 个文件）。已用 <code>docker load</code> 验证镜像可独立载入，并用新镜像重建 app 容器后页面仍正常（登录页中英文 200、未登录根路径 302）。</p>
 <p class="note">— 文档结束 —</p>
 </section>
 </body></html>

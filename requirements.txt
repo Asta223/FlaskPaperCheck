@@ -1,10 +1,11 @@
-Flask>=2.2.5
+Flask==2.2.5
+Werkzeug==2.3.3
 Flask-SQLAlchemy==3.0.5
-Flask-Login>=0.6.3
+Flask-Login==0.6.3
 Flask-WTF==1.1.1
 Flask-Migrate==4.0.4
 PyMySQL==1.0.2
-waitress>=2.1.1
+waitress==3.0.2
 email-validator==2.1.0
 python-docx==0.8.11
 openpyxl==3.1.5  # Excel xlsx：在线预览 + CSV/Excel 数据导入共用
