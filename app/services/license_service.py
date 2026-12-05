@@ -46,11 +46,43 @@ def signing_key() -> str:
     return hashlib.sha256(('%s::factory-license' % secret).encode('utf-8')).hexdigest()
 
 
+def stable_machine_id() -> str:
+    """稳定的机器标识：Windows 用 MAC；Linux 优先 /etc/machine-id。
+
+    部分 Linux/WSL 环境下 uuid.getnode() 每次进程启动都会返回随机 MAC，
+    直接用它会导致机器码漂移、许可失效，因此 Linux 改读系统 machine-id。
+    """
+    if os.name != 'nt':
+        for path in ('/etc/machine-id', '/var/lib/dbus/machine-id'):
+            try:
+                with open(path, 'r', encoding='ascii') as handle:
+                    value = handle.read().strip()
+                if value:
+                    return value
+            except OSError:
+                continue
+        try:
+            for interface in sorted(os.listdir('/sys/class/net')):
+                if interface == 'lo':
+                    continue
+                with open('/sys/class/net/%s/address' % interface,
+                          'r', encoding='ascii') as handle:
+                    mac = handle.read().strip()
+                if mac and mac != '00:00:00:00:00:00':
+                    return mac
+        except OSError:
+            pass
+    return '%016x' % uuid.getnode()
+
+
 def machine_fingerprint() -> str:
-    """服务器机器码：网卡 MAC + 主机名 + 平台标识的稳定摘要。"""
-    node = uuid.getnode()
-    raw = '%016x|%s|%s|%s' % (node, socket.gethostname(),
-                              platform.platform(), platform.node())
+    """服务器机器码：稳定机器标识 + 主机名 + 平台标识的摘要。"""
+    node = stable_machine_id()
+    # Linux 内核升级不应让既有许可失效，因此不带内核版本。
+    platform_tag = (platform.platform() if os.name == 'nt'
+                    else '%s-%s' % (platform.system(), platform.machine()))
+    raw = '%s|%s|%s|%s' % (node, socket.gethostname(),
+                           platform_tag, platform.node())
     return hashlib.sha256(raw.encode('utf-8')).hexdigest()[:16].upper()
 
 

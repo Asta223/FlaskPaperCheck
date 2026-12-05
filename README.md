@@ -25,7 +25,7 @@ P2 增量已交付：工序档案独立维护（工单只能下拉引用）、�
 | `docs/用户操作手册.md` | 各岗位最终用户 | 快速开始、通用操作、分角色指南、典型业务流程、常见问题 |
 | `docs/项目交付与授权方案.md` | 售前、实施、运维 | License 方案（永久买断/按月授权）、干净发布包（表结构+系统管理初始化数据，不含业务数据）、系统组织架构分析、FAQ 操作 SOP 同步清单 |
 | `docs/许可文件签发说明.md` | 实施、客户 | 导入许可文件的来源、机器码获取、离线签发/续期命令、结清换永久与常见问题 |
-| `docs/非源码一体化部署方案.md` | 实施、运维 | Docker 镜像交付、一条命令启动应用与 MySQL、升级回滚、备份与 License 启用 |
+| `docs/非源码一体化部署方案.md` | 实施、运维 | Docker 离线镜像交付、Linux 免安装绿色包、一条命令启动应用与 MySQL、升级回滚、备份与 License 启用 |
 
 上述交付文档的 Word 版位于 `docs/word/`（数据库设计说明书、功能说明书、功能设计说明书、适用范围需求文档、项目交付与授权方案、用户操作手册、许可文件签发说明、非源码一体化部署方案，共 8 份 .docx），与 Markdown 版同步生成。早期设计文档（`docs/PRD*.md`、`docs/ARCHITECTURE*.md` 及 mermaid 图）记录需求与架构演进；商用合规审计见 `docs/COMPLIANCE.md`。
 
@@ -299,7 +299,7 @@ venv\Scripts\python.exe scripts\seed_i18n.py
 
 - **合规结论**：全部依赖为 MIT / BSD / Apache / CC0 / ZPL 等宽松协议，**明确允许商用闭源与接单交付**，无 GPL/AGPL/LGPL 传染性协议、无 GLM/大模型组件。完整审计清单见 `docs/COMPLIANCE.md`。
 - **前端**：Bootstrap 5.3.0 + Bootstrap Icons（MIT / SIL OFL），本地放在 `app/static/vendor/`，无 CDN 外链、无数据外传。
-- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 887 passed。
+- **已清理**：旧论文查重系统遗留的 ML 技术栈（43 个包，含 LGPL-2.1 的 gensim、torch、transformers 等），源码早已不引用，已全部从 venv 卸载；另清除了论文库脚本 `setup.sql`、旧 DB 备份、2378 个孤立上传文件（保留数据库在用的 5 个）、空 `services/` 包与 Python 缓存；清理后全量测试仍通过，当前基线 910 passed。
 - **帮助中心合规口径**：FAQ 检索只用 Python 标准库（`unicodedata` / `re`），`requirements.txt`、`app/static/vendor/` 与 `docs/COMPLIANCE.md` 全部零变更；无外网请求、无大模型或向量库调用，内网离线可用。
 - **维护约定**：新增依赖只允许宽松协议，禁止 GPL/AGPL/SSPL 及大模型 SDK；改动依赖或前端 vendor 时必须同步更新 `docs/COMPLIANCE.md` 与本段。
 - **代码注释规范**：注释只描述"是什么/为什么"，不写开发阶段编号（`P0/P1/P2/P3`）、架构章节号或验收项编号；不保留纯装饰性分隔线，业务约束并入对应函数/类的 docstring；数据库字段的 `comment=` 文本是入库数据，按正常业务描述维护。已对全量源码做统一清理。
@@ -379,6 +379,66 @@ OPEN_BROWSER=1
 ```
 
 若只允许本机访问，把 `SERVER_HOST` 改成 `127.0.0.1`；把 `OPEN_BROWSER` 改成 `0` 则不自动打开浏览器。
+
+## 免 Docker 一键绿色包（Windows，开箱即用）
+
+针对「Docker 配置复杂、全英文不友好、陌生电脑什么都不装」的场景提供**第二种交付方式**，与 Docker 方案**二选一**：Docker 适合实施方统一管理容器；一键绿色包把 **Python 运行时与全部依赖都打进包里**，客户只需解压并双击 `一键启动.bat`，无需安装 Python、pip、MySQL 或任何软件，也无需联网。两者使用同一套业务代码与数据库迁移链，功能一致。
+
+**实施方构建**（构建机需联网，客户机全程离线）：
+
+```bat
+venv\Scripts\python.exe scripts\build_portable.py
+venv\Scripts\python.exe scripts\build_portable.py --output D:\交付\factory.zip
+venv\Scripts\python.exe scripts\build_portable.py --skip-runtime   :: 调试用，产物不可交付客户
+```
+
+产物 `dist/factory-mgmt-portable-v1.1.0.zip`（约 38 MB，zip 顶层即部署内容）。构建脚本会：下载官方 `python-3.10.11-embed-amd64.zip` 到 `runtime/`（python.org 不通时自动切换华为云/清华镜像）；修改 `python310._pth` 启用 `site` 与 `site-packages`，并加入 `..` 让包根目录可导入；用 get-pip.py 引导 pip；下载全部 wheel（含 python-docx 源码包所需的 setuptools/wheel）并**离线预装进 `runtime/Lib/site-packages`**；最后用内置运行时自检 `import flask, waitress, sqlalchemy, alembic`。`app/`、`scripts/`、`config.py`、`start_server.py`、`deploy_menu.py` 编译为同目录 `.pyc`（业务源码为零），保留 Jinja2 模板、静态资源、Alembic 迁移 `.py`、`requirements.txt`、`.env.example` 与全中文说明。
+
+**客户只需一步**：解压 → 双击 `一键启动.bat`。首次运行自动生成最小 `.env`（随机密钥 + 自动开浏览器，**不写任何 DB_***，config.py 自动回退根目录 SQLite）→ 建表并标记迁移版本（幂等）→ 初始化系统管理数据 → 启动 Waitress → 打开浏览器；以后双击只启动服务。默认管理员 admin / admin123。停止服务用 `部署助手.bat` 菜单 8 或直接关闭服务窗口。
+
+**部署助手**（高级操作，同样全中文）：`1` 环境信息（内置 Python/依赖/数据库连通性）、`2` 依赖自检（已内置，无需安装/联网）、`3` 配置外部 MySQL（可选，客户已有 MySQL 时）、`4` 初始化数据库与系统数据、`5` 查看机器码、`6` 导入许可并可选 `LICENSE_ENFORCE=1`、`7` 启动、`8` 停止、`0` 退出。异常只显示中文原因，原始输出写入 `部署日志/`。许可流程：`5` → 发给实施方 → `6`；默认 `LICENSE_ENFORCE=0` 演示模式，`=1` 时无效/到期只读降级，不锁业务数据。
+
+**版本约定**：业务 `.pyc` 与包内 Python 3.10.11 强绑定，**必须用包内 runtime，不要用客户系统 Python 替换或执行**；换平台/换 Python 版本须在构建机重新打包。SQLite 空库采用直接建表+标记迁移版本（历史迁移含 SQLite 不支持的约束变更），已有库与 MySQL 走正常迁移。SQLite 适合单机/演示，生产可选外部 MySQL。
+
+**约定**：部署助手是独立 Python 运维脚本、非 Web 页面，文案**不进入 i18n 字典**、不新增权限点、不改 `PERMISSION_REGISTRY`，也不往前端模板加中文。测试 `tests/test_portable_deploy.py` 用 `--skip-runtime`（tmp_path、不下载）验证 pyc 编译、zip 结构、业务 `.py` 为零、bat 中文与包内 runtime 路径、默认 SQLite 配置、许可导入；详见包内「使用说明.txt」与 `docs/部署操作手册.md` 第 19 节。
+
+## Linux 服务器一键绿色包（免 Docker / 免安装）
+
+上面的 zip 绿色包面向 Windows；**Linux 服务器另有原生 tar.gz 绿色包**，同样把运行时与全部依赖打进包里，适用于「不能装 Docker、服务器没有 Python/MySQL、希望离线一键启动」的环境。三种交付路线功能完全一致，按需二选一：
+
+| 路线 | 适用 | 目标机前置条件 | 交付物 |
+|---|---|---|---|
+| 源码部署 | 开发、有运维能力 | Python 3 + 依赖 + 可选 MySQL | `scripts/build_release.py` 干净发布包 |
+| Docker 离线包 | 有 Docker、统一容器管理 | Docker Engine | `factory-mgmt-docker-v1.1.0.zip`（双镜像） |
+| 一键绿色包 | 陌生电脑/服务器开箱即用 | **无**（仅 x86_64 + glibc 2.17+） | Windows zip / Linux tar.gz |
+
+**实施方构建**（构建机需联网，客户机全程离线）：
+
+```bat
+venv\Scripts\python.exe scripts\build_linux_portable.py
+venv\Scripts\python.exe scripts\build_linux_portable.py --output D:\交付\factory-linux.tar.gz
+venv\Scripts\python.exe scripts\build_linux_portable.py --skip-runtime   :: 调试用，产物不可交付客户
+```
+
+产物 `dist/factory-mgmt-linux-portable-v1.1.0.tar.gz`（约 66 MB）。构建脚本下载 `python-build-standalone` 的 CPython 3.10.11（x86_64、glibc 2.17+，缓存在 `dist/cache/`，支持断点续传），把 `requirements.txt` 全部依赖下载为 **manylinux2014/cp310** wheel 并离线装入包内 `runtime/lib/python3.10/site-packages`（含 SQLAlchemy/lxml/greenlet 的 C 扩展）；`app/`、`scripts/`、`config.py`、`start_server.py`、`deploy_menu.py` 编译为 `.pyc`（业务源码零泄漏），保留模板、静态资源、Alembic 迁移源码与全中文说明；三个 `.sh` 脚本 LF 换行并保留 755 可执行位。
+
+**客户只需两条命令**：
+
+```bash
+mkdir -p /opt/factory && cd /opt/factory
+tar -xzf factory-mgmt-linux-portable-v1.1.0.tar.gz
+bash 一键启动.sh
+```
+
+首次运行自动生成最小 `.env`（随机密钥、`OPEN_BROWSER=0` 适配无图形界面服务器、**不写任何 DB_***，自动回退根目录 SQLite）→ 建表并标记迁移版本（幂等）→ 初始化系统管理数据 → 启动 Waitress 并在终端打印本机/局域网访问地址。默认管理员 admin / admin123。以后执行 `bash 一键启动.sh` 只启动服务；`Ctrl+C` 或 `bash 停止服务.sh` 停止。
+
+**部署助手**（`bash 部署助手.sh`）：菜单与 Windows 版一致（环境信息/依赖自检/数据库配置/初始化/机器码/导入许可/启动/停止），异常只显示中文原因，原始输出写 `部署日志/`。许可流程相同：菜单 5 取 16 位机器码 → 实施方离线签发 → 菜单 6 导入并可启用 `LICENSE_ENFORCE=1`，无效/到期只读。SQLite 数据文件 `factory_mgmt.db` 位于部署目录，备份直接复制该文件与 `data/`；生产可选外部 MySQL（菜单 3 配置，助手会自动建空库并走迁移链）。
+
+**开机自启**（可选 systemd）：`ExecStart=/opt/factory/runtime/bin/python3.10 /opt/factory/start_server.pyc`，`WorkingDirectory=/opt/factory`。**版本约定**：业务 `.pyc` 与包内 Python 3.10 强绑定，必须用包内 runtime，勿换成系统 Python；换平台/换 Python 版本须在构建机重新打包。
+
+**Linux 机器码稳定性**：Linux 上 `uuid.getnode()` 在 WSL 等环境每次进程启动都可能返回随机 MAC，导致机器码漂移、许可失效；现改为优先读 `/etc/machine-id`（回退网卡 MAC / Windows 仍用 MAC），且 Linux 平台标识不含内核版本，内核升级不影响既有许可。部署助手的兜底算法同步一致。
+
+**测试与验证**：`tests/test_linux_portable.py` 12 项用 `--skip-runtime` 离线验证 tar.gz 结构、脚本 LF/执行位、字节码魔数、业务 `.py` 为零、服务器默认不开浏览器、包内 runtime 优先、机器码稳定性与中文说明；正式包再校验自带 Linux ELF 运行时与离线依赖。全量测试 **910 项**（898 + Linux 方案 12）。已在 WSL Ubuntu（x86_64）按陌生机器流程实测：解压即用、SQLite 初始化、登录页 200/首页未登录 302、机器码稳定且永久许可导入生效。详见包内「使用说明-Linux.txt」与 `docs/非源码一体化部署方案.md` 第 10 节。
 
 ## 环境准备与启动
 
@@ -609,7 +669,7 @@ python run.py
 ## 测试
 
 ```bash
-# 全量 pytest（当前 887 项，约 3 分钟；未安装 pytest 时先执行 python -m pip install pytest）
+# 全量 pytest（当前 910 项，约 3 分钟；未安装 pytest 时先执行 python -m pip install pytest）
 venv\Scripts\python.exe -m pytest tests -q
 
 # 端到端冒烟（39 项）：脚本按"单次/新库"设计，运行前须从零建库，
@@ -674,6 +734,6 @@ app/services/faq_handbook.py  # 操作手册 80 条问答数据 + 幂等导入�
 scripts/seed_faq.py  # 帮助中心 FAQ 种子脚本（调用 faq_handbook，按问题幂等；同步旧考勤口径为动态占位符，不覆盖其他编辑）
 scripts/seed_i18n.py  # 国际化字典种子脚本（内置词条 + 采集模板中文，幂等）
 migrations/          # 单一线性 Alembic 迁移链，head=e2f3a4b5c6d7
-tests/               # pytest 套件（当前 887 项，含我的单据页签与工作台审批入口 3 项、导入模板空白化 3 项、质检单被检对象互斥 3 项、功能交付守卫 6 项、看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 14 项、树形样式验证 4 项、弹窗录入验证 24 项、批量删除验证 10 项、分页基础设施 8 项、全站分页接入 8 项、FAQ/帮助中心验证 33 项（检索单测 12 + Web 集成 21，含操作手册导入与幂等、分类下拉框）、全站回车交互验证 14 项（全局回车 10 + 查询栏回车与模糊查询 4）、菜单分组与排序锁定 3 项、聊天 UI 约定 2 项、国际化验证 33 项（含打卡/请假/月度整句翻译、系统标签页、WTForms label/选项、状态标签、新模块四语、运行时消息与前端中文全量词条）、配置数据国际化 6 项、考勤班次配置 8 项、登录拦截验证 45 项（含历史 remember_token 失效与清除、关闭网站重新登录 6 项）、表单校验提示国际化 4 项、L2 有限产能排程 73 项（实现 44 + QA 独立验证 29）、多班次与按时段排程 17 项、加班申请与统一待我审批 9 项、成本核算两步流程 2 项、薪资单两步保存 3 项、密码安全 6 项、软件授权 8 项、自定义报表 5 项、标签打印 3 项、过载保护 5 项、数据归档 6 项、路由可达性验收 1 项））
+tests/               # pytest 套件（当前 910 项，含 Linux 绿色包 12 项、我的单据页签与工作台审批入口 3 项、导入模板空白化 3 项、质检单被检对象互斥 3 项、功能交付守卫 6 项、看板相关验证 25 项、列表备注列验证 12 项、备注查询验证 10 项、头像验证 14 项、树形样式验证 4 项、弹窗录入验证 24 项、批量删除验证 10 项、分页基础设施 8 项、全站分页接入 8 项、FAQ/帮助中心验证 33 项（检索单测 12 + Web 集成 21，含操作手册导入与幂等、分类下拉框）、全站回车交互验证 14 项（全局回车 10 + 查询栏回车与模糊查询 4）、菜单分组与排序锁定 3 项、聊天 UI 约定 2 项、国际化验证 33 项（含打卡/请假/月度整句翻译、系统标签页、WTForms label/选项、状态标签、新模块四语、运行时消息与前端中文全量词条）、配置数据国际化 6 项、考勤班次配置 8 项、登录拦截验证 45 项（含历史 remember_token 失效与清除、关闭网站重新登录 6 项）、表单校验提示国际化 4 项、L2 有限产能排程 73 项（实现 44 + QA 独立验证 29）、多班次与按时段排程 17 项、加班申请与统一待我审批 9 项、成本核算两步流程 2 项、薪资单两步保存 3 项、密码安全 6 项、软件授权 8 项、自定义报表 5 项、标签打印 3 项、过载保护 5 项、数据归档 6 项、路由可达性验收 1 项））
 docs/                # PRD / 架构设计 / 类图与时序图
 ```
